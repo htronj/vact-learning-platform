@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hướng dẫn nhận diện V-ACT</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
+    />
+    <style>
+      :root {
+        --page: #f5f8fc;
+        --surface: #ffffff;
+        --ink: #11243b;
+        --muted: #465d76;
+        --primary: #1754c4;
+        --hover: #123f9c;
+        --on-primary: #ffffff;
+        --line: #6d829c;
+        --focus: #1754c4;
+        --success: #126342;
+        --warning: #805000;
+        --danger: #a32936;
+        font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+        color: var(--ink);
+        background: var(--page);
+        line-height: 1.6;
+      }
+      .dark {
+        --page: #0a1424;
+        --surface: #101e32;
+        --ink: #edf4ff;
+        --muted: #acbed4;
+        --primary: #91bbff;
+        --hover: #b6d1ff;
+        --on-primary: #0a2146;
+        --line: #637c9a;
+        --focus: #91bbff;
+        --success: #7ee1b1;
+        --warning: #ffd079;
+        --danger: #ff9ba5;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      main {
+        max-width: 68rem;
+        margin: auto;
+        padding: clamp(1.25rem, 5vw, 3rem);
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(1.75rem, 5vw, 2rem);
+        line-height: clamp(2.25rem, 6.25vw, 2.5rem);
+        letter-spacing: -0.035em;
+      }
+      .brand-name {
+        white-space: nowrap;
+      }
+      h2 {
+        font-size: 1.5rem;
+        line-height: 1.375;
+        margin-bottom: 0.875rem;
+      }
+      h3 {
+        font-size: 1.125rem;
+        line-height: 1.625rem;
+        font-weight: 600;
+      }
+      section {
+        margin-top: 2rem;
+      }
+      .intro {
+        margin-top: 0.625rem;
+        color: var(--muted);
+        max-width: 60ch;
+      }
+      .preview-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+      }
+      .theme {
+        background: var(--page);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 0.875rem;
+        padding: 1rem;
+      }
+      .sample {
+        margin-top: 0.75rem;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 0.625rem;
+        padding: 1.125rem;
+      }
+      .wordmark {
+        display: inline-block;
+        color: var(--primary);
+        font-size: 1.5rem;
+        font-weight: 800;
+        line-height: 1.25;
+        letter-spacing: -0.045em;
+      }
+      .sample h3 {
+        margin-top: 0.625rem;
+      }
+      .sample p {
+        color: var(--muted);
+        margin-top: 0.25rem;
+      }
+      .sample .button {
+        display: inline-block;
+        background: var(--primary);
+        color: var(--on-primary);
+        border-radius: 0.5rem;
+        padding: 0.5rem 0.875rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        margin-top: 0.875rem;
+      }
+      .logo-rule {
+        margin-top: 0.875rem;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--surface);
+        font-size: 0.875rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 0.55rem 0.625rem;
+        border-bottom: 1px solid #d4deec;
+      }
+      th {
+        background: #e7eef9;
+      }
+      .value {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        white-space: nowrap;
+      }
+      .swatch {
+        width: 1rem;
+        height: 1rem;
+        border-radius: 0.25rem;
+        border: 1px solid #6d829c;
+        background: var(--swatch);
+      }
+      .details p + p,
+      .details table {
+        margin-top: 0.75rem;
+      }
+      a {
+        color: var(--primary);
+      }
+      a:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+      footer {
+        margin-top: 2rem;
+        padding-top: 1rem;
+        border-top: 1px solid #d4deec;
+        color: var(--muted);
+        font-size: 0.875rem;
+      }
+      @media (max-width: 36rem) {
+        .preview-grid {
+          grid-template-columns: 1fr;
+        }
+        th,
+        td {
+          padding-inline: 0.35rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Hướng dẫn nhận diện <span class="brand-name">V-ACT</span></h1>
+        <p class="intro">
+          Bảng màu, kiểu chữ và logo chữ cho giao diện học theo chuyên đề, luyện
+          đề và khu vực giáo viên.
+        </p>
+      </header>
+
+      <section aria-labelledby="logo-title">
+        <h2 id="logo-title">Logo chữ</h2>
+        <div class="preview-grid">
+          <div class="theme">
+            <h3>Chế độ sáng</h3>
+            <div class="sample">
+              <span class="wordmark">V-ACT</span>
+              <h3>Học theo chuyên đề</h3>
+              <p>Chọn chuyên đề để đọc bài giảng hoặc luyện tập.</p>
+              <span class="button">Bắt đầu luyện</span>
+            </div>
+          </div>
+          <div class="theme dark">
+            <h3>Chế độ tối</h3>
+            <div class="sample">
+              <span class="wordmark">V-ACT</span>
+              <h3>Học theo chuyên đề</h3>
+              <p>Chọn chuyên đề để đọc bài giảng hoặc luyện tập.</p>
+              <span class="button">Bắt đầu luyện</span>
+            </div>
+          </div>
+        </div>
+        <p class="logo-rule">
+          Dùng chữ hoa <strong>V-ACT</strong>, giữ dấu gạch nối, Be Vietnam Pro
+          800, cỡ 24 px và dòng 30 px. Dùng xanh chủ đạo trên nền sáng hoặc tối
+          tương ứng.
+        </p>
+      </section>
+
+      <section aria-labelledby="palette-title">
+        <h2 id="palette-title">Bảng màu</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Màu</th>
+              <th scope="col">Sáng</th>
+              <th scope="col">Tối</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Nền trang</th>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #f5f8fc"
+                  ></span
+                  ><code>#F5F8FC</code></span
+                >
+              </td>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #0a1424"
+                  ></span
+                  ><code>#0A1424</code></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Nền thẻ</th>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #ffffff"
+                  ></span
+                  ><code>#FFFFFF</code></span
+                >
+              </td>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #101e32"
+                  ></span
+                  ><code>#101E32</code></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Chữ chính</th>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #11243b"
+                  ></span
+                  ><code>#11243B</code></span
+                >
+              </td>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #edf4ff"
+                  ></span
+                  ><code>#EDF4FF</code></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Chữ phụ</th>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #465d76"
+                  ></span
+                  ><code>#465D76</code></span
+                >
+              </td>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #acbed4"
+                  ></span
+                  ><code>#ACBED4</code></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Xanh chủ đạo</th>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #1754c4"
+                  ></span
+                  ><code>#1754C4</code></span
+                >
+              </td>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #91bbff"
+                  ></span
+                  ><code>#91BBFF</code></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Xanh khi rê</th>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #123f9c"
+                  ></span
+                  ><code>#123F9C</code></span
+                >
+              </td>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #b6d1ff"
+                  ></span
+                  ><code>#B6D1FF</code></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Chữ trên nút xanh</th>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #ffffff"
+                  ></span
+                  ><code>#FFFFFF</code></span
+                >
+              </td>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #0a2146"
+                  ></span
+                  ><code>#0A2146</code></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Viền điều khiển</th>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #6d829c"
+                  ></span
+                  ><code>#6D829C</code></span
+                >
+              </td>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #637c9a"
+                  ></span
+                  ><code>#637C9A</code></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Vòng focus</th>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #1754c4"
+                  ></span
+                  ><code>#1754C4</code></span
+                >
+              </td>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #91bbff"
+                  ></span
+                  ><code>#91BBFF</code></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Thành công</th>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #126342"
+                  ></span
+                  ><code>#126342</code></span
+                >
+              </td>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #7ee1b1"
+                  ></span
+                  ><code>#7EE1B1</code></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Cảnh báo</th>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #805000"
+                  ></span
+                  ><code>#805000</code></span
+                >
+              </td>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #ffd079"
+                  ></span
+                  ><code>#FFD079</code></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Lỗi</th>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #a32936"
+                  ></span
+                  ><code>#A32936</code></span
+                >
+              </td>
+              <td>
+                <span class="value"
+                  ><span
+                    class="swatch"
+                    aria-hidden="true"
+                    style="--swatch: #ff9ba5"
+                  ></span
+                  ><code>#FF9BA5</code></span
+                >
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="logo-rule">
+          Dùng xanh chủ đạo cho liên kết và nút chính, kết hợp với màu chữ trên
+          nút. Vòng focus rộng 2 px, cách điều khiển 2 px. Trạng thái thành
+          công, cảnh báo và lỗi đi kèm nhãn chữ.
+        </p>
+      </section>
+
+      <section class="details" aria-labelledby="type-title">
+        <h2 id="type-title">Kiểu chữ</h2>
+        <p>
+          Dùng <strong>Be Vietnam Pro</strong> cho giao diện tiếng Việt. Font dự
+          phòng là <code>system-ui, sans-serif</code>. Cỡ dưới đây quy đổi từ
+          rem với mặc định trình duyệt 16 px.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Vai trò</th>
+              <th scope="col">Cỡ / dòng</th>
+              <th scope="col">Độ đậm</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Tiêu đề trang</th>
+              <td>28–32 / 36–40 px</td>
+              <td>700</td>
+            </tr>
+            <tr>
+              <th scope="row">Tiêu đề mục</th>
+              <td>24 / 32 px</td>
+              <td>700</td>
+            </tr>
+            <tr>
+              <th scope="row">Tiêu đề thẻ</th>
+              <td>18 / 26 px</td>
+              <td>600</td>
+            </tr>
+            <tr>
+              <th scope="row">Nội dung, câu hỏi, đáp án</th>
+              <td>16 / 26 px</td>
+              <td>400</td>
+            </tr>
+            <tr>
+              <th scope="row">Nút, menu</th>
+              <td>14 / 22 px</td>
+              <td>600</td>
+            </tr>
+            <tr>
+              <th scope="row">Nhãn phụ</th>
+              <td>12 / 18 px</td>
+              <td>500</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="details" aria-labelledby="license-title">
+        <h2 id="license-title">Giấy phép</h2>
+        <p>
+          <strong>Be Vietnam Pro.</strong> Có bộ ký tự tiếng Việt và dùng giấy
+          phép SIL Open Font License 1.1. Giữ thông báo bản quyền và giấy phép
+          khi phân phối tệp font. Mẫu tại đây tải font qua Google Fonts.
+          <a
+            href="https://github.com/google/fonts/blob/main/ofl/bevietnampro/METADATA.pb"
+            >Bộ ký tự</a
+          >
+          ·
+          <a
+            href="https://github.com/google/fonts/blob/main/ofl/bevietnampro/OFL.txt"
+            >Giấy phép font</a
+          >
+        </p>
+        <p>
+          <strong>Lucide.</strong> Dùng cho biểu tượng giao diện. Bộ chính theo
+          ISC, các icon có nguồn gốc Feather theo MIT. Khi phân phối, giữ thông
+          báo bản quyền và giấy phép áp dụng.
+          <a href="https://lucide.dev/license">Giấy phép Lucide và Feather</a>
+        </p>
+      </section>
+
+      <footer>
+        Căn cứ dự án: Thiết kế Word v2.2, §18 và §58 (T003.1). Ngưỡng đối chiếu:
+        <a href="https://www.w3.org/TR/WCAG22/#contrast-minimum">WCAG 2.2</a>.
+      </footer>
+    </main>
+  </body>
+</html>

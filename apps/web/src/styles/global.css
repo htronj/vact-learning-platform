@@ -1,0 +1,30 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #172940;
+  background: #f7f9fc;
+}
+
+body {
+  margin: 0;
+}
+
+header {
+  border-bottom: 1px solid #dce4ee;
+}
+
+nav,
+main {
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: 1rem;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+a {
+  color: #1c5079;
+}
