@@ -1,92 +1,59 @@
+# pnpm and build outputs
 node_modules/
+.pnpm-store/
+package-lock.json
+yarn.lock
 dist/
-coverage/
-.wrangler/
 .vite/
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
 *.tsbuildinfo
+.eslintcache
+
+# Logs and test reports
+logs/
+*.log
+coverage/
+playwright-report/
+blob-report/
+test-results/
+/playwright/.cache/
+
+# Local configuration and private keys
 .env
 .env.*
 !.env.example
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
-supabase/.temp/
-supabase/.branches/
-playwright-report/
-test-results/
+*.pem
+*.key
 
-# Logs and diagnostic reports
-logs/
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-lerna-debug.log*
-report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+# Cloudflare, Supabase and database backups
+.wrangler/
+/supabase/.temp/
+/supabase/.branches/
+backups/
+*.dump
+*.sql.gz
 
-# Runtime data
-pids/
-*.pid
-*.seed
-*.pid.lock
+# Local AI inputs, generated data and models
+/scripts/ai/data/
+/scripts/ai/input/
+/scripts/ai/embeddings/
+/scripts/ai/models/
+/scripts/ai/output/
+/scripts/ai/results/
+/scripts/ai/**/.venv/
+/scripts/ai/**/__pycache__/
+/scripts/ai/**/*.[pP][dD][fF]
+*.onnx
+*.gguf
 
-# Coverage and build tooling
-lib-cov/
-*.lcov
-.nyc_output/
-.grunt/
-.lock-wscript
-build/Release/
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
 
-# Dependencies and package manager caches
-bower_components/
-jspm_packages/
-web_modules/
-.npm/
-.pnpm-store/
-*.tgz
-.yarn-integrity
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/sdks
-!.yarn/versions
-
-# Linter and local tooling caches
-.eslintcache
-.stylelintcache
-.node_repl_history
-.tern-port
-.vscode-test/
-
-# Framework outputs and caches
-.cache/
-.parcel-cache/
-.next/
-out/
-.nuxt/
-.output/
-.nitro/
-.vuepress/dist/
-.temp/
-.svelte-kit/
-**/.vitepress/dist/
-**/.vitepress/cache/
-.docusaurus/
-vite.config.js.timestamp-*
-vite.config.ts.timestamp-*
-.astro/
-
-# Local services and deployment tooling
-.serverless/
-.fusebox/
-.dynamodb/
-.firebase/
-
-# Monorepo tooling
-.turbo/
-.nx/cache/
-.nx/workspace-data/
-.nx/migrate-runs/
+# Local AI agent skills
+/.agents/

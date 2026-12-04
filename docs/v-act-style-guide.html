@@ -10,36 +10,85 @@
     />
     <style>
       :root {
-        --page: #f5f8fc;
+        /* Layer 1: Primitive Tokens */
+        --slate-50: #f8fafc;
+        --slate-100: #f1f5f9;
+        --slate-200: #e2e8f0;
+        --slate-500: #64748b;
+        --slate-600: #475569;
+        --slate-900: #0f172a;
+        --blue-50: #eff6ff;
+        --blue-600: #2563eb;
+        --blue-700: #1d4ed8;
+        --blue-800: #1e40af;
+        --amber-50: #fff7ed;
+        --amber-600: #d97706;
+        --orange-600: #ea580c;
+        --emerald-50: #ecfdf5;
+        --emerald-600: #059669;
+        --rose-50: #fef2f2;
+        --rose-600: #dc2626;
+
+        /* Layer 2: Semantic Tokens (Light — 60/30/10) */
+        --page: #f6f8fb;
         --surface: #ffffff;
-        --ink: #11243b;
-        --muted: #465d76;
-        --primary: #1754c4;
-        --hover: #123f9c;
+        --surface-alt: var(--slate-100);
+        --ink: var(--slate-900);
+        --muted: var(--slate-600);
+        --primary: var(--blue-700);
+        --hover: var(--blue-800);
         --on-primary: #ffffff;
-        --line: #6d829c;
-        --focus: #1754c4;
-        --success: #126342;
-        --warning: #805000;
-        --danger: #a32936;
+        --primary-soft: var(--blue-50);
+        --accent-energy: var(--orange-600);
+        --accent-energy-soft: var(--amber-50);
+        --line: var(--slate-500);
+        --border-subtle: var(--slate-200);
+        --focus: var(--blue-700);
+        --success: var(--emerald-600);
+        --success-soft: var(--emerald-50);
+        --warning: var(--amber-600);
+        --warning-soft: #fef3c7;
+        --danger: var(--rose-600);
+        --danger-soft: var(--rose-50);
+        --subject-vi: #c2410c;
+        --subject-en: #6d28d9;
+        --subject-math: #1d4ed8;
+        --subject-sci: #0f766e;
+
+        /* Layer 3: Component Tokens */
+        --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+        --card-radius: 0.875rem;
         font-family: 'Be Vietnam Pro', system-ui, sans-serif;
         color: var(--ink);
         background: var(--page);
         line-height: 1.6;
       }
       .dark {
-        --page: #0a1424;
-        --surface: #101e32;
-        --ink: #edf4ff;
-        --muted: #acbed4;
-        --primary: #91bbff;
-        --hover: #b6d1ff;
-        --on-primary: #0a2146;
-        --line: #637c9a;
-        --focus: #91bbff;
-        --success: #7ee1b1;
-        --warning: #ffd079;
-        --danger: #ff9ba5;
+        --page: #0b1120;
+        --surface: #111b2e;
+        --surface-alt: #17243d;
+        --ink: #f1f5f9;
+        --muted: #94a3b8;
+        --primary: #60a5fa;
+        --hover: #93c5fd;
+        --on-primary: #0b1120;
+        --primary-soft: #172554;
+        --accent-energy: #fb923c;
+        --accent-energy-soft: #3b2008;
+        --line: #64748b;
+        --border-subtle: #1e2d45;
+        --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4);
+        --focus: #60a5fa;
+        --success: #34d399;
+        --success-soft: #064e3b;
+        --warning: #fbbf24;
+        --warning-soft: #3b2608;
+        --danger: #fb7185;
+        --danger-soft: #3f121d;
+        --subject-vi: #fb923c;
+        --subject-en: #c4b5fd;
+        --subject-math: #60a5fa;
+        --subject-sci: #2dd4bf;
       }
       * {
         box-sizing: border-box;
@@ -92,16 +141,47 @@
       .theme {
         background: var(--page);
         color: var(--ink);
-        border: 1px solid var(--line);
+        border: 1px solid var(--border-subtle);
         border-radius: 0.875rem;
         padding: 1rem;
       }
       .sample {
         margin-top: 0.75rem;
         background: var(--surface);
-        border: 1px solid var(--line);
-        border-radius: 0.625rem;
+        border: 1px solid var(--border-subtle);
+        box-shadow: var(--shadow-card);
+        border-radius: 0.75rem;
         padding: 1.125rem;
+      }
+      .pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-top: 0.75rem;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.2rem 0.6rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+      .pill-success {
+        background: var(--success-soft);
+        color: var(--success);
+      }
+      .pill-warning {
+        background: var(--warning-soft);
+        color: var(--warning);
+      }
+      .pill-danger {
+        background: var(--danger-soft);
+        color: var(--danger);
+      }
+      .tabular {
+        font-variant-numeric: tabular-nums;
       }
       .wordmark {
         display: inline-block;
@@ -207,6 +287,11 @@
               <span class="wordmark">V-ACT</span>
               <h3>Học tập</h3>
               <p>Chọn một phần để bắt đầu học hoặc luyện tập.</p>
+              <div class="pill-row">
+                <span class="pill pill-success tabular">Tiếng Việt · 82%</span>
+                <span class="pill pill-warning tabular">Tiếng Anh · 65%</span>
+                <span class="pill pill-danger tabular">Tư duy khoa học · 54%</span>
+              </div>
               <span class="button">Bắt đầu luyện</span>
             </div>
           </div>
@@ -216,6 +301,11 @@
               <span class="wordmark">V-ACT</span>
               <h3>Học tập</h3>
               <p>Chọn một phần để bắt đầu học hoặc luyện tập.</p>
+              <div class="pill-row">
+                <span class="pill pill-success tabular">Tiếng Việt · 82%</span>
+                <span class="pill pill-warning tabular">Tiếng Anh · 65%</span>
+                <span class="pill pill-danger tabular">Tư duy khoa học · 54%</span>
+              </div>
               <span class="button">Bắt đầu luyện</span>
             </div>
           </div>
@@ -242,7 +332,7 @@
       </section>
 
       <section aria-labelledby="palette-title">
-        <h2 id="palette-title">Bảng màu</h2>
+        <h2 id="palette-title">Bảng màu (Quy tắc 60 – 30 – 10 &amp; Token 3 lớp)</h2>
         <table>
           <thead>
             <tr>
@@ -253,25 +343,17 @@
           </thead>
           <tbody>
             <tr>
-              <th scope="row">Nền trang</th>
+              <th scope="row">Nền trang (60%)</th>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #f5f8fc"
-                  ></span
-                  ><code>#F5F8FC</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #f6f8fb"></span
+                  ><code>#F6F8FB</code></span
                 >
               </td>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #0a1424"
-                  ></span
-                  ><code>#0A1424</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #0b1120"></span
+                  ><code>#0B1120</code></span
                 >
               </td>
             </tr>
@@ -279,22 +361,14 @@
               <th scope="row">Nền thẻ</th>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #ffffff"
-                  ></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #ffffff"></span
                   ><code>#FFFFFF</code></span
                 >
               </td>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #101e32"
-                  ></span
-                  ><code>#101E32</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #111b2e"></span
+                  ><code>#111B2E</code></span
                 >
               </td>
             </tr>
@@ -302,22 +376,14 @@
               <th scope="row">Chữ chính</th>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #11243b"
-                  ></span
-                  ><code>#11243B</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #0f172a"></span
+                  ><code>#0F172A</code></span
                 >
               </td>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #edf4ff"
-                  ></span
-                  ><code>#EDF4FF</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #f1f5f9"></span
+                  ><code>#F1F5F9</code></span
                 >
               </td>
             </tr>
@@ -325,45 +391,29 @@
               <th scope="row">Chữ phụ</th>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #465d76"
-                  ></span
-                  ><code>#465D76</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #475569"></span
+                  ><code>#475569</code></span
                 >
               </td>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #acbed4"
-                  ></span
-                  ><code>#ACBED4</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #94a3b8"></span
+                  ><code>#94A3B8</code></span
                 >
               </td>
             </tr>
             <tr>
-              <th scope="row">Xanh chủ đạo</th>
+              <th scope="row">Xanh học thuật chủ đạo (30%)</th>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #1754c4"
-                  ></span
-                  ><code>#1754C4</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #1d4ed8"></span
+                  ><code>#1D4ED8</code></span
                 >
               </td>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #91bbff"
-                  ></span
-                  ><code>#91BBFF</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #60a5fa"></span
+                  ><code>#60A5FA</code></span
                 >
               </td>
             </tr>
@@ -371,22 +421,14 @@
               <th scope="row">Xanh khi rê</th>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #123f9c"
-                  ></span
-                  ><code>#123F9C</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #1e40af"></span
+                  ><code>#1E40AF</code></span
                 >
               </td>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #b6d1ff"
-                  ></span
-                  ><code>#B6D1FF</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #93c5fd"></span
+                  ><code>#93C5FD</code></span
                 >
               </td>
             </tr>
@@ -394,146 +436,147 @@
               <th scope="row">Chữ trên nút xanh</th>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #ffffff"
-                  ></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #ffffff"></span
                   ><code>#FFFFFF</code></span
                 >
               </td>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #0a2146"
-                  ></span
-                  ><code>#0A2146</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #0b1120"></span
+                  ><code>#0B1120</code></span
                 >
               </td>
             </tr>
             <tr>
-              <th scope="row">Viền điều khiển</th>
+              <th scope="row">Cam động lực — Streak &amp; Điểm nhấn (10%)</th>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #6d829c"
-                  ></span
-                  ><code>#6D829C</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #ea580c"></span
+                  ><code>#EA580C</code></span
+                >
+                ·
+                <span class="value"
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #fff7ed"></span
+                  ><code>#FFF7ED</code></span
                 >
               </td>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #637c9a"
-                  ></span
-                  ><code>#637C9A</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #fb923c"></span
+                  ><code>#FB923C</code></span
                 >
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Vòng focus</th>
-              <td>
+                ·
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #1754c4"
-                  ></span
-                  ><code>#1754C4</code></span
-                >
-              </td>
-              <td>
-                <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #91bbff"
-                  ></span
-                  ><code>#91BBFF</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #3b2008"></span
+                  ><code>#3B2008</code></span
                 >
               </td>
             </tr>
             <tr>
-              <th scope="row">Thành công</th>
+              <th scope="row">Viền thẻ nhẹ / Viền điều khiển</th>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #126342"
-                  ></span
-                  ><code>#126342</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #e2e8f0"></span
+                  ><code>#E2E8F0</code></span
+                >
+                /
+                <span class="value"
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #64748b"></span
+                  ><code>#64748B</code></span
                 >
               </td>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #7ee1b1"
-                  ></span
-                  ><code>#7EE1B1</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #1e2d45"></span
+                  ><code>#1E2D45</code></span
                 >
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Cảnh báo</th>
-              <td>
+                /
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #805000"
-                  ></span
-                  ><code>#805000</code></span
-                >
-              </td>
-              <td>
-                <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #ffd079"
-                  ></span
-                  ><code>#FFD079</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #64748b"></span
+                  ><code>#64748B</code></span
                 >
               </td>
             </tr>
             <tr>
-              <th scope="row">Lỗi</th>
+              <th scope="row">Thành công (Tiến bộ)</th>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #a32936"
-                  ></span
-                  ><code>#A32936</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #059669"></span
+                  ><code>#059669</code></span
+                >
+                ·
+                <span class="value"
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #ecfdf5"></span
+                  ><code>#ECFDF5</code></span
                 >
               </td>
               <td>
                 <span class="value"
-                  ><span
-                    class="swatch"
-                    aria-hidden="true"
-                    style="--swatch: #ff9ba5"
-                  ></span
-                  ><code>#FF9BA5</code></span
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #34d399"></span
+                  ><code>#34D399</code></span
                 >
+                ·
+                <span class="value"
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #064e3b"></span
+                  ><code>#064E3B</code></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Cảnh báo / Lỗi</th>
+              <td>
+                <span class="value"
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #d97706"></span
+                  ><code>#D97706</code></span
+                >
+                ·
+                <span class="value"
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #dc2626"></span
+                  ><code>#DC2626</code></span
+                >
+              </td>
+              <td>
+                <span class="value"
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #fbbf24"></span
+                  ><code>#FBBF24</code></span
+                >
+                ·
+                <span class="value"
+                  ><span class="swatch" aria-hidden="true" style="--swatch: #fb7185"></span
+                  ><code>#FB7185</code></span
+                >
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">4 màu phần thi V-ACT (TV · TA · Toán · TDKH)</th>
+              <td>
+                <span class="value"><span class="swatch" aria-hidden="true" style="--swatch: #c2410c"></span><code>#C2410C</code></span>
+                ·
+                <span class="value"><span class="swatch" aria-hidden="true" style="--swatch: #6d28d9"></span><code>#6D28D9</code></span>
+                ·
+                <span class="value"><span class="swatch" aria-hidden="true" style="--swatch: #1d4ed8"></span><code>#1D4ED8</code></span>
+                ·
+                <span class="value"><span class="swatch" aria-hidden="true" style="--swatch: #0f766e"></span><code>#0F766E</code></span>
+              </td>
+              <td>
+                <span class="value"><span class="swatch" aria-hidden="true" style="--swatch: #fb923c"></span><code>#FB923C</code></span>
+                ·
+                <span class="value"><span class="swatch" aria-hidden="true" style="--swatch: #c4b5fd"></span><code>#C4B5FD</code></span>
+                ·
+                <span class="value"><span class="swatch" aria-hidden="true" style="--swatch: #60a5fa"></span><code>#60A5FA</code></span>
+                ·
+                <span class="value"><span class="swatch" aria-hidden="true" style="--swatch: #2dd4bf"></span><code>#2DD4BF</code></span>
               </td>
             </tr>
           </tbody>
         </table>
         <p class="logo-rule">
-          Dùng xanh chủ đạo cho liên kết và nút chính, kết hợp với màu chữ trên
-          nút. Vòng focus rộng 2 px, cách điều khiển 2 px. Trạng thái thành
-          công, cảnh báo và lỗi đi kèm nhãn chữ.
+          Áp dụng phân bổ <strong>60% nền trung tính sạch</strong> (Slate),
+          <strong>30% xanh học thuật</strong> (<code>#1D4ED8</code>) và
+          <strong>10% cam động lực / xanh ngọc tiến bộ</strong> để tạo chiều sâu
+          và cảm hứng học tập cho học sinh THPT. Giữ viền điều khiển
+          <code>#64748B</code> đạt tương phản >= 3:1, vòng focus rộng 2 px và
+          luôn kèm nhãn chữ cho mọi trạng thái màu.
         </p>
       </section>
 
@@ -585,6 +628,40 @@
             </tr>
           </tbody>
         </table>
+      </section>
+
+      <section class="details" aria-labelledby="ux-rules-title">
+        <h2 id="ux-rules-title">Biểu tượng, số liệu và bố cục chuẩn</h2>
+        <p>
+          <strong>Biểu tượng (Lucide).</strong> Dùng biểu tượng vector nét đều
+          <code>1.75px</code> (cỡ <code>18–20px</code> cho sidebar/nút,
+          <code>22–24px</code> cho thẻ chức năng); không dùng emoji làm icon
+          điều hướng. Icon trang trí đi kèm chữ dùng
+          <code>aria-hidden="true"</code>.
+        </p>
+        <p>
+          <strong>Số liệu thẳng hàng.</strong> Áp dụng
+          <code>font-variant-numeric: tabular-nums</code> cho đồng hồ đếm ngược
+          phòng thi, điểm mô phỏng (<code>820 / 1.200</code>) và phần trăm năng
+          lực để tránh rung bố cục khi số thay đổi.
+        </p>
+        <p>
+          <strong>Khung bố cục &amp; Tập trung.</strong> Các màn hình học thường
+          (Trang chủ, Học theo chuyên đề, Thư viện, Sổ tay lỗi sai) dùng chung
+          một App Shell nhất quán (Desktop có Sidebar thu gọn được; Mobile dùng
+          Bottom Navigation Bar 5 mục chính). Riêng <strong>Phòng thi</strong>
+          bật <strong>Focus Mode</strong> ẩn hoàn toàn Sidebar để ưu tiên không
+          gian đọc đề và chống bấm nhầm.
+        </p>
+        <p>
+          <strong>Thuật ngữ thống nhất.</strong> Dùng nhất quán:
+          <em>Tiếng Việt</em>, <em>Tiếng Anh</em>, <em>Toán học</em>,
+          <em>Tư duy khoa học</em>, <em>Câu tiếp</em>, <em>Vectơ</em>. Xem bản
+          mô phỏng tương tác tại
+          <a href="./v-act-prototype.html"
+            >Prototype giao diện V-ACT (T003.2–T003.7)</a
+          >.
+        </p>
       </section>
 
       <section class="details" aria-labelledby="license-title">

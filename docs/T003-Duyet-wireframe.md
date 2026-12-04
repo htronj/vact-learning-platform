@@ -2,17 +2,17 @@
 
 ## Kết quả kiểm tra tệp
 
-| Task   | Kết quả                                                                                                  |
-| ------ | -------------------------------------------------------------------------------------------------------- |
-| T003.1 | Style guide có bảng màu sáng/tối, Be Vietnam Pro, logo chữ, cỡ chữ và giấy phép.                         |
-| T003.2 | Hai bố cục Trang chủ có điểm gần nhất, năng lực bốn phần, nhiệm vụ, đề đang dở và đếm ngược ngày thi.    |
-| T003.3 | Hai kích thước có cây chuyên đề và trang Lý thuyết, Bài giảng, Bài tập, Kiểm tra.                        |
-| T003.4 | Hai kích thước có dữ kiện chung, câu hỏi, lựa chọn, đồng hồ, bảng câu và nút nộp.                        |
-| T003.5 | Hai kích thước có tìm kiếm, bộ lọc, danh sách và xem trước PDF.                                          |
-| T003.6 | Bản desktop có danh sách lớp, dashboard lớp, giao bài và soạn câu hỏi.                                   |
-| T003.7 | Sidebar desktop và menu điện thoại có đủ bốn nhóm theo §18. Phản hồi người xem và duyệt mentor đang chờ. |
+| Task   | Kết quả                                                                                                                               |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| T003.1 | [Style guide](./v-act-style-guide.html) có bảng màu sáng/tối, viền thẻ nhẹ, nền trạng thái, Be Vietnam Pro, Lucide và `tabular-nums`. |
+| T003.2 | Trang chủ (Desktop & Điện thoại 390px) trong [v-act-prototype.html](./v-act-prototype.html): điểm gần nhất, năng lực 4 phần, nhiệm vụ, đề đang dở, streak và đếm ngược. |
+| T003.3 | Học theo chuyên đề (Desktop & Điện thoại 390px): cây chuyên đề có tìm kiếm/tiến độ và lộ trình 4 bước Lý thuyết, Bài giảng, Bài tập, Kiểm tra. |
+| T003.4 | Phòng thi Focus Mode (ẩn Sidebar): Split View dữ kiện chung, đáp án 1 cột + gạch loại trừ, đồng hồ `tabular-nums`, bảng câu 4 phần thi và xác nhận nộp bài. |
+| T003.5 | Thư viện tài liệu (Desktop & Điện thoại 390px): tìm kiếm, bộ lọc, danh sách có metadata và xem trước PDF kèm thanh công cụ trang/zoom. |
+| T003.6 | Khu vực giáo viên: danh sách lớp, tách tab Tổng quan lớp (kèm nút giao bài ôn theo chuyên đề yếu), Giao bài và Soạn câu hỏi có lời giải. |
+| T003.7 | Sidebar desktop thu gọn được, Bottom Nav 5 mục + menu điện thoại đủ bốn nhóm theo §18 và chế độ Sáng/Tối. Phản hồi người xem và duyệt mentor đang chờ. |
 
-[Style guide](./v-act-style-guide.html) · [Trang chủ](./T003.2-Wireframe-Trang-chu.pdf) · [Học theo chuyên đề](./T003.3-Wireframe-Hoc-theo-chuyen-de.pdf) · [Phòng thi, Thư viện, Giáo viên và Sidebar](./T003.4-T003.7-Wireframes.pdf)
+[Style guide](./v-act-style-guide.html) · [Prototype tương tác duy nhất (T003.2–T003.7)](./v-act-prototype.html)
 
 ## Kịch bản duyệt với người dùng
 

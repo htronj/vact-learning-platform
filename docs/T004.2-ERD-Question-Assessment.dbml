@@ -1,0 +1,362 @@
+// =====================================================================
+// T004.2 — ERD Question Bank và Assessment · V-ACT
+// Nguồn: Tài liệu thiết kế v2.2 §31 (Question Bank, bảng + Hình), §32 (Assessment,
+//        bảng + Hình + 32.1 RPC), §38 (quan hệ bổ sung), §39 (ràng buộc),
+//        §53 (ranh giới schema), §58 (T004.2, T023, T024, T025, T026, T031, T032, T036, T037).
+// Mở/sửa: dán toàn bộ tệp vào https://dbdiagram.io.
+//
+// Quy ước:
+//  - Ghi nguồn cho từng cột/khóa/quan hệ. Mục suy luận, chưa có trong đặc tả:
+//    "[CHỜ XÁC NHẬN]" — liệt kê trong T004.2-ERD-Question-Assessment.md.
+//  - Ranh giới schema theo nguồn:
+//      * private.question_answer_keys — §31 ("đáp án đúng và quy tắc chấm nằm trong
+//        schema private"), T023.2 ("private.question_answer_keys").
+//      * Các bảng còn lại: "schema nghiệp vụ không được Data API expose" (§53); tài liệu
+//        chưa đặt tên schema này. DBML dùng nhãn tạm business_pending, tên thật và grants chốt ở T004.3.
+//      * Schema api chỉ chứa view/RPC theo allowlist (§53) → không có bảng nào ở api.
+//  - Mô hình logic; SQL xuất ra chỉ để đối chiếu cấu trúc.
+//  - Bảng nền xám (profiles, subjects, topics, resources) là bảng tham chiếu của T004.1,
+//    chỉ giữ PK để vẽ cạnh liên module; định nghĩa đầy đủ ở T004.1-ERD-Identity-Curriculum.dbml.
+// =====================================================================
+
+Project vact_question_assessment {
+  database_type: 'PostgreSQL'
+  Note: 'T004.2 — Question Bank (§31) và Assessment (§32). business_pending là schema tạm ngoài Data API theo §53.'
+}
+
+// ---------------------------------------------------------------------
+// BẢNG THAM CHIẾU TỪ T004.1 (chỉ PK)
+// ---------------------------------------------------------------------
+Table business_pending.profiles [headercolor: #7F8C8D] {
+  user_id uuid [pk, note: 'T004.1 / §29']
+  Note: 'Tham chiếu — xem T004.1.'
+}
+Table business_pending.subjects [headercolor: #7F8C8D] {
+  id uuid [pk, note: 'T004.1 / §30']
+  Note: 'Tham chiếu — xem T004.1.'
+}
+Table business_pending.topics [headercolor: #7F8C8D] {
+  id uuid [pk, note: 'T004.1 / §30']
+  Note: 'Tham chiếu — xem T004.1.'
+}
+Table business_pending.resources [headercolor: #7F8C8D] {
+  id uuid [pk, note: 'T004.1 / §30']
+  Note: 'Tham chiếu — xem T004.1.'
+}
+
+// ---------------------------------------------------------------------
+// MODULE QUESTION BANK (§31)
+// ---------------------------------------------------------------------
+Table business_pending.questions [headercolor: #8E5BA8] {
+  id uuid [pk, note: '§31. Định danh ổn định của câu hỏi']
+  created_by uuid [note: '§31. FK → profiles.user_id — không có trong Hình §31 [CHỜ XÁC NHẬN]']
+  status text [note: '§31. Tập giá trị chưa đặc tả [CHỜ XÁC NHẬN]']
+  created_at timestamptz [note: '§31']
+}
+
+Table business_pending.question_versions [headercolor: #8E5BA8] {
+  id uuid [pk, note: '§31']
+  question_id uuid [not null, note: '§31. FK → questions.id']
+  version_no integer [not null, note: '§31; §39 UNIQUE(question_id, version_no); T024.1 version_no + 1']
+  subject_id uuid [note: '§31. FK → subjects.id (cạnh liên module, suy từ tên cột) [CHỜ XÁC NHẬN]']
+  group_version_id uuid [null, note: '§31. FK → question_group_versions.id; NULL = câu đơn (Hình §31: 0..1 : N)']
+  content text [note: '§31 (có LaTeX, T023.4)']
+  difficulty text [note: '§31. Kiểu/thang chưa đặc tả [CHỜ XÁC NHẬN]']
+  explanation text [note: '§31. Lời giải — ẩn tới mốc công bố (T001.5, T039.2)']
+  hint text [note: '§31']
+  estimated_seconds integer [note: '§31']
+
+  indexes {
+    (question_id, version_no) [unique, name: 'uq_question_versions_question_version', note: '§39, T024.1']
+    (subject_id, difficulty) [name: 'idx_question_versions_subject_difficulty', note: '§39']
+  }
+  Note: '''
+  Mỗi phiên bản là bản ghi bất biến sau khi xuất bản; sửa = tạo version_no + 1 (§31, T024.1).
+  Đề (exam_questions) và bài làm (attempt_questions) luôn trỏ phiên bản cụ thể, không trỏ questions.
+  '''
+}
+
+Table business_pending.question_options [headercolor: #8E5BA8] {
+  id uuid [pk, note: '§31']
+  question_version_id uuid [not null, note: '§31. FK → question_versions.id']
+  content text [note: '§31']
+  sort_order integer [note: '§31']
+
+  indexes {
+    (question_version_id, id) [unique, name: 'uq_question_options_version_option', note: 'Đích của FK ghép từ private.question_answer_keys (§39, T023.2)']
+  }
+}
+
+Table business_pending.question_topics [headercolor: #8E5BA8] {
+  question_version_id uuid [not null, note: '§31. FK → question_versions.id']
+  topic_id uuid [not null, note: '§31. FK → topics.id (cạnh liên module)']
+  weight numeric [not null, note: '§31; §39 / T026.3: CHECK 0 < weight ≤ 1; tổng weight mỗi phiên bản = 1 (kiểm ở RPC publish)']
+  is_primary boolean [note: '§31']
+
+  checks {
+    `weight > 0 AND weight <= 1` [name: 'ck_question_topics_weight']
+  }
+
+  indexes {
+    (question_version_id, topic_id) [pk, note: '§39 UNIQUE(question_version_id, topic_id); dùng làm PK theo §28']
+    topic_id [name: 'idx_question_topics_topic', note: '§39']
+  }
+}
+
+Table business_pending.question_groups [headercolor: #8E5BA8] {
+  id uuid [pk, note: '§31']
+  created_by uuid [note: '§31. FK → profiles.user_id — không có trong Hình §31 [CHỜ XÁC NHẬN]']
+  status text [note: '§31. Tập giá trị chưa đặc tả [CHỜ XÁC NHẬN]']
+}
+
+Table business_pending.question_group_versions [headercolor: #8E5BA8] {
+  id uuid [pk, note: '§31']
+  group_id uuid [not null, note: '§31. FK → question_groups.id']
+  version_no integer [not null, note: '§31']
+  title text [note: '§31']
+  content text [note: '§31. Đoạn văn/hình/bảng chung']
+
+  // UNIQUE(group_id, version_no) [CHỜ XÁC NHẬN]
+}
+
+Table business_pending.question_resources [headercolor: #8E5BA8] {
+  question_version_id uuid [not null, note: '§31. FK → question_versions.id']
+  resource_id uuid [not null, note: '§31. FK → resources.id (cạnh liên module)']
+
+  indexes {
+    (question_version_id, resource_id) [pk, note: 'PK ghép theo §28']
+  }
+}
+
+Table business_pending.tags [headercolor: #8E5BA8] {
+  id uuid [pk, note: '§31']
+  name text [not null, note: '§31. UNIQUE(name) là đề xuất [CHỜ XÁC NHẬN]']
+}
+
+Table business_pending.question_tags [headercolor: #8E5BA8] {
+  question_version_id uuid [not null, note: '§31. FK → question_versions.id']
+  tag_id uuid [not null, note: '§31. FK → tags.id']
+
+  indexes {
+    (question_version_id, tag_id) [pk, note: 'PK ghép theo §28']
+  }
+}
+
+Table private.question_answer_keys [headercolor: #B03A2E] {
+  question_version_id uuid [pk, note: '§31: PK, FK → question_versions.id (1 : 0..1, §38)']
+  correct_option_id uuid [not null, note: '§31: FK. FK ghép (question_version_id, correct_option_id) → question_options(question_version_id, id) (§39, T023.2)']
+  scoring_rule_version text [note: '§31. Kiểu và bảng quy tắc chấm (rubric) chưa đặc tả [CHỜ XÁC NHẬN]']
+  Note: '''
+  SCHEMA PRIVATE (§31, T023.2): không expose qua Data API.
+  Mỗi phiên bản câu đã xuất bản có đúng một đáp án (§31, §39) — kiểm ở RPC publish_question.
+  '''
+}
+
+// Quan hệ Question Bank
+Ref fk_question_versions_questions: business_pending.question_versions.question_id > business_pending.questions.id                       // Hình §31: questions 1 : N question_versions
+Ref fk_question_versions_group_version: business_pending.question_versions.group_version_id > business_pending.question_group_versions.id  // Hình §31: question_group_versions 0..1 : N
+Ref fk_question_options_version: business_pending.question_options.question_version_id > business_pending.question_versions.id          // Hình §31: 1 : N
+Ref fk_question_topics_version: business_pending.question_topics.question_version_id > business_pending.question_versions.id            // Hình §31: 1 : N
+Ref fk_question_tags_version: business_pending.question_tags.question_version_id > business_pending.question_versions.id                // Hình §31 "Liên kết tags / resources"; §31 text: nhiều question_tags
+Ref fk_question_tags_tag: business_pending.question_tags.tag_id > business_pending.tags.id                                              // §31: tags liên kết qua bảng trung gian
+Ref fk_question_resources_version: business_pending.question_resources.question_version_id > business_pending.question_versions.id      // Hình §31 "Liên kết tags / resources"
+Ref fk_question_group_versions_group: business_pending.question_group_versions.group_id > business_pending.question_groups.id           // §31: nhóm có phiên bản [bội số 1 : N suy luận]
+// Lưu ý cú pháp DBML: với quan hệ 1-1 ('-'), bảng bên PHẢI giữ FK.
+Ref fk_answer_keys_version: business_pending.question_versions.id - private.question_answer_keys.question_version_id     // §38: question_versions 1 : 0..1 question_answer_keys
+Ref fk_answer_keys_option_same_version: private.question_answer_keys.(question_version_id, correct_option_id) > business_pending.question_options.(question_version_id, id) // §39 FK ghép, T023.2
+
+// Cạnh Question Bank → T004.1
+
+Ref fk_question_topics_topic: business_pending.question_topics.topic_id > business_pending.topics.id               // §31: topics liên kết qua bảng trung gian
+Ref fk_question_resources_resource: business_pending.question_resources.resource_id > business_pending.resources.id // §31: resources liên kết qua bảng trung gian
+
+// ---------------------------------------------------------------------
+// MODULE ASSESSMENT (§32)
+// ---------------------------------------------------------------------
+// §32: tập giá trị đầy đủ của attempts.mode
+Enum business_pending.attempt_mode {
+  EXAM
+  TOPIC_PRACTICE
+  CUSTOM_PRACTICE
+  WEAK_TOPIC
+  MISTAKE_REVIEW
+  DIAGNOSTIC
+}
+
+Table business_pending.exams [headercolor: #C0762B] {
+  id uuid [pk, note: '§32']
+  title text [not null, note: '§32']
+  description text [note: '§32']
+  exam_type text [note: '§32. Tập giá trị chưa đặc tả [CHỜ XÁC NHẬN]']
+  created_by uuid [note: '§32. FK → profiles.user_id — không có trong Hình §32 [CHỜ XÁC NHẬN]']
+  status text [note: '§32. Tập giá trị chưa đặc tả [CHỜ XÁC NHẬN]']
+}
+
+Table business_pending.exam_versions [headercolor: #C0762B] {
+  id uuid [pk, note: '§32']
+  exam_id uuid [not null, note: '§32. FK → exams.id']
+  version_no integer [not null, note: '§32']
+  duration_minutes integer [null, note: '§32; §39 / T031.1: CHECK duration_minutes > 0 khi giới hạn thời gian (NULL = không giới hạn) [CHỜ XÁC NHẬN cách biểu diễn]']
+  scoring_method text [note: '§32. Tập giá trị chưa đặc tả [CHỜ XÁC NHẬN]']
+  published_at timestamptz [note: '§32; T031.2 ghi khi xuất bản']
+
+  checks {
+    `duration_minutes > 0` [name: 'ck_exam_versions_duration']
+  }
+
+  // UNIQUE(exam_id, version_no) [CHỜ XÁC NHẬN]
+}
+
+Table business_pending.exam_sections [headercolor: #C0762B] {
+  id uuid [pk, note: '§32']
+  exam_version_id uuid [not null, note: '§32. FK → exam_versions.id']
+  subject_id uuid [note: '§32. FK → subjects.id (cạnh liên module, suy từ tên cột) [CHỜ XÁC NHẬN]']
+  title text [note: '§32']
+  sort_order integer [note: '§32']
+}
+
+Table business_pending.exam_questions [headercolor: #C0762B] {
+  id uuid [pk, note: '§32']
+  exam_section_id uuid [not null, note: '§32. FK → exam_sections.id']
+  question_version_id uuid [not null, note: '§32. FK → question_versions.id (cạnh liên module; §32: "exam_questions trỏ tới question_versions")']
+  points numeric [not null, note: '§32; §39 / T031.1: CHECK points > 0']
+  sort_order integer [note: '§32']
+
+  checks {
+    `points > 0` [name: 'ck_exam_questions_points']
+  }
+}
+
+Table business_pending.exam_blueprints [headercolor: #C0762B] {
+  id uuid [pk, note: '§32']
+  name text [not null, note: '§32']
+  duration_minutes integer [note: '§32']
+  created_by uuid [note: '§32. FK → profiles.user_id — không có trong Hình §32 [CHỜ XÁC NHẬN]']
+  Note: 'Đặc tả chưa có liên kết blueprint ↔ exams/exam_versions [CHỜ XÁC NHẬN]'
+}
+
+Table business_pending.blueprint_rules [headercolor: #C0762B] {
+  id uuid [pk, note: '§32']
+  blueprint_id uuid [not null, note: '§32. FK → exam_blueprints.id (§32: 1 : N)']
+  subject_id uuid [note: '§32. FK → subjects.id [CHỜ XÁC NHẬN]']
+  topic_id uuid [null, note: '§32. FK → topics.id [CHỜ XÁC NHẬN]']
+  difficulty text [note: '§32. Cùng thang với question_versions.difficulty [CHỜ XÁC NHẬN]']
+  question_count integer [note: '§32. CHECK > 0 suy luận [CHỜ XÁC NHẬN]']
+}
+
+Table business_pending.attempts [headercolor: #C0762B] {
+  id uuid [pk, note: '§32']
+  user_id uuid [not null, note: '§32. FK → profiles.user_id (Hình §32: profiles 1 : N attempts)']
+  exam_version_id uuid [null, note: '§32. FK → exam_versions.id; NULL khi luyện tự tạo (§32)']
+  mode business_pending.attempt_mode [not null, note: '§32']
+  status text [note: '§32. Hình §32: IN_PROGRESS → … → GRADED; tập đầy đủ chưa đặc tả [CHỜ XÁC NHẬN]']
+  started_at timestamptz [note: '§32']
+  expires_at timestamptz [note: '§32; T001.4: started_at + duration_minutes']
+  submitted_at timestamptz [note: '§32']
+  finalized_at timestamptz [note: '§32']
+  raw_score numeric [note: '§32; T001.3: tổng awarded_points']
+  max_score numeric [note: '§32; T001.3: tổng points của lượt']
+  revision integer [note: '§32. Tăng mỗi lần lưu (§32.1)']
+  start_key text [note: '§32. Khóa idempotent khi tạo lượt (§32.1). Kiểu chưa đặc tả [CHỜ XÁC NHẬN]']
+  start_payload_hash text [note: '§32']
+
+  indexes {
+    (user_id, start_key) [unique, name: 'uq_attempts_user_start_key', note: '§32.1, T032.1']
+    (user_id, started_at [desc]) [name: 'idx_attempts_user_date', note: '§39 (started_at DESC)']
+  }
+  Note: 'Dùng chung cho mọi mode (§32). UNIQUE lượt đang mở theo user và đề "nếu áp dụng" (§32.1) [CHỜ XÁC NHẬN].'
+}
+
+Table business_pending.attempt_questions [headercolor: #C0762B] {
+  id uuid [pk, note: '§32']
+  attempt_id uuid [not null, note: '§32. FK → attempts.id']
+  question_version_id uuid [not null, note: '§32. FK → question_versions.id — LUÔN có (§32)']
+  exam_question_id uuid [null, note: '§32. FK → exam_questions.id — tùy chọn, NULL khi luyện tự tạo (§32)']
+  sort_order integer [note: '§32. Snapshot thứ tự']
+  points numeric [note: '§32. Snapshot điểm (T001.3)']
+  option_order uuid[] [note: '§32. Thứ tự phương án đã xáo; kiểu chưa đặc tả [CHỜ XÁC NHẬN]']
+
+  indexes {
+    attempt_id [name: 'idx_attempt_questions_attempt', note: '§39']
+  }
+  Note: 'Snapshot khóa question_version, thứ tự và điểm khi bắt đầu lượt (§32, T032.2). Cách ràng buộc cùng phiên bản câu và đề khi có exam_question_id [CHỜ XÁC NHẬN].'
+}
+
+Table business_pending.attempt_answers [headercolor: #C0762B] {
+  attempt_question_id uuid [pk, note: '§32: PK, FK → attempt_questions.id; §39: một dòng mỗi attempt_question (1 : 0..1)']
+  selected_option_id uuid [null, note: '§32: FK tùy chọn → question_options.id; NULL = bỏ trống. RPC kiểm phương án thuộc đúng phiên bản (§39)']
+  is_correct boolean [note: '§32. Ghi khi chấm (T037.2); ẩn tới mốc công bố (T001.5)']
+  awarded_points numeric [note: '§32']
+  time_spent_seconds integer [note: '§32']
+  is_marked boolean [note: '§32. Cờ đánh dấu độc lập với việc trả lời']
+  answered_at timestamptz [note: '§32']
+}
+
+Table business_pending.attempt_mutations [headercolor: #C0762B] {
+  attempt_id uuid [not null, note: '§32: FK → attempts.id']
+  operation text [not null, note: '§32. Tập giá trị chưa đặc tả [CHỜ XÁC NHẬN]']
+  mutation_id text [not null, note: '§32. Kiểu (uuid/text) chưa đặc tả [CHỜ XÁC NHẬN]']
+  payload_hash text [note: '§32']
+  result jsonb [note: '§32: result JSONB']
+  created_at timestamptz [note: '§32']
+
+  indexes {
+    (attempt_id, operation, mutation_id) [pk, note: '§32: PK (attempt_id, operation, mutation_id); T032.1']
+  }
+  Note: 'Nhật ký idempotent: gửi lại cùng mutation_id không ghi hai lần (T036.3).'
+}
+
+// Quan hệ Assessment
+Ref fk_exam_versions_exam: business_pending.exam_versions.exam_id > business_pending.exams.id                                  // Hình §32: exams 1 : N exam_versions
+Ref fk_exam_sections_version: business_pending.exam_sections.exam_version_id > business_pending.exam_versions.id               // Hình §32: exam_versions 1 : N exam_sections
+Ref fk_exam_questions_section: business_pending.exam_questions.exam_section_id > business_pending.exam_sections.id             // Hình §32 (không ghi bội số) [1 : N suy luận]
+Ref fk_blueprint_rules_blueprint: business_pending.blueprint_rules.blueprint_id > business_pending.exam_blueprints.id          // §32: 1 : N
+Ref fk_attempts_exam_version: business_pending.attempts.exam_version_id > business_pending.exam_versions.id                    // Hình §32 (không ghi bội số); 0..1 : N vì nullable
+Ref fk_attempt_questions_attempt: business_pending.attempt_questions.attempt_id > business_pending.attempts.id                 // Hình §32 (không ghi bội số) [1 : N suy luận]
+Ref fk_attempt_questions_exam_question: business_pending.attempt_questions.exam_question_id > business_pending.exam_questions.id // Hình §32; nullable → 0..1 : N
+Ref fk_attempt_answers_attempt_question: business_pending.attempt_questions.id - business_pending.attempt_answers.attempt_question_id // §32/§39: 1 : 0..1
+Ref fk_attempt_mutations_attempt: business_pending.attempt_mutations.attempt_id > business_pending.attempts.id                 // Hình §32, §38: attempts 1 : N attempt_mutations
+
+// Cạnh liên module Assessment → Question Bank
+Ref fk_exam_questions_question_version: business_pending.exam_questions.question_version_id > business_pending.question_versions.id       // §32 text
+Ref fk_attempt_questions_question_version: business_pending.attempt_questions.question_version_id > business_pending.question_versions.id // Hình §32: question_versions 1 : N attempt_questions
+Ref fk_attempt_answers_selected_option: business_pending.attempt_answers.selected_option_id > business_pending.question_options.id        // §32 FK tùy chọn; §38 nguồn phân tích phương án nhiễu
+
+// Cạnh Assessment → T004.1. Các FK chờ xác nhận chỉ ghi trong biên bản.
+Ref fk_attempts_user: business_pending.attempts.user_id > business_pending.profiles.user_id                    // Hình §32: profiles 1 : N attempts
+
+// ---------------------------------------------------------------------
+// Nhóm hiển thị
+// ---------------------------------------------------------------------
+TableGroup ref_t004_1 [color: #7F8C8D] {
+  business_pending.profiles
+  business_pending.subjects
+  business_pending.topics
+  business_pending.resources
+}
+
+TableGroup question_bank [color: #8E5BA8] {
+  business_pending.questions
+  business_pending.question_versions
+  business_pending.question_options
+  business_pending.question_topics
+  business_pending.question_groups
+  business_pending.question_group_versions
+  business_pending.question_resources
+  business_pending.tags
+  business_pending.question_tags
+  private.question_answer_keys
+}
+
+TableGroup assessment [color: #C0762B] {
+  business_pending.exams
+  business_pending.exam_versions
+  business_pending.exam_sections
+  business_pending.exam_questions
+  business_pending.exam_blueprints
+  business_pending.blueprint_rules
+  business_pending.attempts
+  business_pending.attempt_questions
+  business_pending.attempt_answers
+  business_pending.attempt_mutations
+}

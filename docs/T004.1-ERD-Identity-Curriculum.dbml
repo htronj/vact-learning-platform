@@ -1,0 +1,208 @@
+// =====================================================================
+// T004.1 — ERD Identity và Curriculum · V-ACT
+// Nguồn: Tài liệu thiết kế v2.2 §28 (nguyên tắc), §29 (Identity),
+//        §30 (Curriculum & Learning Content), §39 (ràng buộc), §58 (T004.1)
+// Mở/sửa tại https://dbdiagram.io (dán toàn bộ tệp) hoặc dbdocs/@dbml/cli.
+//
+// Quy ước:
+//  - Cột/khóa/quan hệ có trong tài liệu: ghi nguồn "§29", "§30", "Hình §29/§30".
+//  - Mục suy luận từ §28 hoặc task khác, CHƯA có trong đặc tả: đánh dấu
+//    "[CHỜ XÁC NHẬN]" và liệt kê trong T004.1-ERD-Identity-Curriculum.md.
+//  - Kiểu dữ liệu theo §28 (UUID cho thực thể chính, timestamptz, numeric);
+//    giá trị enum/status chưa được đặc tả nên để text + ghi chú.
+//  - Đây là mô hình logic; phân schema private/api thuộc T004.3.
+// =====================================================================
+
+Project vact_identity_curriculum {
+  database_type: 'PostgreSQL'
+  Note: 'T004.1 — ERD module Identity (§29) và Curriculum & Learning Content (§30).'
+}
+
+// ---------------------------------------------------------------------
+// MODULE IDENTITY & USER MANAGEMENT (§29)
+// ---------------------------------------------------------------------
+
+Table auth.users [headercolor: #7F8C8D] {
+  id uuid [pk, note: '§29: do Supabase Auth quản lý']
+  email text [note: '§29']
+  Note: 'Bảng của Supabase Auth — không tạo/sửa bằng migration ứng dụng. Không tự lưu mật khẩu (§29).'
+}
+
+Table profiles [headercolor: #2E7D7A] {
+  user_id uuid [pk, note: '§29: PK, FK → auth.users.id']
+  full_name text [note: '§29']
+  avatar_path text [note: '§29: đường dẫn Storage']
+  status text [note: '§29. Tập giá trị chưa đặc tả [CHỜ XÁC NHẬN]']
+  created_at timestamptz [note: '§29']
+  Note: 'Hồ sơ tối thiểu, 1 : 0..1 với auth.users (Hình §29).'
+}
+
+Table roles [headercolor: #2E7D7A] {
+  id uuid [pk, note: '§29: id. Kiểu UUID theo §28 [CHỜ XÁC NHẬN: có thể dùng smallint cho bảng tra cứu]']
+  name text [unique, not null, note: 'Seed Student, Teacher, Admin (§29, T012.1). UNIQUE(name) suy luận [CHỜ XÁC NHẬN]']
+}
+
+Table user_roles [headercolor: #2E7D7A] {
+  user_id uuid [not null, note: '§29. FK → profiles.user_id (theo Hình §29)']
+  role_id uuid [not null, note: '§29. FK → roles.id']
+
+  indexes {
+    (user_id, role_id) [pk, note: 'PK ghép cho bảng liên kết theo §28']
+  }
+  Note: 'Một tài khoản có nhiều vai trò (§29). N : M giữa profiles và roles.'
+}
+
+Table student_settings [headercolor: #2E7D7A] {
+  user_id uuid [pk, note: '§29: PK, FK → profiles.user_id (theo Hình §29)']
+  target_score numeric [note: '§29. Thang điểm/miền giá trị chưa đặc tả [CHỜ XÁC NHẬN]']
+  exam_date date [note: '§29']
+  daily_study_minutes integer [note: '§29']
+  time_zone text [note: '§29. Tên múi giờ IANA (gợi ý) [CHỜ XÁC NHẬN]']
+  Note: '1 : 0..1 với profiles (Hình §29).'
+}
+
+// Quan hệ Identity
+// Lưu ý cú pháp DBML: với quan hệ 1-1 ('-'), bảng bên PHẢI giữ FK.
+Ref fk_profiles_auth_users: auth.users.id - profiles.user_id [delete: cascade] // §29 + Hình §29: auth.users 1 : 0..1 profiles; FK profiles.user_id. ON DELETE [CHỜ XÁC NHẬN]
+Ref fk_student_settings_profiles: profiles.user_id - student_settings.user_id   // §29 + Hình §29: profiles 1 : 0..1 student_settings; FK student_settings.user_id
+Ref fk_user_roles_profiles: user_roles.user_id > profiles.user_id               // Hình §29: profiles 1 : N user_roles
+Ref fk_user_roles_roles: user_roles.role_id > roles.id                          // Hình §29: roles 1 : N user_roles
+
+// ---------------------------------------------------------------------
+// MODULE CURRICULUM & LEARNING CONTENT (§30)
+// ---------------------------------------------------------------------
+
+Table subjects [headercolor: #3B6EA8] {
+  id uuid [pk, note: '§30']
+  name text [not null, note: '§30']
+  code text [unique, not null, note: '§30; §39: UNIQUE(code)']
+  sort_order integer [note: '§30']
+  Note: '4 phần thi (§45 GET /subjects).'
+}
+
+Table topics [headercolor: #3B6EA8] {
+  id uuid [pk, note: '§30']
+  subject_id uuid [not null, note: '§30. FK → subjects.id']
+  parent_id uuid [null, note: '§30. FK tự tham chiếu → topics.id; NULL = chuyên đề gốc']
+  name text [not null, note: '§30']
+  description text [note: '§30']
+  sort_order integer [note: '§30']
+  status text [note: '§30. Tập giá trị chưa đặc tả [CHỜ XÁC NHẬN]']
+
+  indexes {
+    subject_id [name: 'idx_topics_subject', note: '§39']
+  }
+  Note: '''
+  Cây nhiều cấp qua parent_id (§30).
+  §39 / T017.2: parent_id phải cùng subject_id với cha và không tạo chu trình
+  → cưỡng chế bằng trigger (không biểu diễn được bằng FK đơn).
+  '''
+}
+
+Table topic_prerequisites [headercolor: #3B6EA8] {
+  topic_id uuid [not null, note: '§30. Chuyên đề ĐÍCH. FK → topics.id']
+  prerequisite_topic_id uuid [not null, note: '§30. Chuyên đề NỀN. FK → topics.id']
+
+  indexes {
+    (topic_id, prerequisite_topic_id) [pk, note: 'PK ghép theo §28']
+  }
+  Note: '''
+  Cạnh có hướng prerequisite_topic_id (nền) → topic_id (đích) (§30, T078.1).
+  CHECK topic_id <> prerequisite_topic_id (T078.1); không chu trình (§30) → trigger/RPC.
+  Hình §30: topics 1 : N topic_prerequisites (2 FK).
+  '''
+}
+
+Table lessons [headercolor: #3B6EA8] {
+  id uuid [pk, note: '§30']
+  topic_id uuid [not null, note: '§30. FK → topics.id']
+  title text [not null, note: '§30']
+  content text [note: '§30']
+  lesson_type text [note: '§30. Tập giá trị chưa đặc tả [CHỜ XÁC NHẬN]']
+  sort_order integer [note: '§30']
+  status text [note: '§30. Tập giá trị chưa đặc tả [CHỜ XÁC NHẬN]']
+}
+
+Table resources [headercolor: #3B6EA8] {
+  id uuid [pk, note: '§30']
+  title text [not null, note: '§30']
+  description text [note: '§30']
+  resource_type text [note: '§30. Tập giá trị chưa đặc tả [CHỜ XÁC NHẬN]']
+  storage_path text [note: '§30 (Supabase Storage)']
+  external_url text [note: '§30. Quy tắc storage_path XOR external_url chưa đặc tả [CHỜ XÁC NHẬN]']
+  file_type text [note: '§30']
+  file_size bigint [note: '§30 (byte)']
+  uploaded_by uuid [note: '§30. FK → profiles.user_id — KHÔNG có trong Hình §30 [CHỜ XÁC NHẬN]']
+  visibility text [note: '§30. Tập giá trị chưa đặc tả [CHỜ XÁC NHẬN]']
+  status text [note: '§30. Tập giá trị chưa đặc tả [CHỜ XÁC NHẬN]']
+  created_at timestamptz [note: '§30']
+}
+
+Table lesson_resources [headercolor: #3B6EA8] {
+  lesson_id uuid [not null, note: '§30. FK → lessons.id']
+  resource_id uuid [not null, note: '§30. FK → resources.id']
+
+  indexes {
+    (lesson_id, resource_id) [pk, note: 'PK ghép theo §28']
+  }
+  Note: 'N : M lessons ↔ resources (Hình §30: 1 : N mỗi phía).'
+}
+
+Table topic_resources [headercolor: #3B6EA8] {
+  topic_id uuid [not null, note: '§30. FK → topics.id']
+  resource_id uuid [not null, note: '§30. FK → resources.id']
+
+  indexes {
+    (topic_id, resource_id) [pk, note: 'PK ghép theo §28']
+  }
+  Note: 'N : M topics ↔ resources (Hình §30: 1 : N mỗi phía).'
+}
+
+Table lesson_progress [headercolor: #3B6EA8] {
+  user_id uuid [not null, note: '§30. FK → profiles.user_id (Hình §30)']
+  lesson_id uuid [not null, note: '§30. FK → lessons.id']
+  status text [note: '§30. Tập giá trị chưa đặc tả [CHỜ XÁC NHẬN]']
+  progress_percent numeric(5,2) [note: '§30; §39 / T022.1: CHECK 0 ≤ progress_percent ≤ 100']
+  completed_at timestamptz [note: '§30']
+
+  indexes {
+    (user_id, lesson_id) [pk, note: 'PK ghép suy luận từ §28 — đặc tả không ghi PK [CHỜ XÁC NHẬN]']
+  }
+  Note: 'Tiến độ của từng người học trên từng bài học.'
+}
+
+// Quan hệ Curriculum
+Ref fk_topics_subjects: topics.subject_id > subjects.id                           // §30 + Hình: subjects 1 : N topics
+Ref fk_topics_parent: topics.parent_id > topics.id                                // §30 + Hình: tự tham chiếu, parent 1 : N
+Ref fk_topic_prereq_topic: topic_prerequisites.topic_id > topics.id               // Hình §30: 1 : N (FK 1/2)
+Ref fk_topic_prereq_prerequisite: topic_prerequisites.prerequisite_topic_id > topics.id // Hình §30: 1 : N (FK 2/2)
+Ref fk_lessons_topics: lessons.topic_id > topics.id                               // §30 + Hình: topics 1 : N lessons
+Ref fk_lesson_resources_lessons: lesson_resources.lesson_id > lessons.id          // Hình §30: lessons 1 : N lesson_resources
+Ref fk_lesson_resources_resources: lesson_resources.resource_id > resources.id    // Hình §30: resources 1 : N lesson_resources
+Ref fk_topic_resources_topics: topic_resources.topic_id > topics.id               // Hình §30: topics 1 : N topic_resources
+Ref fk_topic_resources_resources: topic_resources.resource_id > resources.id      // Hình §30: resources 1 : N topic_resources
+Ref fk_lesson_progress_lessons: lesson_progress.lesson_id > lessons.id            // Hình §30: lessons 1 : N lesson_progress
+Ref fk_lesson_progress_profiles: lesson_progress.user_id > profiles.user_id       // Hình §30: profiles 1 : N lesson_progress
+Ref fk_resources_uploaded_by: resources.uploaded_by > profiles.user_id            // [CHỜ XÁC NHẬN] suy từ tên cột, không có trong Hình §30
+
+// ---------------------------------------------------------------------
+// Nhóm hiển thị
+// ---------------------------------------------------------------------
+TableGroup identity [color: #2E7D7A] {
+  auth.users
+  profiles
+  roles
+  user_roles
+  student_settings
+}
+
+TableGroup curriculum [color: #3B6EA8] {
+  subjects
+  topics
+  topic_prerequisites
+  lessons
+  resources
+  lesson_resources
+  topic_resources
+  lesson_progress
+}
