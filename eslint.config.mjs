@@ -3,7 +3,7 @@ import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['**/dist/**', '**/.wrangler/**'] },
+  { ignores: ['**/dist/**', '**/.wrangler/**', '**/.agents/**'] },
   eslint.configs.recommended,
   tseslint.configs.recommended,
 );
