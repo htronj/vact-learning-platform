@@ -5,8 +5,9 @@ This file is the shared source of agent instructions for Codex, Claude Code, and
 ## Language and communication
 
 - Communicate with the user in Vietnamese unless they request another language. Use Vietnamese for implementation plans, technical analysis, code explanations, progress, error reports, blockers, and task summaries. Retain standard English technical terms where useful.
-- Use English for source code, identifiers, code comments, API routes, database identifiers, and commit messages. Follow the existing Vietnamese conventions for product documentation, task tracker entries, and user-facing UI copy.
-- Preserve original error messages, terminal output, and code snippets when quoting them. Explain them in Vietnamese as needed.
+- Use English for source code, identifiers, code comments, API routes, database identifiers, branch names, commit messages, and PR titles.
+- Use Vietnamese for PR descriptions, PR comments, code review comments, and GitHub issues. Follow the existing Vietnamese conventions for product documentation, task tracker entries, and user-facing UI copy.
+- Preserve technical terms, file names, identifiers, commands, error messages, terminal output, and code snippets when quoting or referencing them. Explain them in Vietnamese as needed.
 
 ## Sources of truth and conflicts
 
@@ -144,7 +145,9 @@ The tracker stores workspace progress in the browser. Use its existing update/ex
 
 ## Git workflow
 
-- Follow the roadmap's one subtask, one small branch, one PR convention when authorized. Use task-based names such as `feature/T009-2-deploy-preview` and short, descriptive commits. Use [the PR template](.github/pull_request_template.md) and include the task ID, scope, verification evidence, and screenshots for UI work.
+- Follow the roadmap's one subtask, one small branch, one PR convention when authorized. Use task-based names such as `feature/T009-2-deploy-preview` and short, descriptive commits. When opening a PR, use [the PR template](.github/pull_request_template.md) as the default structure. Keep small PRs brief and omit irrelevant optional sections. Limit follow-up PR comments to relevant updates in Vietnamese.
+- Report checks individually. Use `Passed` or `Failed` only for observed results, `Blocked` when a prerequisite prevents verification, `Not Run` for applicable checks without a completed result, and `N/A` for out-of-scope checks. Mark checklist items complete only when evidence confirms them.
+- Keep local `.agents/` skills out of commits and pushes. Mention relevant skills by name in the PR when useful.
 - Use a PR and passing CI for changes into `main`. Verify GitHub's actual protection settings before claiming direct pushes are blocked. Review diffs for scope, regressions, secrets, contracts, migrations, and authorization. Security-marked tasks require experienced review before merge.
 
 ## Design references and portability

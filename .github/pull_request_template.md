@@ -1,12 +1,25 @@
-## Thay đổi
+## Task và tổng quan
 
-<!-- Ghi mã task và mô tả thay đổi. -->
+<!-- Ghi Task ID hoặc liên kết issue nếu có, mục tiêu và lý do thay đổi trong 1–2 câu. -->
 
-## Kiểm thử
+## Thay đổi chính
 
-<!-- Ghi lệnh đã chạy và kết quả. Với thay đổi giao diện, đính kèm ảnh. -->
+<!-- Liệt kê thay đổi chính và các module bị ảnh hưởng. -->
 
-- [ ] Check `CI / verify` trên PR đã qua (typecheck, lint, test và build).
-- [ ] Nếu đổi database, migration và seed chạy được từ database sạch.
-- [ ] Nếu đổi API, hợp đồng Zod và OpenAPI đã được cập nhật.
-- [ ] Đã kiểm tra luồng chính và ca lỗi hoặc sai quyền liên quan.
+## Kiểm thử và xác minh
+
+<!-- Ghi lệnh hoặc bước kiểm tra, trạng thái và kết quả thực tế. Thêm lý do cho Failed, Blocked, Not Run hoặc N/A. -->
+<!-- Passed = đã xác minh thành công. Failed = đã chạy và thất bại. Blocked = có trở ngại ngăn xác minh. Not Run = áp dụng nhưng chưa có kết quả. N/A = ngoài phạm vi. -->
+<!-- Theo phạm vi, ghi kết quả CI / verify, migration và seed từ DB sạch, hợp đồng Zod/OpenAPI, luồng chính và ca lỗi hoặc sai quyền. -->
+
+## Acceptance Criteria
+
+<!-- Ghi từng tiêu chí áp dụng và bằng chứng. Nếu dùng checklist, chỉ đánh dấu từng mục sau khi xác minh. -->
+
+## Agent Skills và ảnh chụp giao diện
+
+<!-- Chỉ giữ mục này nếu liên quan. Ghi tên skill đã sử dụng. Với thay đổi UI/UX, đính kèm ảnh thể hiện kết quả. -->
+
+## Rủi ro, blockers và công việc tiếp theo
+
+<!-- Chỉ giữ mục này nếu có nội dung. Ghi rủi ro, blockers, known issues và việc còn lại. -->
