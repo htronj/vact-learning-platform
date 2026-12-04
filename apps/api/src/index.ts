@@ -8,6 +8,11 @@ app.use('*', async (c, next) => {
   c.set('requestId', requestId);
   c.header('X-Request-Id', requestId);
   await next();
+  console.info('API request completed', {
+    requestId,
+    method: c.req.method,
+    status: c.res.status,
+  });
 });
 
 app.openapi(
