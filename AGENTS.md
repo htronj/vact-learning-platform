@@ -29,7 +29,7 @@ This file is the shared source of agent instructions for Codex, Claude Code, and
 The implementation notes below are a baseline. Verify current status against the relevant source, configuration, migrations, tests, and task tracker before relying on them.
 
 - The working foundation is a pnpm workspace with a React navigation shell, a Hono API with health and OpenAPI routes, shared Zod contracts, API smoke tests, and GitHub Actions CI. Treat route placeholders, prototype screens, and empty module directories as scaffolding.
-- The Supabase config and seed file are stubs. ERDs, proposed grants, and migration checklists are design artifacts. Auth, business persistence, SQL/RLS tests, Playwright, and same-origin deployment require their own implementation and verification.
+- Supabase has a local baseline migration and mock profile seed. The ERDs and migration checklists describe broader design work. Auth integration, broader business persistence, SQL/RLS tests, Playwright, and same-origin deployment require their own implementation and verification.
 - Use the Node version supported by root `package.json` and the pnpm version pinned in its `packageManager` field. Match the Node runtime in `.github/workflows/ci.yml` when reproducing CI.
 - Word v2.2 §22 describes the target stack, including Supabase PostgreSQL, Auth, Storage, and SQL/RPC. Check workspace manifests and task scope before using a library listed in the design.
 - `scripts/ai/` is reserved for local batch processing. The AI roadmap covers pgvector, retrieval, and local RAG. Use licensed inputs and keep local datasets, embeddings, and downloaded models outside Git.
@@ -40,7 +40,7 @@ The implementation notes below are a baseline. Verify current status against the
 - `apps/api/` owns the Hono Worker. Keep composition in the entry point, shared request handling in `src/middleware/`, external adapters in `src/infrastructure/`, and business code in the relevant `src/modules/` directory.
 - The target is one serverless modular monolith. Keep domain rules independent of Hono and Supabase. Routes validate and delegate to use cases, which coordinate domain rules and infrastructure through explicit boundaries. Use PostgreSQL transactions for invariants that must survive concurrent writes.
 - Identity owns profiles and permissions. Curriculum and Content own topics, prerequisites, lessons, and resources. Question Bank owns versioned items and answer data. Assessment owns attempts and scoring. Follow Word §25 for Analytics, Recommendation, Revision, Classroom, Notification, Administration, and AI.
-- `packages/contracts/` exports shared API schemas and types. Apps can consume its public exports. Keep it independent of either app, persistence, Worker bindings, and secrets. The roadmap also mentions `packages/shared`. Confirm placement for DB-generated types and test fixtures before adding that package.
+- `packages/contracts/` exports shared API schemas and types. Apps can consume its public exports. Keep it independent of either app, persistence, Worker bindings, and secrets. `packages/shared/` exports generated DB types. Import them with `import type`.
 - `supabase/` owns SQL migrations, local seed data, and DB tests. `tests/e2e/` is reserved for browser tests. `docs/` holds the prototype, style guide, and data design. `.github/` holds CI and the PR template.
 - Locally Vite proxies `/api` to Wrangler. The deployment design serves Vite assets and Hono at one origin, with `/api/*` routed to Hono and SPA fallback for web deep links. The target uses the Supabase SDK and bearer tokens for auth, permitted Data API/RPC access from Hono, and short-lived scoped Storage URLs.
 
@@ -180,5 +180,5 @@ pnpm --filter web preview
 ```
 
 - Verify local API health at `http://127.0.0.1:8787/api/v1/health` and OpenAPI at `/api/v1/openapi.json`.
-- The T008 roadmap documents `supabase start`, `supabase migration new baseline`, and `supabase db reset` for Docker-backed local development. A local reset reapplies migrations and mock seed. Confirm the target and that the local DB can be discarded before resetting. There is no DB type-generation or seed script in the current package manifests.
+- Follow the README to start Supabase locally. A local reset reapplies migrations and mock seed. Confirm the target and that the local DB can be discarded before resetting. Run `pnpm gen:types` after schema changes to regenerate the shared types from the local database.
 - The API build runs Wrangler in dry-run mode. T009 and §56 describe real Wrangler deployment after preview assets, environment bindings, and smoke checks are configured. The current repository has no deploy script or deploy workflow. Keep preview and production isolated.

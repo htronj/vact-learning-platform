@@ -1,7 +1,19 @@
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
-import { healthResponseSchema } from '@vact/contracts';
+import { swaggerUI } from '@hono/swagger-ui';
+import {
+  healthResponseSchema,
+  previewExamplesResponseSchema,
+  problemDetailsSchema,
+} from '@vact/contracts';
+import {
+  readPreviewExamples,
+  type SupabaseBindings,
+} from './infrastructure/preview-examples';
 
-const app = new OpenAPIHono<{ Variables: { requestId: string } }>();
+const app = new OpenAPIHono<{
+  Bindings: SupabaseBindings & { API_DOCS_ENABLED?: string };
+  Variables: { requestId: string };
+}>();
 
 app.use('*', async (c, next) => {
   const requestId = crypto.randomUUID();
@@ -31,10 +43,44 @@ app.openapi(
 
 app.get('/api/health', (c) => c.json({ status: 'ok' }));
 
+app.openapi(
+  createRoute({
+    method: 'get',
+    path: '/api/v1/preview/examples',
+    summary: 'Read synthetic examples from Supabase',
+    responses: {
+      200: {
+        description: 'Synthetic preview examples',
+        content: {
+          'application/json': { schema: previewExamplesResponseSchema },
+        },
+      },
+      500: {
+        description: 'Unable to load the examples',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+    },
+  }),
+  async (c) => {
+    c.header('Cache-Control', 'no-store');
+    return c.json(await readPreviewExamples(c.env), 200);
+  },
+);
+
 app.doc('/api/v1/openapi.json', {
   openapi: '3.1.0',
   info: { title: 'V-ACT Learning Platform API', version: '1.0.0' },
 });
+
+app.use('/api/v1/docs', async (c, next) => {
+  if (c.env?.API_DOCS_ENABLED !== 'true') {
+    return c.notFound();
+  }
+  await next();
+});
+app.get('/api/v1/docs', swaggerUI({ url: '/api/v1/openapi.json' }));
 
 app.notFound((c) =>
   c.json(

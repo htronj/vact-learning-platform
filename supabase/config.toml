@@ -1,2 +1,22 @@
 # Supabase configuration for V-ACT Learning Platform
 project_id = "vact-learning-platform"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["api"]
+extra_search_path = ["extensions"]
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql", "./seed.preview.sql"]
+
+[studio]
+enabled = true
+port = 54323
+api_url = "http://127.0.0.1"
