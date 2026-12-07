@@ -9,4 +9,4 @@ insert into core.profiles (user_id, full_name)
 values
   ('00000000-0000-4000-8000-000000000001', 'Sample Student One'),
   ('00000000-0000-4000-8000-000000000002', 'Sample Student Two')
-on conflict (user_id) do nothing;
+on conflict (user_id) do update set full_name = excluded.full_name;

@@ -59,22 +59,108 @@ export type Database = {
       };
       profiles: {
         Row: {
+          avatar_path: string | null;
           created_at: string;
           full_name: string | null;
+          status: string | null;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
+          avatar_path?: string | null;
           created_at?: string;
           full_name?: string | null;
+          status?: string | null;
           user_id: string;
         };
         Update: {
+          avatar_path?: string | null;
           created_at?: string;
           full_name?: string | null;
+          status?: string | null;
           user_id?: string;
         };
         Relationships: [];
+      };
+      roles: {
+        Row: {
+          id: string;
+          name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          name: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+        };
+        Relationships: [];
+      };
+      student_settings: {
+        Row: {
+          daily_study_minutes: number | null;
+          exam_date: string | null;
+          target_score: number | null;
+          time_zone: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          daily_study_minutes?: number | null;
+          exam_date?: string | null;
+          target_score?: number | null;
+          time_zone?: string | null;
+          user_id: string;
+        };
+        Update: {
+          daily_study_minutes?: number | null;
+          exam_date?: string | null;
+          target_score?: number | null;
+          time_zone?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'student_settings_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
+      user_roles: {
+        Row: {
+          role_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          role_id: string;
+          user_id: string;
+        };
+        Update: {
+          role_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'user_roles_role_id_fkey';
+            columns: ['role_id'];
+            isOneToOne: false;
+            referencedRelation: 'roles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_roles_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
       };
     };
     Views: {
