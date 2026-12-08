@@ -9,6 +9,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
     "@tanstack/react-query": "^5.108.4",
     "@vact/contracts": "workspace:*",
     "react": "^19.2.0",
