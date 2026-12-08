@@ -16,8 +16,11 @@
   },
   "env": {
     "preview": {
-      "name": "vact-learning-platform-preview",
+      "name": "vact",
       "workers_dev": true,
+      "build": {
+        "command": "pnpm --filter web build --mode preview",
+      },
       "vars": {
         "API_DOCS_ENABLED": "true",
         "SUPABASE_URL": "https://fxiziqcyjjlahiawdlvj.supabase.co",
