@@ -7,7 +7,7 @@ import {
 
 export const requireBearer = createMiddleware<{
   Bindings: SupabaseJwtBindings;
-  Variables: { requestId: string; userId: string };
+  Variables: { requestId: string; userId: string; accessToken: string };
 }>(async (c, next) => {
   c.header('Cache-Control', 'no-store');
   const token = /^Bearer +([^\s,]+)$/i.exec(
@@ -34,6 +34,7 @@ export const requireBearer = createMiddleware<{
     }
     if (userId) {
       c.set('userId', userId);
+      c.set('accessToken', token);
       await next();
       return;
     }

@@ -30,7 +30,7 @@ export type Database = {
       };
     };
     Functions: {
-      [_ in never]: never;
+      has_current_role: { Args: { role_name: string }; Returns: boolean };
     };
     Enums: {
       [_ in never]: never;
