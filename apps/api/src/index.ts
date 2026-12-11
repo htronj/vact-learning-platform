@@ -1,6 +1,7 @@
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import { swaggerUI } from '@hono/swagger-ui';
 import {
+  authSessionResponseSchema,
   healthResponseSchema,
   previewExamplesResponseSchema,
   problemDetailsSchema,
@@ -9,10 +10,15 @@ import {
   readPreviewExamples,
   type SupabaseBindings,
 } from './infrastructure/preview-examples';
+import type { SupabaseJwtBindings } from './infrastructure/supabase-jwt';
+import { requireBearer } from './middleware/require-bearer';
 
 const app = new OpenAPIHono<{
-  Bindings: SupabaseBindings & { API_DOCS_ENABLED?: string };
-  Variables: { requestId: string };
+  Bindings: SupabaseBindings &
+    SupabaseJwtBindings & {
+      API_DOCS_ENABLED?: string;
+    };
+  Variables: { requestId: string; userId: string };
 }>();
 
 app.use('*', async (c, next) => {
@@ -42,6 +48,40 @@ app.openapi(
 );
 
 app.get('/api/health', (c) => c.json({ status: 'ok' }));
+
+app.openAPIRegistry.registerComponent('securitySchemes', 'bearerAuth', {
+  type: 'http',
+  scheme: 'bearer',
+  bearerFormat: 'JWT',
+});
+app.openapi(
+  createRoute({
+    method: 'get',
+    path: '/api/v1/auth/session',
+    summary: 'Verify the caller session',
+    middleware: [requireBearer] as const,
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Verified user identity',
+        content: { 'application/json': { schema: authSessionResponseSchema } },
+      },
+      401: {
+        description: 'Missing or invalid access token',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      503: {
+        description: 'Authentication temporarily unavailable',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+    },
+  }),
+  (c) => c.json({ userId: c.var.userId }, 200),
+);
 
 app.openapi(
   createRoute({
