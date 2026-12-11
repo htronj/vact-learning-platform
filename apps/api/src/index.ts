@@ -1,6 +1,7 @@
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import { swaggerUI } from '@hono/swagger-ui';
 import {
+  adminAccessResponseSchema,
   authSessionResponseSchema,
   healthResponseSchema,
   previewExamplesResponseSchema,
@@ -12,13 +13,14 @@ import {
 } from './infrastructure/preview-examples';
 import type { SupabaseJwtBindings } from './infrastructure/supabase-jwt';
 import { requireBearer } from './middleware/require-bearer';
+import { requireRole } from './middleware/require-role';
 
 const app = new OpenAPIHono<{
   Bindings: SupabaseBindings &
     SupabaseJwtBindings & {
       API_DOCS_ENABLED?: string;
     };
-  Variables: { requestId: string; userId: string };
+  Variables: { requestId: string; userId: string; accessToken: string };
 }>();
 
 app.use('*', async (c, next) => {
@@ -81,6 +83,41 @@ app.openapi(
     },
   }),
   (c) => c.json({ userId: c.var.userId }, 200),
+);
+
+app.openapi(
+  createRoute({
+    method: 'get',
+    path: '/api/v1/admin/access',
+    summary: 'Verify administrator access',
+    middleware: [requireBearer, requireRole('Admin')] as const,
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Administrator role confirmed',
+        content: { 'application/json': { schema: adminAccessResponseSchema } },
+      },
+      401: {
+        description: 'Missing or invalid access token',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      403: {
+        description: 'Administrator role required',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      503: {
+        description: 'Authentication or authorization temporarily unavailable',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+    },
+  }),
+  (c) => c.json({ allowed: true as const }, 200),
 );
 
 app.openapi(
