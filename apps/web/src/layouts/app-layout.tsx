@@ -6,25 +6,9 @@ import {
   useAccountIdentity,
   type AccountIdentity,
 } from '../features/auth/use-account-identity';
-import { isDemo, subjects } from '../features/workspace/workspace';
+import { isDemo } from '../features/workspace/workspace';
+import { studentBottomNavItems, studentNavGroups } from './student-navigation';
 
-const home = { to: '/', label: 'Trang chủ', icon: 'home' } as const;
-const learn = {
-  to: '/learn',
-  label: 'Học theo chuyên đề',
-  icon: 'book',
-} as const;
-const exams = { to: '/exam', label: 'Luyện đề', icon: 'timer' } as const;
-const library = {
-  to: '/library',
-  label: 'Thư viện tài liệu',
-  icon: 'library',
-} as const;
-const mistakes = {
-  to: '/mistakes',
-  label: 'Sổ tay lỗi sai',
-  icon: 'alert',
-} as const;
 const teacher = {
   to: '/teacher',
   label: 'Khu vực giáo viên',
@@ -41,17 +25,19 @@ function MenuLink({
   to,
   label,
   icon,
+  end,
   onClick,
 }: {
   to: string;
   label: string;
   icon: IconName;
+  end?: boolean;
   onClick?: () => void;
 }) {
   return (
     <NavLink
       to={to}
-      end={to === '/'}
+      end={end}
       className="nav-item"
       aria-label={label}
       title={label}
@@ -66,12 +52,15 @@ function MenuLink({
 export function AppLayout() {
   const { pathname } = useLocation();
   const mainContent = useRef<HTMLElement>(null);
+  const mobileMoreButton = useRef<HTMLButtonElement>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const account = useAccountIdentity();
   const roleText = account?.roles?.map((role) => roleLabels[role]).join(', ');
   const [dark, setDark] = useState(
-    () => localStorage.getItem('vact-theme') === 'dark',
+    () =>
+      typeof window !== 'undefined' &&
+      window.localStorage.getItem('vact-theme') === 'dark',
   );
   const focusMode = pathname.startsWith('/exam/');
   const teacherMode = pathname === '/teacher';
@@ -80,8 +69,22 @@ export function AppLayout() {
     if (mainContent.current) mainContent.current.scrollTop = 0;
   }, [pathname]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        mobileMoreButton.current?.focus();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [menuOpen]);
+
   function toggleTheme() {
-    localStorage.setItem('vact-theme', dark ? 'light' : 'dark');
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('vact-theme', dark ? 'light' : 'dark');
+    }
     setDark(!dark);
   }
 
@@ -158,33 +161,49 @@ export function AppLayout() {
             className={collapsed ? 'sidebar collapsed' : 'sidebar'}
             aria-label="Điều hướng chính"
           >
-            <div className="nav-group">
-              <p>Tổng quan</p>
-              <MenuLink {...home} />
-            </div>
-            <div className="nav-group">
-              <p>Học tập</p>
-              <MenuLink {...learn} />
-              {!collapsed && (
-                <div className="subject-nav">
-                  {subjects.map((subject) => (
-                    <NavLink key={subject.id} to={`/learn/${subject.id}`}>
-                      <span className={`subject-dot ${subject.id}`} />
-                      {subject.name}
-                    </NavLink>
+            {studentNavGroups.map((group) => {
+              const headingId = `nav-group-${group.id}`;
+              return (
+                <div
+                  key={group.id}
+                  className="nav-group"
+                  role="group"
+                  aria-labelledby={headingId}
+                >
+                  <p id={headingId}>{group.label}</p>
+                  {group.items.map((item) => (
+                    <div key={item.to}>
+                      <MenuLink
+                        to={item.to}
+                        label={item.label}
+                        icon={item.icon}
+                        end={item.end}
+                      />
+                      {item.subitems && !collapsed && (
+                        <div className="subject-nav">
+                          {item.subitems.map((subitem) => (
+                            <NavLink key={subitem.id} to={subitem.to}>
+                              <span
+                                className={`subject-dot ${subitem.id}`}
+                                aria-hidden="true"
+                              />
+                              {subitem.label}
+                            </NavLink>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   ))}
                 </div>
-              )}
-              <MenuLink {...exams} />
-              <MenuLink {...library} />
-            </div>
-            <div className="nav-group">
-              <p>Công cụ cá nhân</p>
-              <MenuLink {...mistakes} />
-            </div>
+              );
+            })}
             {isDemo && (
-              <div className="nav-group">
-                <p>Khu vực giáo viên</p>
+              <div
+                className="nav-group"
+                role="group"
+                aria-labelledby="nav-group-teacher-demo"
+              >
+                <p id="nav-group-teacher-demo">Khu vực giáo viên</p>
                 <MenuLink {...teacher} />
               </div>
             )}
@@ -207,19 +226,18 @@ export function AppLayout() {
       </div>
       {!focusMode && !teacherMode && (
         <nav className="bottom-nav" aria-label="Điều hướng nhanh">
-          {[
-            home,
-            { ...learn, label: 'Học tập' },
-            exams,
-            { ...mistakes, label: 'Lỗi sai' },
-          ].map((item) => (
+          {studentBottomNavItems.map((item) => (
             <MenuLink
               key={item.to}
-              {...item}
+              to={item.to}
+              label={item.label}
+              icon={item.icon}
+              end={item.end}
               onClick={() => setMenuOpen(false)}
             />
           ))}
           <button
+            ref={mobileMoreButton}
             type="button"
             className="nav-item"
             aria-expanded={menuOpen}
@@ -231,19 +249,73 @@ export function AppLayout() {
           </button>
         </nav>
       )}
-      {!focusMode && menuOpen && (
+      {!focusMode && !teacherMode && menuOpen && (
         <nav
           id="mobile-menu"
           className="mobile-menu card"
           aria-label="Điều hướng bổ sung"
-          onClick={() => setMenuOpen(false)}
         >
-          <MenuLink {...library} />
-          {isDemo && <MenuLink {...teacher} />}
-          <Link className="nav-item" to="/login">
-            <Icon name="users" />
-            Tài khoản
-          </Link>
+          {studentNavGroups.map((group) => {
+            const headingId = `mobile-nav-group-${group.id}`;
+            return (
+              <div
+                key={group.id}
+                className="nav-group"
+                role="group"
+                aria-labelledby={headingId}
+              >
+                <p id={headingId}>{group.label}</p>
+                {group.items.map((item) => (
+                  <div key={item.to}>
+                    <MenuLink
+                      to={item.to}
+                      label={item.label}
+                      icon={item.icon}
+                      end={item.end}
+                      onClick={() => setMenuOpen(false)}
+                    />
+                    {item.subitems && (
+                      <div className="subject-nav">
+                        {item.subitems.map((subitem) => (
+                          <NavLink
+                            key={subitem.id}
+                            to={subitem.to}
+                            onClick={() => setMenuOpen(false)}
+                          >
+                            <span
+                              className={`subject-dot ${subitem.id}`}
+                              aria-hidden="true"
+                            />
+                            {subitem.label}
+                          </NavLink>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+          {isDemo && (
+            <div
+              className="nav-group"
+              role="group"
+              aria-labelledby="mobile-nav-group-teacher-demo"
+            >
+              <p id="mobile-nav-group-teacher-demo">Khu vực giáo viên</p>
+              <MenuLink {...teacher} onClick={() => setMenuOpen(false)} />
+            </div>
+          )}
+          <div className="nav-group">
+            <Link
+              className="nav-item"
+              to="/login"
+              onClick={() => setMenuOpen(false)}
+            >
+              <Icon name="users" />
+              <span>Tài khoản</span>
+            </Link>
+          </div>
         </nav>
       )}
     </div>
