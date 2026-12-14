@@ -120,7 +120,11 @@ app.openapi(
     },
   }),
   async (c) => {
-    const result = await readCurrentUser(c.var.accessToken, c.env);
+    const result = await readCurrentUser(
+      c.var.userId,
+      c.var.accessToken,
+      c.env,
+    );
     if (result.kind === 'found') return c.json(result.user, 200);
     if (result.kind === 'missing') {
       return c.json(

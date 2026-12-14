@@ -1,7 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import {
   currentUserResponseSchema,
-  roleNameSchema,
   type CurrentUserResponse,
 } from '@vact/contracts';
 import type { Database } from '@vact/shared';
@@ -14,6 +13,7 @@ export type CurrentUserResult =
 
 // Reads the caller's own profile with their token, so PostgreSQL RLS stays the boundary.
 export async function readCurrentUser(
+  userId: string,
   accessToken: string,
   env?: SupabaseBindings,
 ): Promise<CurrentUserResult> {
@@ -37,10 +37,10 @@ export async function readCurrentUser(
   const parsed = currentUserResponseSchema.safeParse({
     userId: data.user_id,
     fullName: data.full_name,
-    // Unknown role names are not part of the public contract.
-    roles: data.roles.filter((role) => roleNameSchema.safeParse(role).success),
+    roles: data.roles,
   });
-  return parsed.success
+  // The profile must belong to the verified JWT subject.
+  return parsed.success && parsed.data.userId === userId
     ? { kind: 'found', user: parsed.data }
     : { kind: 'unavailable' };
 }

@@ -25,7 +25,7 @@ Swagger UI trả 404 cho mọi vai trò khi tắt. Route kiểm quyền Admin ch
 | `api.has_current_role`                                                                             | Kiểm các vai trò của chính mình | Chặn     | Chỉ Student  | Chỉ Teacher  | Chỉ Admin    |
 | `api.get_current_profile` (T015.1)                                                                 | Đọc hồ sơ và vai trò của mình   | Chặn     | Chỉ của mình | Chỉ của mình | Chỉ của mình |
 | `core.profiles`, `core.roles`, `core.user_roles`, `core.student_settings`, `core.preview_examples` | Đọc và ghi qua REST             | Chặn     | Chặn         | Chặn         | Chặn         |
-| `private.has_role`, `private.current_role_names`, `private.provision_identity`                     | Gọi trực tiếp qua REST          | Chặn     | Chặn         | Chặn         | Chặn         |
+| `private.has_role`, `private.provision_identity`                                                   | Gọi trực tiếp qua REST          | Chặn     | Chặn         | Chặn         | Chặn         |
 
 `core.profiles` giữ policy SQL đọc và sửa hồ sơ của mình, chỉ cho ghi `full_name` và `avatar_path` khi có vai trò hợp lệ. Quyền SQL đó không mở `core` qua PostgREST. Admin vẫn dùng vai PostgreSQL `authenticated` và các đường công bố theo allowlist.
 

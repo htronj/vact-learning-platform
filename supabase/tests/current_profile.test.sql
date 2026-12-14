@@ -10,10 +10,6 @@ select ok(
   'Only authenticated callers receive the profile grant'
 );
 
-select ok(
-  not has_function_privilege('anon', 'private.current_role_names()', 'EXECUTE'),
-  'Guests cannot list role names'
-);
 
 insert into auth.users (id, aud, role, email) values
   ('00000000-0000-4000-8000-0000000000d1', 'authenticated', 'authenticated', 'profile-student@example.test'),
@@ -42,7 +38,7 @@ select is(
 set local request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-4000-8000-0000000000d2"}';
 select is(
   (select roles from api.get_current_profile()),
-  array['Admin', 'Student', 'Teacher']::text[],
+  array['Student', 'Teacher', 'Admin']::text[],
   'Multi-role account receives every own role in stable order'
 );
 select is(
@@ -51,6 +47,8 @@ select is(
   'Missing name stays null'
 );
 
+set local request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-4000-8000-0000000000d3"}';
+select is_empty('select * from api.get_current_profile()', 'Caller without a profile gets no row');
 set local request.jwt.claims = '{"role":"authenticated"}';
 select is_empty('select * from api.get_current_profile()', 'Missing subject has no profile');
 reset role;

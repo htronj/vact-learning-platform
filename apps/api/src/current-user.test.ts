@@ -119,7 +119,7 @@ describe('T015.1 GET /api/v1/me', () => {
         {
           user_id: userId,
           full_name: 'Học sinh thử',
-          roles: ['Admin', 'Student', 'Retired'],
+          roles: ['Student', 'Teacher', 'Admin'],
         },
       ]),
     );
@@ -132,7 +132,7 @@ describe('T015.1 GET /api/v1/me', () => {
     expect(currentUserResponseSchema.strict().parse(body)).toEqual({
       userId,
       fullName: 'Học sinh thử',
-      roles: ['Admin', 'Student'],
+      roles: ['Student', 'Teacher', 'Admin'],
     });
     expect(lookup).toHaveBeenCalledOnce();
   });
@@ -194,6 +194,20 @@ describe('T015.1 GET /api/v1/me', () => {
     [
       'the RPC returns an invalid row',
       () => Response.json([{ user_id: 'not-a-uuid', full_name: 1, roles: [] }]),
+    ],
+    [
+      'the RPC returns an unknown role',
+      () =>
+        Response.json([
+          { user_id: crypto.randomUUID(), full_name: null, roles: ['Retired'] },
+        ]),
+    ],
+    [
+      'the profile belongs to another user',
+      () =>
+        Response.json([
+          { user_id: crypto.randomUUID(), full_name: null, roles: ['Admin'] },
+        ]),
     ],
   ])('returns 503 when %s', async (_, profile) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
