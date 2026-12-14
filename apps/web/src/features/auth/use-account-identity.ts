@@ -1,13 +1,42 @@
-import { useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { currentUserResponseSchema, type RoleName } from '@vact/contracts';
+import { useEffect, useRef, useState } from 'react';
 
-export type AccountIdentity = { name?: string; email?: string };
+export type AccountIdentity = {
+  name?: string;
+  email?: string;
+  roles?: RoleName[];
+  profileStatus: 'pending' | 'error' | 'success';
+  retryProfile: () => void;
+};
+
+type SessionIdentity = { userId: string; name?: string; email?: string };
+
+export const roleLabels: Record<RoleName, string> = {
+  Student: 'Học sinh',
+  Teacher: 'Giáo viên',
+  Admin: 'Quản trị viên',
+};
+
+const currentUserKey = 'current-user';
 
 function nonempty(value: unknown) {
   return typeof value === 'string' ? value.trim() || undefined : undefined;
 }
 
-export function useAccountIdentity() {
-  const [account, setAccount] = useState<AccountIdentity | null>();
+async function fetchCurrentUser(accessToken: string, signal: AbortSignal) {
+  const response = await fetch('/api/v1/me', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    signal,
+  });
+  if (!response.ok) throw new Error('Unable to load the current user');
+  return currentUserResponseSchema.parse(await response.json());
+}
+
+export function useAccountIdentity(): AccountIdentity | null | undefined {
+  const queryClient = useQueryClient();
+  const accessToken = useRef('');
+  const [session, setSession] = useState<SessionIdentity | null>();
 
   useEffect(() => {
     let active = true;
@@ -17,37 +46,57 @@ export function useAccountIdentity() {
       .then(({ supabaseClient }) => {
         if (!active) return;
         if (!supabaseClient) {
-          setAccount(null);
+          setSession(null);
           return;
         }
 
         const {
           data: { subscription },
-        } = supabaseClient.auth.onAuthStateChange((_event, session) => {
+        } = supabaseClient.auth.onAuthStateChange((_event, authSession) => {
           if (!active) return;
-          const user = session?.user;
-          setAccount(
-            user
-              ? {
-                  name:
-                    nonempty(user.user_metadata.full_name) ??
-                    nonempty(user.user_metadata.name),
-                  email: nonempty(user.email),
-                }
-              : null,
-          );
+          const user = authSession?.user;
+          accessToken.current = authSession?.access_token ?? '';
+          if (!user) {
+            queryClient.removeQueries({ queryKey: [currentUserKey] });
+            setSession(null);
+            return;
+          }
+          setSession({
+            userId: user.id,
+            name:
+              nonempty(user.user_metadata.full_name) ??
+              nonempty(user.user_metadata.name),
+            email: nonempty(user.email),
+          });
         });
         unsubscribe = () => subscription.unsubscribe();
       })
       .catch(() => {
-        if (active) setAccount(null);
+        if (active) setSession(null);
       });
 
     return () => {
       active = false;
       unsubscribe?.();
     };
-  }, []);
+  }, [queryClient]);
 
-  return account;
+  // Token refreshes keep the same key, so the profile is not refetched each hour.
+  const profile = useQuery({
+    queryKey: [currentUserKey, session?.userId],
+    queryFn: ({ signal }) => fetchCurrentUser(accessToken.current, signal),
+    enabled: Boolean(session),
+    retry: false,
+    refetchOnWindowFocus: false,
+    staleTime: 5 * 60_000,
+  });
+
+  if (!session) return session;
+  return {
+    name: nonempty(profile.data?.fullName) ?? session.name,
+    email: session.email,
+    roles: profile.data?.roles,
+    profileStatus: profile.status,
+    retryProfile: () => void profile.refetch(),
+  };
 }

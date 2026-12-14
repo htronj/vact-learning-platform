@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { Icon, type IconName } from '../components/icon';
 import {
+  roleLabels,
   useAccountIdentity,
   type AccountIdentity,
 } from '../features/auth/use-account-identity';
@@ -68,6 +69,7 @@ export function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const account = useAccountIdentity();
+  const roleText = account?.roles?.map((role) => roleLabels[role]).join(', ');
   const [dark, setDark] = useState(
     () => localStorage.getItem('vact-theme') === 'dark',
   );
@@ -131,13 +133,15 @@ export function AppLayout() {
                 to="/login"
                 className="account-link account-identity"
                 title={
-                  [account.name, account.email].filter(Boolean).join(' · ') ||
-                  'Tài khoản'
+                  [account.name, account.email, roleText]
+                    .filter(Boolean)
+                    .join(' · ') || 'Tài khoản'
                 }
               >
-                {account.name && <span>{account.name}</span>}
-                {account.email && <small>{account.email}</small>}
-                {!account.name && !account.email && <span>Tài khoản</span>}
+                <span>{account.name ?? account.email ?? 'Tài khoản'}</span>
+                {(roleText || (account.name && account.email)) && (
+                  <small>{roleText || account.email}</small>
+                )}
               </Link>
             ) : (
               <Link to="/login" className="account-link">
