@@ -8,6 +8,7 @@ import {
 } from './auth-failure';
 import { GoogleSignIn } from './google-sign-in';
 import { supabaseClient } from './supabase-client';
+import { roleLabels } from './use-account-identity';
 import './login-page.css';
 
 export default function LoginPage() {
@@ -91,14 +92,31 @@ export default function LoginPage() {
         <>
           {message && <p role="alert">{message}</p>}
           <p role="status">Bạn đã đăng nhập.</p>
-          {(account.name || account.email) && (
-            <div className="account-details">
-              {account.name && (
-                <p>
-                  <strong>{account.name}</strong>
-                </p>
-              )}
-              {account.email && <p className="muted">{account.email}</p>}
+          <div className="account-details">
+            {account.name && (
+              <p>
+                <strong>{account.name}</strong>
+              </p>
+            )}
+            {account.email && <p className="muted">{account.email}</p>}
+            {account.profileStatus === 'pending' && (
+              <p role="status">Đang tải vai trò…</p>
+            )}
+            {account.profileStatus === 'success' && (
+              <p>
+                Vai trò:{' '}
+                {account.roles?.length
+                  ? account.roles.map((role) => roleLabels[role]).join(', ')
+                  : 'Chưa được cấp vai trò'}
+              </p>
+            )}
+          </div>
+          {account.profileStatus === 'error' && (
+            <div className="login-actions">
+              <p role="alert">Không tải được hồ sơ và vai trò.</p>
+              <button type="button" onClick={account.retryProfile}>
+                Thử lại
+              </button>
             </div>
           )}
           <div className="login-actions">

@@ -30,6 +30,14 @@ export type Database = {
       };
     };
     Functions: {
+      get_current_profile: {
+        Args: never;
+        Returns: {
+          full_name: string;
+          roles: string[];
+          user_id: string;
+        }[];
+      };
       has_current_role: { Args: { role_name: string }; Returns: boolean };
     };
     Enums: {

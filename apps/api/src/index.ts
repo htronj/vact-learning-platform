@@ -3,6 +3,7 @@ import { swaggerUI } from '@hono/swagger-ui';
 import {
   adminAccessResponseSchema,
   authSessionResponseSchema,
+  currentUserResponseSchema,
   healthResponseSchema,
   previewExamplesResponseSchema,
   problemDetailsSchema,
@@ -14,6 +15,7 @@ import {
 import type { SupabaseJwtBindings } from './infrastructure/supabase-jwt';
 import { requireBearer } from './middleware/require-bearer';
 import { requireRole } from './middleware/require-role';
+import { readCurrentUser } from './modules/identity/read-current-user';
 
 const app = new OpenAPIHono<{
   Bindings: SupabaseBindings &
@@ -83,6 +85,67 @@ app.openapi(
     },
   }),
   (c) => c.json({ userId: c.var.userId }, 200),
+);
+
+app.openapi(
+  createRoute({
+    method: 'get',
+    path: '/api/v1/me',
+    summary: 'Read the caller profile and roles',
+    middleware: [requireBearer] as const,
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Profile and role names of the caller',
+        content: { 'application/json': { schema: currentUserResponseSchema } },
+      },
+      401: {
+        description: 'Missing or invalid access token',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      404: {
+        description: 'The caller has no profile',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      503: {
+        description: 'Profile temporarily unavailable',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+    },
+  }),
+  async (c) => {
+    const result = await readCurrentUser(c.var.accessToken, c.env);
+    if (result.kind === 'found') return c.json(result.user, 200);
+    if (result.kind === 'missing') {
+      return c.json(
+        {
+          title: 'Profile not found',
+          status: 404,
+          code: 'PROFILE_NOT_FOUND',
+          requestId: c.var.requestId,
+        },
+        404,
+        { 'Content-Type': 'application/problem+json' },
+      );
+    }
+    console.error('Profile lookup failed', { requestId: c.var.requestId });
+    return c.json(
+      {
+        title: 'Profile unavailable',
+        status: 503,
+        code: 'PROFILE_UNAVAILABLE',
+        requestId: c.var.requestId,
+      },
+      503,
+      { 'Content-Type': 'application/problem+json' },
+    );
+  },
 );
 
 app.openapi(

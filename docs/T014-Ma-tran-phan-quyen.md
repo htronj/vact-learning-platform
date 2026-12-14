@@ -11,19 +11,21 @@ Bản đề xuất để mentor duyệt theo Word v2.2 §53, §58 và các migra
 | `/api/v1/preview/examples`                              | GET dữ liệu giả lập trên preview | 200         | 200         | 200         | 200         |
 | `/api/v1/auth/session`                                  | GET danh tính của mình           | 401         | 200         | 200         | 200         |
 | `/api/v1/admin/access`                                  | GET kiểm quyền Admin             | 401         | 403         | 403         | 200         |
+| `/api/v1/me` (T015.1)                                   | GET hồ sơ và vai trò của mình    | 401         | 200         | 200         | 200         |
 | Các route trên                                          | POST                             | 404         | 404         | 404         | 404         |
 
 Swagger UI trả 404 cho mọi vai trò khi tắt. Route kiểm quyền Admin chỉ trả xác nhận quyền, không có thao tác quản trị dữ liệu. Giao diện hồ sơ và danh sách vai trò thuộc T015.
 
 ## Supabase Data API
 
-| Tài nguyên                                                                                         | Thao tác                        | Khách    | Student     | Teacher     | Admin     |
-| -------------------------------------------------------------------------------------------------- | ------------------------------- | -------- | ----------- | ----------- | --------- |
-| `api.preview_examples`                                                                             | Đọc dữ liệu giả lập             | Cho phép | Cho phép    | Cho phép    | Cho phép  |
-| `api.preview_examples`                                                                             | Ghi                             | Chặn     | Chặn        | Chặn        | Chặn      |
-| `api.has_current_role`                                                                             | Kiểm các vai trò của chính mình | Chặn     | Chỉ Student | Chỉ Teacher | Chỉ Admin |
-| `core.profiles`, `core.roles`, `core.user_roles`, `core.student_settings`, `core.preview_examples` | Đọc và ghi qua REST             | Chặn     | Chặn        | Chặn        | Chặn      |
-| `private.has_role`, `private.provision_identity`                                                   | Gọi trực tiếp qua REST          | Chặn     | Chặn        | Chặn        | Chặn      |
+| Tài nguyên                                                                                         | Thao tác                        | Khách    | Student      | Teacher      | Admin        |
+| -------------------------------------------------------------------------------------------------- | ------------------------------- | -------- | ------------ | ------------ | ------------ |
+| `api.preview_examples`                                                                             | Đọc dữ liệu giả lập             | Cho phép | Cho phép     | Cho phép     | Cho phép     |
+| `api.preview_examples`                                                                             | Ghi                             | Chặn     | Chặn         | Chặn         | Chặn         |
+| `api.has_current_role`                                                                             | Kiểm các vai trò của chính mình | Chặn     | Chỉ Student  | Chỉ Teacher  | Chỉ Admin    |
+| `api.get_current_profile` (T015.1)                                                                 | Đọc hồ sơ và vai trò của mình   | Chặn     | Chỉ của mình | Chỉ của mình | Chỉ của mình |
+| `core.profiles`, `core.roles`, `core.user_roles`, `core.student_settings`, `core.preview_examples` | Đọc và ghi qua REST             | Chặn     | Chặn         | Chặn         | Chặn         |
+| `private.has_role`, `private.current_role_names`, `private.provision_identity`                     | Gọi trực tiếp qua REST          | Chặn     | Chặn         | Chặn         | Chặn         |
 
 `core.profiles` giữ policy SQL đọc và sửa hồ sơ của mình, chỉ cho ghi `full_name` và `avatar_path` khi có vai trò hợp lệ. Quyền SQL đó không mở `core` qua PostgREST. Admin vẫn dùng vai PostgreSQL `authenticated` và các đường công bố theo allowlist.
 
