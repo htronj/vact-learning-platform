@@ -28,6 +28,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      subjects: {
+        Row: {
+          code: string;
+          id: string;
+          name: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          code?: string | null;
+          id?: string | null;
+          name?: string | null;
+          sort_order?: number | null;
+        };
+        Update: {
+          code?: string | null;
+          id?: string | null;
+          name?: string | null;
+          sort_order?: number | null;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       get_current_profile: {
@@ -138,6 +160,28 @@ export type Database = {
             referencedColumns: ['user_id'];
           },
         ];
+      };
+      subjects: {
+        Row: {
+          code: string;
+          id: string;
+          name: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          id?: string;
+          name: string;
+          sort_order: number;
+        };
+        Update: {
+          code?: string;
+          id?: string;
+          name?: string;
+          sort_order?: number;
+        };
+        Relationships: [];
       };
       user_roles: {
         Row: {
