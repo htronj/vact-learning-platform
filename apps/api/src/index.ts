@@ -7,6 +7,7 @@ import {
   healthResponseSchema,
   previewExamplesResponseSchema,
   problemDetailsSchema,
+  subjectsResponseSchema,
 } from '@vact/contracts';
 import {
   readPreviewExamples,
@@ -15,6 +16,7 @@ import {
 import type { SupabaseJwtBindings } from './infrastructure/supabase-jwt';
 import { requireBearer } from './middleware/require-bearer';
 import { requireRole } from './middleware/require-role';
+import { readSubjects } from './modules/curriculum/read-subjects';
 import { readCurrentUser } from './modules/identity/read-current-user';
 
 const app = new OpenAPIHono<{
@@ -144,6 +146,50 @@ app.openapi(
         title: 'Profile unavailable',
         status: 503,
         code: 'PROFILE_UNAVAILABLE',
+        requestId: c.var.requestId,
+      },
+      503,
+      { 'Content-Type': 'application/problem+json' },
+    );
+  },
+);
+
+app.openapi(
+  createRoute({
+    method: 'get',
+    path: '/api/v1/subjects',
+    summary: 'List curriculum subjects in display order',
+    middleware: [requireBearer] as const,
+    security: [{ bearerAuth: [] }],
+    responses: {
+      200: {
+        description: 'Ordered curriculum subjects',
+        content: { 'application/json': { schema: subjectsResponseSchema } },
+      },
+      401: {
+        description: 'Missing or invalid access token',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      503: {
+        description: 'Curriculum subjects temporarily unavailable',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+    },
+  }),
+  async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const result = await readSubjects(c.var.accessToken, c.env);
+    if (result.kind === 'ok') return c.json(result.data, 200);
+    console.error('Subjects lookup failed', { requestId: c.var.requestId });
+    return c.json(
+      {
+        title: 'Subjects unavailable',
+        status: 503,
+        code: 'SUBJECTS_UNAVAILABLE',
         requestId: c.var.requestId,
       },
       503,

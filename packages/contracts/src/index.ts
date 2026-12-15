@@ -9,3 +9,9 @@ export {
 } from './schemas/current-user';
 export { previewExamplesResponseSchema } from './schemas/preview-examples';
 export { problemDetailsSchema } from './schemas/problem-details';
+export {
+  subjectSchema,
+  subjectsResponseSchema,
+  type Subject,
+  type SubjectsResponse,
+} from './schemas/subjects';
