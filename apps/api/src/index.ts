@@ -16,6 +16,7 @@ import {
 import type { SupabaseJwtBindings } from './infrastructure/supabase-jwt';
 import { requireBearer } from './middleware/require-bearer';
 import { requireRole } from './middleware/require-role';
+import { adminTopicRoutes } from './modules/curriculum/admin-topic-routes';
 import { readSubjects } from './modules/curriculum/read-subjects';
 import { readCurrentUser } from './modules/identity/read-current-user';
 
@@ -258,6 +259,8 @@ app.openapi(
     return c.json(await readPreviewExamples(c.env), 200);
   },
 );
+
+app.route('/', adminTopicRoutes);
 
 app.doc('/api/v1/openapi.json', {
   openapi: '3.1.0',

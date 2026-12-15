@@ -10,3 +10,17 @@ values
   ('00000000-0000-4000-8000-000000000001', 'Sample Student One'),
   ('00000000-0000-4000-8000-000000000002', 'Sample Student Two')
 on conflict (user_id) do update set full_name = excluded.full_name;
+
+-- Sample Math topic tree for local development.
+insert into core.topics (id, subject_id, parent_id, name, sort_order)
+select topic.id, subject.id, topic.parent_id, topic.name, topic.sort_order
+from core.subjects as subject
+cross join (values
+  ('00000000-0000-4000-8000-000000001701'::uuid, null::uuid, 'Hình học tọa độ Oxy', 1),
+  ('00000000-0000-4000-8000-000000001702'::uuid, '00000000-0000-4000-8000-000000001701'::uuid, 'Phương trình đường thẳng', 1),
+  ('00000000-0000-4000-8000-000000001703'::uuid, '00000000-0000-4000-8000-000000001701'::uuid, 'Phương trình đường tròn', 2),
+  ('00000000-0000-4000-8000-000000001704'::uuid, null::uuid, 'Mũ – logarit', 2),
+  ('00000000-0000-4000-8000-000000001705'::uuid, null::uuid, 'Xác suất', 3)
+) as topic (id, parent_id, name, sort_order)
+where subject.code = 'math'
+on conflict (id) do nothing;

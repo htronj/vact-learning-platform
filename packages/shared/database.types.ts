@@ -12,6 +12,52 @@ export type Database = {
       [_ in never]: never;
     };
     Views: {
+      admin_topics: {
+        Row: {
+          description: string | null;
+          id: string;
+          name: string;
+          parent_id: string | null;
+          sort_order: number;
+          status: string | null;
+          subject_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          description?: string | null;
+          id?: string | null;
+          name?: string | null;
+          parent_id?: string | null;
+          sort_order?: number | null;
+          status?: string | null;
+          subject_id?: string | null;
+        };
+        Update: {
+          description?: string | null;
+          id?: string | null;
+          name?: string | null;
+          parent_id?: string | null;
+          sort_order?: number | null;
+          status?: string | null;
+          subject_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'topics_parent_same_subject_fkey';
+            columns: ['subject_id', 'parent_id'];
+            isOneToOne: false;
+            referencedRelation: 'admin_topics';
+            referencedColumns: ['subject_id', 'id'];
+          },
+          {
+            foreignKeyName: 'topics_subject_id_fkey';
+            columns: ['subject_id'];
+            isOneToOne: false;
+            referencedRelation: 'subjects';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       preview_examples: {
         Row: {
           id: number;
@@ -182,6 +228,52 @@ export type Database = {
           sort_order?: number;
         };
         Relationships: [];
+      };
+      topics: {
+        Row: {
+          description: string | null;
+          id: string;
+          name: string;
+          parent_id: string | null;
+          sort_order: number;
+          status: string | null;
+          subject_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          description?: string | null;
+          id?: string;
+          name: string;
+          parent_id?: string | null;
+          sort_order?: number;
+          status?: string | null;
+          subject_id: string;
+        };
+        Update: {
+          description?: string | null;
+          id?: string;
+          name?: string;
+          parent_id?: string | null;
+          sort_order?: number;
+          status?: string | null;
+          subject_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'topics_parent_same_subject_fkey';
+            columns: ['subject_id', 'parent_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['subject_id', 'id'];
+          },
+          {
+            foreignKeyName: 'topics_subject_id_fkey';
+            columns: ['subject_id'];
+            isOneToOne: false;
+            referencedRelation: 'subjects';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       user_roles: {
         Row: {

@@ -1,4 +1,16 @@
 export { adminAccessResponseSchema } from './schemas/admin-access';
+export {
+  adminTopicsQuerySchema,
+  adminTopicsResponseSchema,
+  createTopicSchema,
+  topicSchema,
+  updateTopicSchema,
+  type AdminTopicsQuery,
+  type AdminTopicsResponse,
+  type CreateTopic,
+  type Topic,
+  type UpdateTopic,
+} from './schemas/admin-topics';
 export { healthResponseSchema } from './schemas/health';
 export { authSessionResponseSchema } from './schemas/auth-session';
 export {
