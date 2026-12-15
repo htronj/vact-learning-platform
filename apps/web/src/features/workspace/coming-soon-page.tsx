@@ -1,14 +1,28 @@
 import { Link } from 'react-router';
 import { PageHeader } from './workspace';
 
+export type ComingSoonAction = {
+  to: string;
+  label: string;
+  primary?: boolean;
+};
+
+const defaultActions: readonly ComingSoonAction[] = [
+  { to: '/', label: 'Về trang chủ', primary: true },
+  { to: '/learn', label: 'Học theo chuyên đề' },
+  { to: '/exam', label: 'Luyện đề' },
+];
+
 export function ComingSoonPage({
   title,
   groupLabel,
   description,
+  actions = defaultActions,
 }: {
   title: string;
   groupLabel: string;
   description: string;
+  actions?: readonly ComingSoonAction[];
 }) {
   return (
     <div className="page">
@@ -19,15 +33,15 @@ export function ComingSoonPage({
         <h2>Tính năng sắp ra mắt</h2>
         <p className="muted">{description}</p>
         <div className="row wrap coming-soon-actions">
-          <Link className="button primary" to="/">
-            Về trang chủ
-          </Link>
-          <Link className="button" to="/learn">
-            Học theo chuyên đề
-          </Link>
-          <Link className="button" to="/exam">
-            Luyện đề
-          </Link>
+          {actions.map((action) => (
+            <Link
+              key={action.to}
+              className={action.primary ? 'button primary' : 'button'}
+              to={action.to}
+            >
+              {action.label}
+            </Link>
+          ))}
         </div>
       </section>
     </div>

@@ -982,7 +982,7 @@ dialog :focus-visible {
   }
   .sidebar,
   .desktop-toggle,
-  .teacher-label,
+  .area-label,
   .exam-palette {
     display: none;
   }
