@@ -1,0 +1,5 @@
+# Security- and schema-sensitive paths require owner review.
+/supabase/migrations/ @htronj
+/supabase/tests/ @htronj
+/apps/api/src/middleware/ @htronj
+/apps/api/src/infrastructure/supabase-jwt.ts @htronj

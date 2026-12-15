@@ -24,4 +24,7 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: npx --yes supabase@3.5.0 db start
+      - run: npx --yes supabase@3.5.0 db reset
       - run: npx --yes supabase@3.5.0 test db
+      - run: pnpm gen:types
+      - run: git diff --exit-code packages/shared/database.types.ts
