@@ -133,7 +133,7 @@ Use the existing [task tracker](../artifacts/project-management.html) or relevan
 - Verification commands and actual results, including checks that were blocked or skipped.
 - Known issues, blockers, remaining work, and the recommended next step.
 
-The tracker stores workspace progress in the browser. Use its existing update/export path and preserve the [repository task catalog](docs/artifacts/tasks.json). Document approved design changes and technical debt in the relevant existing artifact when in scope. If the tracker is unavailable, record the handoff in an existing task artifact or include it and the pending tracker update in the task report.
+The tracker stores workspace progress in the browser. Use its existing update/export path and preserve the [repository task catalog](docs/artifacts/tasks.json). The workspace copy `../artifacts/tasks.json` is canonical. Run `pnpm sync:tasks` to refresh the repository snapshot and `pnpm sync:tasks --check` to detect drift. Document approved design changes and technical debt in the relevant existing artifact when in scope. If the tracker is unavailable, record the handoff in an existing task artifact or include it and the pending tracker update in the task report.
 
 ## Testing and quality
 
@@ -147,6 +147,7 @@ The tracker stores workspace progress in the browser. Use its existing update/ex
 
 - Follow the roadmap's one subtask, one small branch, one PR convention when authorized. Use task-based names such as `feature/T009-2-deploy-preview` and short, descriptive commits. When opening a PR, use [the PR template](.github/pull_request_template.md) as the default structure. Keep small PRs brief and omit irrelevant optional sections. Limit follow-up PR comments to relevant updates in Vietnamese.
 - Report checks individually. Use `Passed` or `Failed` only for observed results, `Blocked` when a prerequisite prevents verification, `Not Run` for applicable checks without a completed result, and `N/A` for out-of-scope checks. Mark checklist items complete only when evidence confirms them.
+- Do not add AI agents (Claude, Codex, Gemini) as co-authors or contributors in commits or PRs; no Co-Authored-By trailers or AI attribution lines.
 - Keep local `.agents/` skills out of commits and pushes. Mention relevant skills by name in the PR when useful.
 - Use a PR and passing CI for changes into `main`. Verify GitHub's actual protection settings before claiming direct pushes are blocked. Review diffs for scope, regressions, secrets, contracts, migrations, and authorization. Security-marked tasks require experienced review before merge.
 

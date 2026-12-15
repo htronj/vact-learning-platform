@@ -4,6 +4,7 @@ node_modules/
 package-lock.json
 yarn.lock
 dist/
+apps/*/dist/
 .vite/
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
@@ -26,6 +27,7 @@ test-results/
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
+client_secret*.json
 *.pem
 *.key
 

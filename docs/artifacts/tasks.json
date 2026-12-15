@@ -15920,8 +15920,8 @@
       "deadline": "",
       "effort": null,
       "assignee": "",
-      "status": "Chưa làm",
-      "notes": "",
+      "status": "Đang làm",
+      "notes": "T067.1 (2026-12-15): Branch chore/process-optimization (chưa commit). Thêm bước CI cho DB trong job verify: supabase db start, db reset, test db, gen:types rồi git diff --exit-code packages/shared/database.types.ts. Thêm CODEOWNERS, quy tắc không ghi công AI trong AGENTS.md, bổ sung .gitignore. Kiểm tra: lint, typecheck, test Passed; format:check Failed do lỗi có sẵn (CRLF và 8 file docs). Bước DB chưa chạy trên CI. Còn lại: xác nhận branch protection chặn PR lỗi; T067.2-T067.4 chưa làm.",
       "files": "",
       "subtasks": [
         {

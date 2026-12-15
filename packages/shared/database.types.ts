@@ -99,7 +99,7 @@ export type Database = {
     };
     Functions: {
       get_current_profile: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           full_name: string;
           roles: string[];
