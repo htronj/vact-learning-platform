@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router';
 import { AccountProvider } from '../features/auth/account-context';
+import { ForbiddenPage } from '../features/auth/forbidden-page';
+import { RequireRole } from '../features/auth/require-role';
 import type { AccountIdentity } from '../features/auth/use-account-identity';
 import {
   ComingSoonPage,
@@ -77,74 +79,78 @@ export function AppRoutes({
       hasOverride={hasAccountOverride}
     >
       <Routes>
-        <Route path="teacher" element={<TeacherLayout />}>
-          <Route
-            index
-            element={
-              demo ? (
-                <demo.Teacher />
-              ) : (
-                <EmptyPage title="Khu vực giáo viên">
-                  Chưa có lớp được hiển thị.
-                </EmptyPage>
-              )
-            }
-          />
-          {teacherComingSoonItems.map((item) => (
+        <Route element={<RequireRole role="Teacher" />}>
+          <Route path="teacher" element={<TeacherLayout />}>
             <Route
-              key={item.to}
-              path={item.to.replace(/^\/teacher\//, '')}
+              index
               element={
-                <ComingSoonPage
-                  title={item.label}
-                  groupLabel={item.groupLabel}
-                  description={item.description}
-                  actions={teacherFallbackActions}
-                />
+                demo ? (
+                  <demo.Teacher />
+                ) : (
+                  <EmptyPage title="Khu vực giáo viên">
+                    Chưa có lớp được hiển thị.
+                  </EmptyPage>
+                )
               }
             />
-          ))}
-          <Route
-            path="*"
-            element={
-              <EmptyPage title="Không tìm thấy trang">
-                Kiểm tra địa chỉ hoặc quay về khu vực giáo viên.
-              </EmptyPage>
-            }
-          />
+            {teacherComingSoonItems.map((item) => (
+              <Route
+                key={item.to}
+                path={item.to.replace(/^\/teacher\//, '')}
+                element={
+                  <ComingSoonPage
+                    title={item.label}
+                    groupLabel={item.groupLabel}
+                    description={item.description}
+                    actions={teacherFallbackActions}
+                  />
+                }
+              />
+            ))}
+            <Route
+              path="*"
+              element={
+                <EmptyPage title="Không tìm thấy trang">
+                  Kiểm tra địa chỉ hoặc quay về khu vực giáo viên.
+                </EmptyPage>
+              }
+            />
+          </Route>
         </Route>
 
-        <Route path="admin" element={<AdminLayout />}>
-          <Route
-            index
-            element={
-              <EmptyPage title="Tổng quan hệ thống">
-                Chưa có công cụ quản trị để hiển thị.
-              </EmptyPage>
-            }
-          />
-          {adminComingSoonItems.map((item) => (
+        <Route element={<RequireRole role="Admin" />}>
+          <Route path="admin" element={<AdminLayout />}>
             <Route
-              key={item.to}
-              path={item.to.replace(/^\/admin\//, '')}
+              index
               element={
-                <ComingSoonPage
-                  title={item.label}
-                  groupLabel={item.groupLabel}
-                  description={item.description}
-                  actions={adminFallbackActions}
-                />
+                <EmptyPage title="Tổng quan hệ thống">
+                  Chưa có công cụ quản trị để hiển thị.
+                </EmptyPage>
               }
             />
-          ))}
-          <Route
-            path="*"
-            element={
-              <EmptyPage title="Không tìm thấy trang">
-                Kiểm tra địa chỉ hoặc quay về trang quản trị hệ thống.
-              </EmptyPage>
-            }
-          />
+            {adminComingSoonItems.map((item) => (
+              <Route
+                key={item.to}
+                path={item.to.replace(/^\/admin\//, '')}
+                element={
+                  <ComingSoonPage
+                    title={item.label}
+                    groupLabel={item.groupLabel}
+                    description={item.description}
+                    actions={adminFallbackActions}
+                  />
+                }
+              />
+            ))}
+            <Route
+              path="*"
+              element={
+                <EmptyPage title="Không tìm thấy trang">
+                  Kiểm tra địa chỉ hoặc quay về trang quản trị hệ thống.
+                </EmptyPage>
+              }
+            />
+          </Route>
         </Route>
 
         <Route element={<AppLayout />}>
@@ -249,6 +255,7 @@ export function AppRoutes({
               }
             />
           ))}
+          <Route path="403" element={<ForbiddenPage />} />
           <Route
             path="*"
             element={
