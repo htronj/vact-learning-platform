@@ -126,6 +126,7 @@ export function RoleShell({
   const { pathname } = useLocation();
   const mainContent = useRef<HTMLElement>(null);
   const mobileMoreButton = useRef<HTMLButtonElement>(null);
+  const mobileMenu = useRef<HTMLElement>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const account = useAccount();
@@ -145,6 +146,7 @@ export function RoleShell({
 
   useEffect(() => {
     if (!menuOpen) return;
+    mobileMenu.current?.focus();
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setMenuOpen(false);
@@ -154,6 +156,13 @@ export function RoleShell({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [menuOpen]);
+
+  function closeMobileMenu(restoreFocus = false) {
+    setMenuOpen(false);
+    if (restoreFocus) {
+      mobileMoreButton.current?.focus();
+    }
+  }
 
   function toggleTheme() {
     if (typeof window !== 'undefined') {
@@ -281,28 +290,37 @@ export function RoleShell({
         </nav>
       )}
       {!focusMode && menuOpen && (
-        <nav
-          id="mobile-menu"
-          className="mobile-menu card"
-          aria-label="Điều hướng bổ sung"
-        >
-          <NavGroupList
-            groups={allGroups}
-            prefix="mobile-nav-group"
-            collapsed={false}
-            onNavigate={() => setMenuOpen(false)}
+        <>
+          <div
+            className="mobile-menu-backdrop"
+            aria-hidden="true"
+            onClick={() => closeMobileMenu(true)}
           />
-          <div className="nav-group">
-            <Link
-              className="nav-item"
-              to="/login"
-              onClick={() => setMenuOpen(false)}
-            >
-              <Icon name="users" />
-              <span>Tài khoản</span>
-            </Link>
-          </div>
-        </nav>
+          <nav
+            ref={mobileMenu}
+            id="mobile-menu"
+            className="mobile-menu card"
+            aria-label="Điều hướng bổ sung"
+            tabIndex={-1}
+          >
+            <NavGroupList
+              groups={allGroups}
+              prefix="mobile-nav-group"
+              collapsed={false}
+              onNavigate={() => closeMobileMenu(false)}
+            />
+            <div className="nav-group">
+              <Link
+                className="nav-item"
+                to="/login"
+                onClick={() => closeMobileMenu(false)}
+              >
+                <Icon name="users" />
+                <span>Tài khoản</span>
+              </Link>
+            </div>
+          </nav>
+        </>
       )}
     </div>
   );
