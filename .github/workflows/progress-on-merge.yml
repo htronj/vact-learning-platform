@@ -1,0 +1,67 @@
+name: Task progress
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: tracker-progress
+  cancel-in-progress: false
+
+jobs:
+  record:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      PROGRESS_BRANCH: tracker-progress
+      PROGRESS_FILE: docs/artifacts/progress.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # main is protected by a PR-only ruleset, so progress lives on its own branch.
+      - name: Prepare progress branch
+        run: |
+          if git ls-remote --exit-code --heads origin "$PROGRESS_BRANCH" >/dev/null; then
+            git fetch --depth=1 origin "$PROGRESS_BRANCH"
+            git worktree add "$RUNNER_TEMP/progress" FETCH_HEAD
+            git -C "$RUNNER_TEMP/progress" switch -c "$PROGRESS_BRANCH"
+          else
+            git worktree add --orphan -b "$PROGRESS_BRANCH" "$RUNNER_TEMP/progress"
+            mkdir -p "$RUNNER_TEMP/progress/$(dirname "$PROGRESS_FILE")"
+            cp "$PROGRESS_FILE" "$RUNNER_TEMP/progress/$PROGRESS_FILE"
+          fi
+      - name: Mark merged task IDs
+        id: mark
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          MERGED_AT: ${{ github.event.pull_request.merged_at }}
+        run: >-
+          node scripts/task-progress.mjs mark-merged
+          --title "$PR_TITLE" --pr "$PR_NUMBER" --sha "$MERGE_SHA" --merged-at "$MERGED_AT"
+          --progress "$RUNNER_TEMP/progress/$PROGRESS_FILE"
+      - name: Push progress
+        working-directory: ${{ runner.temp }}/progress
+        env:
+          IDS: ${{ steps.mark.outputs.ids }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git add "$PROGRESS_FILE"
+          if git diff --cached --quiet; then
+            echo "No progress change."
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "chore(progress): mark $IDS merged (#$PR_NUMBER)"
+          git push origin "HEAD:$PROGRESS_BRANCH"
