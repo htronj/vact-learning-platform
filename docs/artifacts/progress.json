@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "kind": "vact-task-progress",
+  "updatedAt": "2026-12-15T08:03:10Z",
+  "items": {
+    "T005.4": {
+      "status": "done",
+      "pr": 1,
+      "mergedAt": "2026-12-04T05:47:19Z",
+      "mergeSha": "b18680cacf8fa97d28d36644bf3c86ef4cce0bd7"
+    },
+    "T005.5": {
+      "status": "done",
+      "pr": 1,
+      "mergedAt": "2026-12-04T05:47:19Z",
+      "mergeSha": "b18680cacf8fa97d28d36644bf3c86ef4cce0bd7"
+    },
+    "T006": {
+      "status": "done",
+      "pr": 4,
+      "mergedAt": "2026-12-04T14:16:04Z",
+      "mergeSha": "448a41000c2337178cdacc2ade691df9755195dd"
+    },
+    "T009": {
+      "status": "done",
+      "pr": 5,
+      "mergedAt": "2026-12-05T06:48:18Z",
+      "mergeSha": "7a7ca01e264fbf0359f39299abeeb3d7deacb0f5"
+    },
+    "T010.5": {
+      "status": "done",
+      "pr": 6,
+      "mergedAt": "2026-12-05T15:03:55Z",
+      "mergeSha": "d6cdd89f890ad584f9247e4913c5d50c0622b7c4"
+    },
+    "T012": {
+      "status": "done",
+      "pr": 7,
+      "mergedAt": "2026-12-07T15:27:24Z",
+      "mergeSha": "22da7743d4ebce19dfee1ac15423cf4d6db0cd61"
+    },
+    "T013": {
+      "status": "done",
+      "pr": 9,
+      "mergedAt": "2026-12-11T04:48:34Z",
+      "mergeSha": "8f29ab5a937327118263eb6b8ce479407e984f89"
+    },
+    "T014": {
+      "status": "done",
+      "pr": 10,
+      "mergedAt": "2026-12-11T05:27:46Z",
+      "mergeSha": "e51e66597d22d348ca144d02e720ec063215d217"
+    },
+    "T015": {
+      "status": "done",
+      "pr": 16,
+      "mergedAt": "2026-12-15T04:06:06Z",
+      "mergeSha": "9a67f20666956196707f81d71029f0541f54bc1a",
+      "rollup": true
+    },
+    "T015.1": {
+      "status": "done",
+      "pr": 12,
+      "mergedAt": "2026-12-14T07:42:02Z",
+      "mergeSha": "973c595acd5856dbe095653da3da497b2a3a89fd"
+    },
+    "T015.2": {
+      "status": "done",
+      "pr": 13,
+      "mergedAt": "2026-12-14T14:06:52Z",
+      "mergeSha": "28c934b92427b73051a94b06dbb21727233244db"
+    },
+    "T015.3": {
+      "status": "done",
+      "pr": 14,
+      "mergedAt": "2026-12-15T03:47:40Z",
+      "mergeSha": "a8dfb51ec1c566436e438e4b033cfd5eebb98065"
+    },
+    "T015.4": {
+      "status": "done",
+      "pr": 15,
+      "mergedAt": "2026-12-15T04:05:28Z",
+      "mergeSha": "9290352380b328d1efc1884ad517043da666b55c"
+    },
+    "T015.5": {
+      "status": "done",
+      "pr": 16,
+      "mergedAt": "2026-12-15T04:06:06Z",
+      "mergeSha": "9a67f20666956196707f81d71029f0541f54bc1a"
+    },
+    "T016": {
+      "status": "done",
+      "pr": 17,
+      "mergedAt": "2026-12-15T06:35:35Z",
+      "mergeSha": "c6b45833a4cd2ac2756864e91a3a6d3a61e5403e"
+    },
+    "T017": {
+      "status": "done",
+      "pr": 18,
+      "mergedAt": "2026-12-15T06:59:28Z",
+      "mergeSha": "4849c5fd53b8f1cadb2efa756bd1a8ba0c072ad1"
+    },
+    "T067.1": {
+      "status": "done",
+      "pr": 20,
+      "mergedAt": "2026-12-15T08:03:10Z",
+      "mergeSha": "dbdbb961544ea82c62fa96e221113abfb2d75aba"
+    }
+  }
+}
