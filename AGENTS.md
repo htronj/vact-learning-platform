@@ -146,6 +146,7 @@ The tracker stores workspace progress in the browser. Use its existing update/ex
 ## Git workflow
 
 - Follow the roadmap's one subtask, one small branch, one PR convention when authorized. Use task-based names such as `feature/T009-2-deploy-preview` and short, descriptive commits. When opening a PR, use [the PR template](.github/pull_request_template.md) as the default structure. Keep small PRs brief and omit irrelevant optional sections. Limit follow-up PR comments to relevant updates in Vietnamese.
+- End every PR title with its task ID in parentheses, for example `feat(web): add topic tree (T068.2)` or `(T015.4, T015.5)`. CI job `task-id` checks the ID against `docs/artifacts/tasks.json`. Label PRs that belong to no task `no-task`. On merge, `Task progress` records the IDs in `docs/artifacts/progress.json` on branch `tracker-progress`; import that file in the tracker.
 - Report checks individually. Use `Passed` or `Failed` only for observed results, `Blocked` when a prerequisite prevents verification, `Not Run` for applicable checks without a completed result, and `N/A` for out-of-scope checks. Mark checklist items complete only when evidence confirms them.
 - Do not add AI agents (Claude, Codex, Gemini) as co-authors or contributors in commits or PRs; no Co-Authored-By trailers or AI attribution lines.
 - Keep local `.agents/` skills out of commits and pushes. Mention relevant skills by name in the PR when useful.
