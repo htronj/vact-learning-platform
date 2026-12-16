@@ -14,6 +14,8 @@
     "format:check": "prettier --check .",
     "gen:types": "node scripts/generate-db-types.mjs",
     "sync:tasks": "node scripts/sync-task-catalog.mjs",
+    "task:next": "node scripts/task-agent.mjs next",
+    "task:prompt": "node scripts/task-agent.mjs prompt",
     "test": "vitest run"
   },
   "devDependencies": {
