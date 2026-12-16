@@ -78,3 +78,50 @@ export function promptText(catalog, progress, id, mode = 'implement') {
   if (mode === 'plan') return prompts.promptFor(parent);
   return prompts.promptFor(parent, child);
 }
+
+const isDone = (catalog, progress, taskId) =>
+  nextItem(catalog, progress, taskId) === null;
+
+/**
+ * Picks the next task for an unattended run: the first task, in milestone
+ * order, that is not done and whose declared dependencies are done. Tasks the
+ * catalog marks as prep (learning exercises) are skipped. Returns the same
+ * item as nextItem plus `warnings` and `skipped`, or null when nothing is left.
+ */
+export function autoNextItem(catalog, progress) {
+  const tasks = catalog.tasks
+    .map((task, index) => ({ task, index }))
+    .sort(
+      (a, b) =>
+        (a.task.milestone ?? 0) - (b.task.milestone ?? 0) || a.index - b.index,
+    )
+    .map(({ task }) => task)
+    .filter((task) => task.origin !== 'prep');
+  const known = new Set(tasks.map((task) => task.id));
+  const skipped = [];
+  for (const task of tasks) {
+    const item = nextItem(catalog, progress, task.id);
+    if (!item) continue;
+    const pending = (task.dependencies ?? []).filter(
+      (dep) => known.has(dep) && !isDone(catalog, progress, dep),
+    );
+    if (pending.length) {
+      skipped.push({
+        taskId: task.id,
+        reason: `phụ thuộc chưa xong: ${pending.join(', ')}`,
+      });
+      continue;
+    }
+    const secured = task.subtasks
+      .filter((subtask) => (subtask.flags ?? []).includes('🔒'))
+      .map((subtask) => subtask.id);
+    const warnings = [];
+    if (task.title.includes('🔒')) {
+      warnings.push(`${task.id} là task 🔒: mọi subtask cần người duyệt`);
+    } else if (secured.length) {
+      warnings.push(`${task.id} có subtask 🔒: ${secured.join(', ')}`);
+    }
+    return { ...item, warnings, skipped };
+  }
+  return null;
+}

@@ -7,9 +7,11 @@
   CLI, gh and pnpm on PATH.
 .EXAMPLE
   pwsh scripts/agent/run-task.ps1 T018 -Agent codex
+.EXAMPLE
+  pwsh scripts/agent/run-task.ps1 -Agent codex   # picks the task with task:next --auto
 #>
 param(
-  [Parameter(Mandatory = $true)][ValidatePattern('^(T\d{3}|Z\.\d+)$')][string]$TaskId,
+  [ValidatePattern('^(T\d{3}|Z\.\d+)?$')][string]$TaskId = '',
   [ValidateSet('codex', 'claude')][string]$Agent = 'codex',
   [int]$MaxSubtasks = 10
 )
@@ -19,6 +21,16 @@ Set-Location (Join-Path $PSScriptRoot '..\..')
 
 if (-not (Get-Command $Agent -ErrorAction SilentlyContinue)) {
   throw "$Agent CLI is not on PATH. See docs/agent/run-task.md."
+}
+
+if (-not $TaskId) {
+  git fetch origin tracker-progress 2>$null | Out-Null
+  $auto = pnpm --silent task:next --auto --json | ConvertFrom-Json
+  if ($auto.done) { Write-Host 'Không còn task nào để làm.'; exit 0 }
+  foreach ($warning in $auto.warnings) { Write-Host "Cảnh báo: $warning" }
+  foreach ($skip in $auto.skipped) { Write-Host "Bỏ qua $($skip.taskId): $($skip.reason)" }
+  $TaskId = $auto.taskId
+  Write-Host "Tự chọn task $TaskId. Lượt này chỉ làm task này."
 }
 
 $done = @()
