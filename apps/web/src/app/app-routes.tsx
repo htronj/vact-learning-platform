@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router';
 import { AccountProvider } from '../features/auth/account-context';
 import { ForbiddenPage } from '../features/auth/forbidden-page';
 import { RequireRole } from '../features/auth/require-role';
+import { TopicPage } from '../features/curriculum/topic-page';
 import type { AccountIdentity } from '../features/auth/use-account-identity';
 import {
   ComingSoonPage,
@@ -187,7 +188,7 @@ export function AppRoutes({
             }
           />
           <Route
-            path="learn/:subject?/:topic?"
+            path="learn/:subjectCode?"
             element={
               demo ? (
                 <demo.Learn />
@@ -197,6 +198,10 @@ export function AppRoutes({
                 </EmptyPage>
               )
             }
+          />
+          <Route
+            path="learn/:subjectCode/:topicId"
+            element={demo ? <demo.Learn /> : <TopicPage />}
           />
           <Route
             path="exam"

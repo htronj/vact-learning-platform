@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, NavLink, useParams } from 'react-router';
 import { Icon, type IconName } from '../../components/icon';
+import { TopicPage } from '../curriculum/topic-page';
+import { parseTopicRoute } from '../curriculum/topic-route';
 import {
   EmptyPage,
   isDemo,
@@ -108,12 +110,24 @@ const steps: { title: string; icon: IconName; action: string }[] = [
 ];
 
 export function LearnPage() {
-  const params = useParams();
-  const subject =
-    subjects.find((item) => item.id === params.subject) ?? subjects[2];
-  const subjectTopics = topics[subject.id];
-  const topic =
-    subjectTopics.find((item) => item.id === params.topic) ?? subjectTopics[0];
+  const { subjectCode, topicId } = useParams();
+  // Real topic IDs (UUIDs) go to the topic page; the demo only knows slugs.
+  if (parseTopicRoute({ subjectCode, topicId })) return <TopicPage />;
+  const subject = subjectCode
+    ? subjects.find((item) => item.id === subjectCode)
+    : subjects[2];
+  const subjectTopics = subject ? topics[subject.id] : [];
+  const topic = topicId
+    ? subjectTopics.find((item) => item.id === topicId)
+    : subjectTopics[0];
+  if (!subject || !topic) {
+    return (
+      <EmptyPage title="Không tìm thấy chuyên đề">
+        Địa chỉ chuyên đề không hợp lệ. Kiểm tra lại liên kết hoặc quay về trang
+        học tập.
+      </EmptyPage>
+    );
+  }
   return isDemo ? (
     <LearnWorkspace
       key={topic.id}
