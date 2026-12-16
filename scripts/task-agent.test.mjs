@@ -167,6 +167,12 @@ describe('autoNextItem', () => {
     });
   });
 
+  it('treats a task marked done as done even if subtasks are not', () => {
+    expect(autoNextItem(autoCatalog, progress('T010'))).toMatchObject({
+      id: 'T011.1',
+    });
+  });
+
   it('returns null when every non-prep task is done', () => {
     expect(
       autoNextItem(

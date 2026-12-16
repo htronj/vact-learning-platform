@@ -44,6 +44,8 @@ export function nextItem(catalog, progress, taskId) {
     throw new Error(`${taskId} is not a task ID in docs/artifacts/tasks.json`);
   }
   const { parent } = found;
+  // A task recorded as done in progress counts as done with all its subtasks.
+  if (done.has(parent.id)) return null;
   const candidates = parent.subtasks.filter((subtask) => subtask.id);
   const item = candidates.length
     ? candidates.find((subtask) => !subtask.done)
