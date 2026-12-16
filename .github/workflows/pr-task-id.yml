@@ -6,20 +6,33 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   task-id:
-    # Escape hatch: add the no-task label to PRs that belong to no task.
-    if: >-
-      github.event.pull_request.user.login != 'dependabot[bot]' &&
-      !contains(github.event.pull_request.labels.*.name, 'no-task')
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # Escape hatch: add the no-task label to PRs that belong to no task.
+      # Read the current labels: the event payload of an earlier run may predate the label.
+      - name: Check no-task label
+        id: label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json labels --jq '.labels[].name' | grep -qx 'no-task'; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "PR has the no-task label; skipping the task ID check."
+          fi
+      - if: steps.label.outputs.skip != 'true'
+        uses: actions/checkout@v4
+      - if: steps.label.outputs.skip != 'true'
+        uses: actions/setup-node@v4
         with:
           node-version: 24
       - name: Check task ID in PR title
+        if: steps.label.outputs.skip != 'true'
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: node scripts/task-progress.mjs check-title --title "$PR_TITLE"
