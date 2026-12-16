@@ -1,0 +1,4 @@
+description = "Chạy lần lượt các subtask của một task V-ACT đến khi xong hoặc phải dừng"
+prompt = """
+Chạy quy trình trong `docs/agent/run-task.md` cho task {{args}}. Đọc toàn bộ tài liệu đó trước khi bắt đầu và làm đúng từng bước, kể cả điều kiện dừng. Báo cáo bằng tiếng Việt.
+"""

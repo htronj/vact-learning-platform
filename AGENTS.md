@@ -124,6 +124,10 @@ Read the relevant `SKILL.md` before planning or implementing a matching task. Us
 
 Stay within the authorized scope. Avoid broad rewrites. Get explicit authorization for stack changes, unrelated UX changes, destructive operations, paid services, production deployments, and commit, push, merge, or force-push.
 
+### Run a whole task
+
+When asked to "run-task <TaskID>" (Claude Code and Gemini CLI: `/run-task <TaskID>`), follow [docs/agent/run-task.md](docs/agent/run-task.md). Use `pnpm task:next <TaskID>` for the next open subtask and `pnpm task:prompt <ID>` (`--review`, `--plan`) for its prompt. Work one subtask per branch and PR, merge with `gh pr merge --squash --delete-branch` only when CI is green, and stop at 🔒 subtasks, repeated failures, or decisions outside the task scope.
+
 ### Handoff
 
 Use the existing [task tracker](../artifacts/project-management.html) or relevant task artifact. Make each handoff usable without private chat history and include the information below.
