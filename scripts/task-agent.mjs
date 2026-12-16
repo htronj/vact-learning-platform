@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { argv, exit } from 'node:process';
 import { fileURLToPath, URL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { nextItem, promptText } from './task-agent-lib.mjs';
+import { autoNextItem, nextItem, promptText } from './task-agent-lib.mjs';
 
 const root = new URL('../', import.meta.url);
 const { values, positionals } = parseArgs({
@@ -15,6 +15,7 @@ const { values, positionals } = parseArgs({
     plan: { type: 'boolean', default: false },
     review: { type: 'boolean', default: false },
     done: { type: 'string', default: '' },
+    auto: { type: 'boolean', default: false },
   },
 });
 const [command, id] = positionals;
@@ -42,9 +43,10 @@ function readProgress() {
   }
 }
 
-if (!['next', 'prompt'].includes(command) || !id) {
+const auto = command === 'next' && values.auto && !id;
+if (!['next', 'prompt'].includes(command) || (!id && !auto)) {
   error(
-    'Usage: task-agent.mjs next <TaskID> [--json] [--done <IDs>] | prompt <ID> [--plan|--review]',
+    'Usage: task-agent.mjs next <TaskID>|--auto [--json] [--done <IDs>] | prompt <ID> [--plan|--review]',
   );
   exit(2);
 }
@@ -61,9 +63,16 @@ for (const doneId of values.done.split(/[\s,]+/).filter(Boolean)) {
 }
 
 if (command === 'next') {
-  const item = nextItem(catalog, progress, id);
-  if (values.json) log(JSON.stringify(item ?? { done: true, taskId: id }));
-  else if (!item) log('DONE');
+  const item = auto
+    ? autoNextItem(catalog, progress)
+    : nextItem(catalog, progress, id);
+  if (values.json) {
+    log(
+      JSON.stringify(
+        item ?? (auto ? { done: true } : { done: true, taskId: id }),
+      ),
+    );
+  } else if (!item) log('DONE');
   else {
     log(
       [
@@ -77,6 +86,11 @@ if (command === 'next') {
         .join(' · '),
     );
     log(`branch: ${item.branch}`);
+    if (auto) log(`task: ${item.taskId}`);
+    for (const warning of item.warnings ?? []) log(`warning: ${warning}`);
+    for (const skip of item.skipped ?? []) {
+      log(`skipped: ${skip.taskId} (${skip.reason})`);
+    }
   }
 } else {
   const mode = values.review ? 'review' : values.plan ? 'plan' : 'implement';

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { nextItem, promptText, slugify } from './task-agent-lib.mjs';
+import {
+  autoNextItem,
+  nextItem,
+  promptText,
+  slugify,
+} from './task-agent-lib.mjs';
 
 const subtask = (id, title, extra = {}) => ({
   id,
@@ -100,5 +105,80 @@ describe('promptText', () => {
 describe('slugify', () => {
   it('strips Vietnamese marks', () => {
     expect(slugify('Đăng nhập & phân quyền')).toBe('dang-nhap-phan-quyen');
+  });
+});
+
+describe('autoNextItem', () => {
+  const autoCatalog = {
+    ...catalog,
+    tasks: [
+      task('Z.1', 'Học Git', [subtask('Z.1.1', 'Bài tập')], {
+        origin: 'prep',
+        milestone: 0,
+      }),
+      task('T031', 'Làm sau', [subtask('T031.1', 'Bước')], { milestone: 2 }),
+      task('T010', 'Đăng nhập', [subtask('T010.1', 'Form')], { milestone: 1 }),
+      task('T011', 'Hồ sơ', [subtask('T011.1', 'Trang')], {
+        milestone: 1,
+        dependencies: ['T010'],
+      }),
+      task(
+        'T012',
+        'Quyền',
+        [
+          subtask('T012.1', 'Bảng'),
+          subtask('T012.2', 'RLS', { flags: ['🔒'] }),
+        ],
+        { milestone: 1 },
+      ),
+    ],
+  };
+
+  it('skips prep tasks and follows milestone order', () => {
+    expect(autoNextItem(autoCatalog, progress())).toMatchObject({
+      id: 'T010.1',
+      taskId: 'T010',
+      warnings: [],
+      skipped: [],
+    });
+  });
+
+  it('skips tasks whose dependencies are not done and warns about 🔒', () => {
+    const item = autoNextItem(autoCatalog, progress('T010.1'));
+    expect(item).toMatchObject({ id: 'T011.1', taskId: 'T011' });
+    const next = autoNextItem(autoCatalog, progress('T010.1', 'T011.1'));
+    expect(next).toMatchObject({
+      id: 'T012.1',
+      warnings: ['T012 có subtask 🔒: T012.2'],
+      skipped: [],
+    });
+    const blocked = autoNextItem(
+      {
+        ...autoCatalog,
+        tasks: autoCatalog.tasks.map((t) =>
+          t.id === 'T011' ? { ...t, milestone: 0 } : t,
+        ),
+      },
+      progress(),
+    );
+    expect(blocked).toMatchObject({
+      id: 'T010.1',
+      skipped: [{ taskId: 'T011', reason: 'phụ thuộc chưa xong: T010' }],
+    });
+  });
+
+  it('treats a task marked done as done even if subtasks are not', () => {
+    expect(autoNextItem(autoCatalog, progress('T010'))).toMatchObject({
+      id: 'T011.1',
+    });
+  });
+
+  it('returns null when every non-prep task is done', () => {
+    expect(
+      autoNextItem(
+        autoCatalog,
+        progress('T010.1', 'T011.1', 'T012.1', 'T012.2', 'T031.1'),
+      ),
+    ).toBeNull();
   });
 });

@@ -126,7 +126,7 @@ Stay within the authorized scope. Avoid broad rewrites. Get explicit authorizati
 
 ### Run a whole task
 
-When asked to "run-task <TaskID>" (Claude Code and Gemini CLI: `/run-task <TaskID>`), follow [docs/agent/run-task.md](docs/agent/run-task.md). Use `pnpm task:next <TaskID>` for the next open subtask and `pnpm task:prompt <ID>` (`--review`, `--plan`) for its prompt. Work one subtask per branch and PR, merge with `gh pr merge --squash --delete-branch` only when CI is green, and stop at 🔒 subtasks, repeated failures, or decisions outside the task scope.
+When asked to "run-task <TaskID>" (Claude Code and Gemini CLI: `/run-task <TaskID>`), follow [docs/agent/run-task.md](docs/agent/run-task.md). Without a Task ID, pick the task with `pnpm task:next --auto` and finish only that task in the run unless the user allows more. Use `pnpm task:next <TaskID>` for the next open subtask and `pnpm task:prompt <ID>` (`--review`, `--plan`) for its prompt. Work one subtask per branch and PR, merge with `gh pr merge --squash --delete-branch` only when CI is green, and stop at 🔒 subtasks, repeated failures, or decisions outside the task scope.
 
 ### Handoff
 

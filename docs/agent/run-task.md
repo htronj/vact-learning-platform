@@ -1,6 +1,6 @@
 # Chạy hết một task bằng agent (`run-task`)
 
-Quy trình này cho Claude Code (`/run-task T018`), Gemini CLI (`/run-task T018`) và Codex ("run-task T018") tự làm lần lượt các subtask của một task. Mỗi subtask có một nhánh và một PR. Agent tự merge subtask thường khi CI xanh và dừng ở subtask 🔒 hoặc khi gặp lỗi.
+Quy trình này cho Claude Code (`/run-task T018`), Gemini CLI (`/run-task T018`) và Codex ("run-task T018") tự làm lần lượt các subtask của một task. Không ghi ID (`/run-task`, "run-task") thì agent tự chọn task kế tiếp bằng `pnpm task:next --auto`. Mỗi subtask có một nhánh và một PR. Agent tự merge subtask thường khi CI xanh và dừng ở subtask 🔒 hoặc khi gặp lỗi.
 
 ## Lệnh hỗ trợ
 
@@ -8,6 +8,7 @@ Quy trình này cho Claude Code (`/run-task T018`), Gemini CLI (`/run-task T018`
 pnpm task:next T018                 # subtask kế tiếp chưa xong, hoặc DONE
 pnpm task:next T018 --json          # id, tier, secured, effort, branch, remaining
 pnpm task:next T018 --done T018.1   # coi T018.1 đã xong khi tracker-progress chưa kịp cập nhật
+pnpm task:next --auto [--json]      # tự chọn task kế tiếp theo thứ tự milestone
 pnpm task:prompt T018.1             # prompt triển khai, giống nút Copy Subtask Prompt
 pnpm task:prompt T018.1 --review    # prompt review
 pnpm task:prompt T018 --plan        # prompt lập kế hoạch cho cả task
@@ -15,9 +16,11 @@ pnpm task:prompt T018 --plan        # prompt lập kế hoạch cho cả task
 
 `task:next` đọc tiến độ từ `origin/tracker-progress:docs/artifacts/progress.json`, hoặc từ `docs/artifacts/progress.json` khi nhánh đó chưa có. Chạy `git fetch origin tracker-progress` trước để có tiến độ mới nhất.
 
+`task:next --auto` bỏ qua task chuẩn bị (`origin: "prep"`, nhóm Z) và task đã xong, chọn task đầu tiên theo thứ tự milestone có mọi dependency đã xong. Kết quả có thêm `warnings` (task 🔒 hoặc có subtask 🔒) và `skipped` (task bị bỏ qua vì dependency chưa xong, kèm lý do). Tiến độ chỉ gồm những gì `tracker-progress` ghi nhận từ PR đã merge. Nếu task được chọn thực ra đã làm trước khi có cơ chế này, dừng và báo người dùng thay vì làm lại.
+
 ## Vòng lặp cho mỗi subtask
 
-Đặt `TASK` là ID của task, ví dụ `T018`. Lưu danh sách `DONE_IDS` gồm các subtask đã merge trong lượt chạy này.
+Đặt `TASK` là ID của task, ví dụ `T018`. Nếu người dùng không ghi ID, chạy `pnpm task:next --auto --json` một lần ở đầu lượt, báo task được chọn cùng `warnings` và `skipped`, rồi đặt `TASK` bằng trường `taskId`. Một lượt chạy chỉ làm một task: khi task đó xong thì dừng, không tự chuyển sang task tiếp theo, trừ khi người dùng đã nói rõ số task hoặc cho phép làm tiếp. Lưu danh sách `DONE_IDS` gồm các subtask đã merge trong lượt chạy này.
 
 1. `git switch main`, `git pull --ff-only` và `git fetch origin tracker-progress`. Dừng nếu cây làm việc có thay đổi chưa commit.
 2. `pnpm task:next $TASK --json --done "$DONE_IDS"`. Nếu kết quả có `"done": true`, báo task đã xong và dừng.
@@ -66,6 +69,7 @@ npm install -g @openai/codex @anthropic-ai/claude-code
 codex login
 claude
 pwsh scripts/agent/run-task.ps1 T018 -Agent codex
+pwsh scripts/agent/run-task.ps1 -Agent codex   # tự chọn task bằng task:next --auto
 ```
 
 Script giao mỗi subtask cho CLI đã chọn bằng prompt trong tài liệu này và dừng theo cùng điều kiện. Mỗi lượt chạy dùng quota của gói đang đăng nhập.
