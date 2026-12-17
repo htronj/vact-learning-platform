@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(21);
+select plan(26);
 
 select ok(
   not has_table_privilege('anon', 'api.topics', 'SELECT')
@@ -154,6 +154,55 @@ select lives_ok(
 select lives_ok(
   $$delete from api.admin_topics where name = 'Admin insert'$$,
   'Admin can delete through the admin view'
+);
+reset role;
+
+-- Hiding a parent hides its whole branch (1804 is a draft child of 1801).
+insert into core.topics (id, subject_id, parent_id, name)
+select fixture.id, s.id, fixture.parent_id, fixture.name
+from (values
+  ('00000000-0000-4000-8000-000000001807'::uuid, '00000000-0000-4000-8000-000000001804'::uuid, 'Under draft'),
+  ('00000000-0000-4000-8000-000000001808'::uuid, '00000000-0000-4000-8000-000000001807'::uuid, 'Grandchild under draft')
+) as fixture (id, parent_id, name)
+join core.subjects as s on s.code = 'math';
+
+set local role authenticated;
+set local request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000001811"}';
+select is_empty(
+  $$select id from api.topics where id in (
+    '00000000-0000-4000-8000-000000001807', '00000000-0000-4000-8000-000000001808')$$,
+  'A hidden parent hides its published child and grandchild from students'
+);
+select is(
+  (select count(*)::int from core.topics where id in (
+    '00000000-0000-4000-8000-000000001807', '00000000-0000-4000-8000-000000001808')),
+  2, 'Base-table RLS alone still allows the published rows, so the view must filter the branch'
+);
+reset role;
+
+set local role authenticated;
+set local request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000001813"}';
+select is(
+  (select count(*)::int from api.admin_topics where id in (
+    '00000000-0000-4000-8000-000000001807', '00000000-0000-4000-8000-000000001808')),
+  2, 'Admin still sees the hidden branch through the admin view'
+);
+select is_empty(
+  $$select id from api.topics where id = '00000000-0000-4000-8000-000000001808'$$,
+  'The learner view hides the branch from Admin as well'
+);
+reset role;
+
+update core.topics set status = 'published' where id = '00000000-0000-4000-8000-000000001804';
+
+set local role authenticated;
+set local request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000001811"}';
+select is(
+  (select count(*)::int from api.topics where id in (
+    '00000000-0000-4000-8000-000000001804',
+    '00000000-0000-4000-8000-000000001807',
+    '00000000-0000-4000-8000-000000001808')),
+  3, 'Re-publishing the parent restores the whole branch'
 );
 reset role;
 
