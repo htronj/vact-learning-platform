@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(15);
+select plan(23);
 
 select ok(
   (select relrowsecurity from pg_catalog.pg_class where oid = 'core.lessons'::regclass),
@@ -30,25 +30,81 @@ select is_empty(
 );
 
 select results_eq(
-  $$select title, status, topic_id from core.lessons
+  $$select title, status, topic_id, created_by from core.lessons
     where id = '00000000-0000-4000-8000-000000001901'$$,
   $$values ('Khoảng cách từ điểm đến đường thẳng'::text, 'draft'::text,
-    '00000000-0000-4000-8000-000000001702'::uuid)$$,
-  'The local seed has a sample draft lesson under a seeded topic'
+    '00000000-0000-4000-8000-000000001702'::uuid,
+    '00000000-0000-4000-8000-000000000003'::uuid)$$,
+  'The local seed has a sample draft lesson by the sample teacher'
+);
+select results_eq(
+  $$select r.name from core.user_roles as ur join core.roles as r on r.id = ur.role_id
+    where ur.user_id = '00000000-0000-4000-8000-000000000003'$$,
+  $$values ('Teacher'::text)$$,
+  'The sample author is a Teacher only'
 );
 
+-- The author defaults to the caller.
+set local request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000003"}';
 insert into core.lessons (id, topic_id, title)
 values ('00000000-0000-4000-8000-000000001911', '00000000-0000-4000-8000-000000001701', 'New lesson');
+select is(
+  (select created_by from core.lessons where id = '00000000-0000-4000-8000-000000001911'),
+  '00000000-0000-4000-8000-000000000003'::uuid,
+  'A new lesson records the caller as its author'
+);
+select ok(
+  (select created_at = now() and updated_at = now() from core.lessons
+    where id = '00000000-0000-4000-8000-000000001911'),
+  'A new lesson records its creation time'
+);
 select results_eq(
   $$select status, sort_order, content, lesson_type from core.lessons
     where id = '00000000-0000-4000-8000-000000001911'$$,
   $$values ('draft'::text, 1, null::text, null::text)$$,
   'A new lesson defaults to draft with sort order 1'
 );
+insert into core.lessons (topic_id, title, created_by, created_at)
+values ('00000000-0000-4000-8000-000000001701', 'Spoofed author',
+  '00000000-0000-4000-8000-000000000001', now() - interval '1 year');
+select is(
+  (select created_by from core.lessons where title = 'Spoofed author'),
+  '00000000-0000-4000-8000-000000000003'::uuid,
+  'A signed-in caller cannot insert a lesson under another author'
+);
+select is_empty(
+  $$select 1 from core.lessons where title = 'Spoofed author' and created_at <> now()$$,
+  'A caller cannot backdate a new lesson'
+);
+
+-- The trigger pins timestamps on insert, so it is switched off briefly to
+-- make the lesson look a day old and show the update moving updated_at.
+alter table core.lessons disable trigger lessons_touch;
+update core.lessons set created_at = now() - interval '1 day', updated_at = now() - interval '1 day'
+where id = '00000000-0000-4000-8000-000000001911';
+alter table core.lessons enable trigger lessons_touch;
 select lives_ok(
-  $$update core.lessons set status = 'published' where id = '00000000-0000-4000-8000-000000001911'$$,
+  $$update core.lessons set status = 'published', created_at = now()
+    where id = '00000000-0000-4000-8000-000000001911'$$,
   'A lesson can be published'
 );
+select ok(
+  (select updated_at = now() and created_at = now() - interval '1 day' from core.lessons
+    where id = '00000000-0000-4000-8000-000000001911'),
+  'An update refreshes updated_at and keeps created_at'
+);
+select throws_ok(
+  $$update core.lessons set created_by = '00000000-0000-4000-8000-000000000001'
+    where id = '00000000-0000-4000-8000-000000001911'$$,
+  '42501', 'lesson author cannot change', 'The lesson author cannot be reassigned'
+);
+reset request.jwt.claims;
+select throws_ok(
+  $$insert into core.lessons (topic_id, title)
+    values ('00000000-0000-4000-8000-000000001701', 'No author')$$,
+  '23502', null, 'A lesson needs an author'
+);
+set local request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000003"}';
 
 select throws_ok(
   $$insert into core.lessons (topic_id, title)

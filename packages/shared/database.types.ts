@@ -162,33 +162,49 @@ export type Database = {
       lessons: {
         Row: {
           content: string | null;
+          created_at: string;
+          created_by: string;
           id: string;
           lesson_type: string | null;
           sort_order: number;
           status: string;
           title: string;
           topic_id: string;
+          updated_at: string;
         };
         ComputedFields: never;
         Insert: {
           content?: string | null;
+          created_at?: string;
+          created_by?: string;
           id?: string;
           lesson_type?: string | null;
           sort_order?: number;
           status?: string;
           title: string;
           topic_id: string;
+          updated_at?: string;
         };
         Update: {
           content?: string | null;
+          created_at?: string;
+          created_by?: string;
           id?: string;
           lesson_type?: string | null;
           sort_order?: number;
           status?: string;
           title?: string;
           topic_id?: string;
+          updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'lessons_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
           {
             foreignKeyName: 'lessons_topic_id_fkey';
             columns: ['topic_id'];
