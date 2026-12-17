@@ -24,3 +24,15 @@ cross join (values
 ) as topic (id, parent_id, name, sort_order)
 where subject.code = 'math'
 on conflict (id) do nothing;
+
+-- Sample draft lesson under the Math geometry topic.
+insert into core.lessons (id, topic_id, title, content, lesson_type, sort_order)
+values (
+  '00000000-0000-4000-8000-000000001901',
+  '00000000-0000-4000-8000-000000001702',
+  'Khoảng cách từ điểm đến đường thẳng',
+  'Nội dung minh họa cho môi trường local.',
+  'theory',
+  1
+)
+on conflict (id) do nothing;

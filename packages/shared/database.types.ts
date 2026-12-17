@@ -159,6 +159,45 @@ export type Database = {
   };
   core: {
     Tables: {
+      lessons: {
+        Row: {
+          content: string | null;
+          id: string;
+          lesson_type: string | null;
+          sort_order: number;
+          status: string;
+          title: string;
+          topic_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          content?: string | null;
+          id?: string;
+          lesson_type?: string | null;
+          sort_order?: number;
+          status?: string;
+          title: string;
+          topic_id: string;
+        };
+        Update: {
+          content?: string | null;
+          id?: string;
+          lesson_type?: string | null;
+          sort_order?: number;
+          status?: string;
+          title?: string;
+          topic_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'lessons_topic_id_fkey';
+            columns: ['topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       preview_examples: {
         Row: {
           id: number;
