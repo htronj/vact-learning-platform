@@ -143,6 +143,20 @@ svg {
 small {
   color: var(--muted);
 }
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.breadcrumb li + li::before {
+  content: '/';
+  margin-right: 6px;
+}
 .small,
 small {
   font-size: 0.8rem;
@@ -175,7 +189,10 @@ small {
 .card > h2 + p,
 .card > p + p,
 .card > p + .button,
-.card > h2 + .text-link {
+.card > h2 + .text-link,
+.card > p + .row,
+.card > ul + .text-link,
+.card > p + .text-link {
   margin-top: 8px;
 }
 .button,

@@ -24,12 +24,14 @@ function renderApp(path: string) {
 
 function renderDemo(path: string) {
   return renderToStaticMarkup(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="learn/:subjectCode?" element={<LearnPage />} />
-        <Route path="learn/:subjectCode/:topicId" element={<LearnPage />} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="learn/:subjectCode?" element={<LearnPage />} />
+          <Route path="learn/:subjectCode/:topicId" element={<LearnPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
