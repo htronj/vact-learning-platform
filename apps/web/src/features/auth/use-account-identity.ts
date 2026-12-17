@@ -58,6 +58,8 @@ export function useAccountIdentity(): AccountIdentity | null | undefined {
           accessToken.current = authSession?.access_token ?? '';
           if (!user) {
             queryClient.removeQueries({ queryKey: [currentUserKey] });
+            // Signed-in content must not outlive the session.
+            queryClient.removeQueries({ queryKey: ['topic'] });
             setSession(null);
             return;
           }

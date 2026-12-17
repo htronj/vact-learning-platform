@@ -1,6 +1,14 @@
+import { useQuery } from '@tanstack/react-query';
+import type { TopicDetailResponse } from '@vact/contracts';
 import { Link, useParams } from 'react-router';
 import { EmptyPage, PageHeader } from '../workspace/workspace';
-import { parseTopicRoute } from './topic-route';
+import {
+  fetchTopicDetail,
+  topicFailureKind,
+  topicQueryKey,
+  type TopicFailure,
+} from './topic-api';
+import { parseTopicRoute, topicPath, type SubjectCode } from './topic-route';
 
 const subjectNames = {
   vi: 'Tiếng Việt',
@@ -9,28 +17,156 @@ const subjectNames = {
   sci: 'Tư duy khoa học',
 } as const;
 
-/** Route target for /learn/:subjectCode/:topicId. Topic data loads in T018.3. */
+function NotFound() {
+  return (
+    <EmptyPage title="Không tìm thấy chuyên đề">
+      Địa chỉ chuyên đề không hợp lệ hoặc chuyên đề chưa được công bố. Kiểm tra
+      lại liên kết hoặc quay về trang học tập.
+    </EmptyPage>
+  );
+}
+
+/** Route target for /learn/:subjectCode/:topicId. */
 export function TopicPage() {
   const route = parseTopicRoute(useParams());
-  if (!route) {
+  const topic = useQuery({
+    queryKey: topicQueryKey(route?.topicId ?? ''),
+    queryFn: ({ signal }) => fetchTopicDetail(route?.topicId ?? '', signal),
+    enabled: route !== null,
+    retry: (count, error) =>
+      topicFailureKind(error) === 'unavailable' && count < 1,
+    refetchOnWindowFocus: false,
+    staleTime: 60_000,
+  });
+
+  if (!route) return <NotFound />;
+  // Keep showing loaded data when a background refetch fails.
+  const data = topic.data;
+  // The URL's subject must match the topic's subject.
+  if (data && data.topic.subjectCode !== route.subjectCode) {
+    return <NotFound />;
+  }
+  const failure = !data && topic.isError ? topicFailureKind(topic.error) : null;
+  if (failure === 'not-found') return <NotFound />;
+
+  return (
+    <TopicView
+      subjectCode={route.subjectCode}
+      topicId={route.topicId}
+      state={
+        data
+          ? { kind: 'success', data }
+          : failure
+            ? { kind: failure }
+            : { kind: 'loading' }
+      }
+      retrying={topic.isFetching}
+      onRetry={() => void topic.refetch()}
+    />
+  );
+}
+
+export type TopicViewState =
+  | { kind: 'loading' }
+  | { kind: Exclude<TopicFailure, 'not-found'> }
+  | { kind: 'success'; data: TopicDetailResponse };
+
+export function TopicView({
+  subjectCode,
+  topicId,
+  state,
+  retrying = false,
+  onRetry,
+}: {
+  subjectCode: SubjectCode;
+  topicId: string;
+  state: TopicViewState;
+  retrying?: boolean;
+  onRetry?: () => void;
+}) {
+  const subjectName = subjectNames[subjectCode];
+  const backLink = (
+    <Link className="text-link" to={`/learn/${subjectCode}`}>
+      Về danh sách chuyên đề {subjectName}
+    </Link>
+  );
+
+  if (state.kind !== 'success') {
     return (
-      <EmptyPage title="Không tìm thấy chuyên đề">
-        Địa chỉ chuyên đề không hợp lệ. Kiểm tra lại liên kết hoặc quay về trang
-        học tập.
-      </EmptyPage>
+      <div
+        className="page"
+        data-topic-id={topicId}
+        aria-busy={state.kind === 'loading'}
+      >
+        <PageHeader title="Chuyên đề" description={subjectName} />
+        <section className="card">
+          {state.kind === 'loading' && <p role="status">Đang tải chuyên đề…</p>}
+          {state.kind === 'unauthorized' && (
+            <>
+              <p role="status">Bạn cần đăng nhập để xem chuyên đề này.</p>
+              <Link className="button primary" to="/login">
+                Đăng nhập
+              </Link>
+            </>
+          )}
+          {state.kind === 'unavailable' && (
+            <>
+              <p role="alert">
+                Không tải được chuyên đề lúc này. Kiểm tra kết nối mạng rồi thử
+                lại.
+              </p>
+              <div className="row wrap">
+                <button
+                  type="button"
+                  className="button primary"
+                  disabled={retrying}
+                  onClick={onRetry}
+                >
+                  {retrying ? 'Đang thử lại…' : 'Thử lại'}
+                </button>
+                {backLink}
+              </div>
+            </>
+          )}
+        </section>
+      </div>
     );
   }
+
+  const { topic, children, breadcrumb } = state.data;
   return (
-    <div className="page" data-topic-id={route.topicId}>
+    <div className="page" data-topic-id={topicId}>
+      <nav aria-label="Đường dẫn chuyên đề">
+        <ol className="breadcrumb">
+          <li>
+            <Link to={`/learn/${subjectCode}`}>{subjectName}</Link>
+          </li>
+          {breadcrumb.map((item) => (
+            <li key={item.id}>
+              <Link to={topicPath(subjectCode, item.id)}>{item.name}</Link>
+            </li>
+          ))}
+          <li aria-current="page">{topic.name}</li>
+        </ol>
+      </nav>
       <PageHeader
-        title="Chuyên đề"
-        description={subjectNames[route.subjectCode]}
+        title={topic.name}
+        description={topic.description ?? subjectName}
       />
-      <section className="card">
-        <p className="muted">Nội dung chuyên đề sẽ hiển thị tại đây.</p>
-        <Link className="text-link" to={`/learn/${route.subjectCode}`}>
-          Về danh sách chuyên đề
-        </Link>
+      <section className="card" aria-labelledby="topic-children-heading">
+        <h2 id="topic-children-heading">Chuyên đề con</h2>
+        {children.length === 0 ? (
+          <p className="muted">Chuyên đề này chưa có chuyên đề con.</p>
+        ) : (
+          <ul>
+            {children.map((child) => (
+              <li key={child.id}>
+                <Link to={topicPath(subjectCode, child.id)}>{child.name}</Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {backLink}
       </section>
     </div>
   );
