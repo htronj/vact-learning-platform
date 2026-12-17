@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query';
 import {
   topicDetailResponseSchema,
   type TopicDetailResponse,
@@ -51,3 +52,18 @@ export async function fetchTopicDetail(
 
 export const topicFailureKind = (error: unknown): TopicFailure =>
   error instanceof TopicRequestError ? error.kind : 'unavailable';
+
+/** Query options shared by the topic page and its tests. */
+export const topicQueryOptions = (
+  topicId: string,
+  getToken?: () => Promise<string | undefined>,
+) =>
+  queryOptions({
+    queryKey: topicQueryKey(topicId),
+    queryFn: ({ signal }) => fetchTopicDetail(topicId, signal, getToken),
+    // Only a temporary outage is worth one more try.
+    retry: (count, error) =>
+      topicFailureKind(error) === 'unavailable' && count < 1,
+    refetchOnWindowFocus: false,
+    staleTime: 60_000,
+  });

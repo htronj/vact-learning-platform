@@ -3,9 +3,8 @@ import type { TopicDetailResponse } from '@vact/contracts';
 import { Link, useParams } from 'react-router';
 import { EmptyPage, PageHeader } from '../workspace/workspace';
 import {
-  fetchTopicDetail,
   topicFailureKind,
-  topicQueryKey,
+  topicQueryOptions,
   type TopicFailure,
 } from './topic-api';
 import { parseTopicRoute, topicPath, type SubjectCode } from './topic-route';
@@ -30,13 +29,8 @@ function NotFound() {
 export function TopicPage() {
   const route = parseTopicRoute(useParams());
   const topic = useQuery({
-    queryKey: topicQueryKey(route?.topicId ?? ''),
-    queryFn: ({ signal }) => fetchTopicDetail(route?.topicId ?? '', signal),
+    ...topicQueryOptions(route?.topicId ?? ''),
     enabled: route !== null,
-    retry: (count, error) =>
-      topicFailureKind(error) === 'unavailable' && count < 1,
-    refetchOnWindowFocus: false,
-    staleTime: 60_000,
   });
 
   if (!route) return <NotFound />;
