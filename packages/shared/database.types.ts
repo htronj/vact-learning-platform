@@ -50,6 +50,13 @@ export type Database = {
             referencedColumns: ['subject_id', 'id'];
           },
           {
+            foreignKeyName: 'topics_parent_same_subject_fkey';
+            columns: ['subject_id', 'parent_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['subject_id', 'id'];
+          },
+          {
             foreignKeyName: 'topics_subject_id_fkey';
             columns: ['subject_id'];
             isOneToOne: false;
@@ -95,6 +102,41 @@ export type Database = {
           sort_order?: number | null;
         };
         Relationships: [];
+      };
+      topics: {
+        Row: {
+          description: string | null;
+          id: string;
+          name: string;
+          parent_id: string | null;
+          sort_order: number;
+          subject_code: string;
+          subject_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'topics_parent_same_subject_fkey';
+            columns: ['subject_id', 'parent_id'];
+            isOneToOne: false;
+            referencedRelation: 'admin_topics';
+            referencedColumns: ['subject_id', 'id'];
+          },
+          {
+            foreignKeyName: 'topics_parent_same_subject_fkey';
+            columns: ['subject_id', 'parent_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['subject_id', 'id'];
+          },
+          {
+            foreignKeyName: 'topics_subject_id_fkey';
+            columns: ['subject_id'];
+            isOneToOne: false;
+            referencedRelation: 'subjects';
+            referencedColumns: ['id'];
+          },
+        ];
       };
     };
     Functions: {

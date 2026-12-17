@@ -22,6 +22,13 @@ export {
 export { previewExamplesResponseSchema } from './schemas/preview-examples';
 export { problemDetailsSchema } from './schemas/problem-details';
 export {
+  topicDetailResponseSchema,
+  topicDetailSchema,
+  topicIdParamsSchema,
+  type TopicDetail,
+  type TopicDetailResponse,
+} from './schemas/topics';
+export {
   subjectSchema,
   subjectsResponseSchema,
   type Subject,
