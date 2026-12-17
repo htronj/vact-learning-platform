@@ -65,6 +65,61 @@ export type Database = {
           },
         ];
       };
+      authoring_lessons: {
+        Row: {
+          content: string | null;
+          created_at: string;
+          created_by: string;
+          id: string;
+          lesson_type: string | null;
+          sort_order: number;
+          status: string;
+          title: string;
+          topic_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          content?: string | null;
+          created_at?: string | null;
+          created_by?: string | null;
+          id?: string | null;
+          lesson_type?: string | null;
+          sort_order?: number | null;
+          status?: string | null;
+          title?: string | null;
+          topic_id?: string | null;
+          updated_at?: string | null;
+        };
+        Update: {
+          content?: string | null;
+          created_at?: string | null;
+          created_by?: string | null;
+          id?: string | null;
+          lesson_type?: string | null;
+          sort_order?: number | null;
+          status?: string | null;
+          title?: string | null;
+          topic_id?: string | null;
+          updated_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'lessons_topic_id_fkey';
+            columns: ['topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'admin_topics';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'lessons_topic_id_fkey';
+            columns: ['topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       preview_examples: {
         Row: {
           id: number;

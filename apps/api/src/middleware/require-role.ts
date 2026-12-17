@@ -3,7 +3,10 @@ import { createMiddleware } from 'hono/factory';
 import type { Database } from '@vact/shared';
 import type { SupabaseBindings } from '../infrastructure/preview-examples';
 
-export function requireRole(role: 'Student' | 'Teacher' | 'Admin') {
+type RoleName = 'Student' | 'Teacher' | 'Admin';
+
+/** Allows the request when the caller holds any of the given roles. */
+export function requireRole(...roles: [RoleName, ...RoleName[]]) {
   return createMiddleware<{
     Bindings: SupabaseBindings;
     Variables: { requestId: string; userId: string; accessToken: string };
@@ -28,17 +31,23 @@ export function requireRole(role: 'Student' | 'Teacher' | 'Admin') {
           accessToken: async () => accessToken,
         },
       );
-      const { data, error } = await supabase
-        .schema('api')
-        .rpc('has_current_role', {
-          role_name: role,
-        });
-
-      if (!error && data === true) {
-        await next();
-        return;
+      let denied = true;
+      for (const role of roles) {
+        const { data, error } = await supabase
+          .schema('api')
+          .rpc('has_current_role', {
+            role_name: role,
+          });
+        if (!error && data === true) {
+          await next();
+          return;
+        }
+        if (error || data !== false) {
+          denied = false;
+          break;
+        }
       }
-      if (!error && data === false) {
+      if (denied) {
         return c.json(
           { title: 'Forbidden', status: 403, code: 'FORBIDDEN', requestId },
           403,

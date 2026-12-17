@@ -10,11 +10,11 @@ select ok(
 );
 select ok(
   not has_table_privilege('anon', 'core.lessons', 'SELECT')
-    and not has_table_privilege('authenticated', 'core.lessons', 'SELECT')
-    and not has_table_privilege('authenticated', 'core.lessons', 'INSERT')
-    and not has_table_privilege('authenticated', 'core.lessons', 'UPDATE')
-    and not has_table_privilege('authenticated', 'core.lessons', 'DELETE'),
-  'Lessons have no client grants until authoring and read access are added'
+    and not has_column_privilege('authenticated', 'core.lessons', 'created_by', 'INSERT')
+    and not has_column_privilege('authenticated', 'core.lessons', 'created_by', 'UPDATE')
+    and not has_column_privilege('authenticated', 'core.lessons', 'status', 'INSERT')
+    and not has_column_privilege('authenticated', 'core.lessons', 'created_at', 'UPDATE'),
+  'Anon has no lesson access and clients cannot write author, status or timestamps'
 );
 select ok(
   not has_table_privilege('anon', 'core.lessons', 'INSERT')
@@ -24,9 +24,10 @@ select ok(
     and not has_table_privilege('service_role', 'core.lessons', 'INSERT'),
   'Anon and service_role have no lesson privileges either'
 );
-select is_empty(
-  $$select 1 from pg_catalog.pg_policies where schemaname = 'core' and tablename = 'lessons'$$,
-  'Lessons have no policies yet'
+select ok(
+  not exists (select 1 from pg_catalog.pg_policies
+    where schemaname = 'core' and tablename = 'lessons' and 'anon' = any(roles)),
+  'No lesson policy applies to anon'
 );
 
 select results_eq(
@@ -148,9 +149,9 @@ select throws_like(
 
 set local role authenticated;
 set local request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000001811"}';
-select throws_ok(
+select is_empty(
   $$select id from core.lessons$$,
-  '42501', null, 'Signed-in users cannot read lessons directly yet'
+  'A signed-in user without a role reads no lessons'
 );
 reset role;
 
