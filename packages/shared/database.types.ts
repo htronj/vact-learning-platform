@@ -263,6 +263,17 @@ export type Database = {
           object_key: string;
         }[];
       };
+      get_resource_access: {
+        Args: { p_resource_id: string };
+        Returns: {
+          external_url: string;
+          file_type: string;
+          id: string;
+          resource_type: string;
+          storage_path: string;
+          title: string;
+        }[];
+      };
       has_current_role: { Args: { role_name: string }; Returns: boolean };
       reorder_lessons: {
         Args: { p_lesson_ids: string[]; p_topic_id: string };

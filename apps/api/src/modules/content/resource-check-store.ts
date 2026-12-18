@@ -10,6 +10,7 @@ import type { Database } from '@vact/shared';
 import { z } from 'zod';
 import type { SupabaseBindings } from '../../infrastructure/preview-examples';
 import { sniffFileType } from './file-signature';
+import { createResourceAdminClient } from './resource-admin-client';
 import { uploadBucket } from './resource-upload-store';
 
 const pendingUploadSchema = z.object({
@@ -102,33 +103,10 @@ export async function confirmResourceUpload(
     if (!parsed.success) return { kind: 'unavailable' };
     const { object_key: key, file_type: expectedType } = parsed.data;
 
-    const privilegedFetch: typeof fetch = (input, init) => {
-      const headers = new Headers(init?.headers);
-      headers.set('apikey', secretKey);
-      // A legacy JWT service key is not exchanged by the gateway; send it as
-      // the bearer too. Opaque sb_secret_ keys need only the apikey header.
-      if (!secretKey.startsWith('sb_secret_')) {
-        headers.set('Authorization', `Bearer ${secretKey}`);
-      }
-      // Workers support only follow/manual. Never follow a redirect with the
-      // secret key; treat any redirect as a failure instead.
-      return fetch(input, { ...init, headers, redirect: 'manual' }).then(
-        (response) => {
-          if (response.status >= 300 && response.status < 400) {
-            throw new Error('Unexpected redirect from Supabase');
-          }
-          return response;
-        },
-      );
-    };
-    const admin = createClient<Database>(env.SUPABASE_URL, secretKey, {
-      auth: {
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
-        persistSession: false,
-      },
-      global: { fetch: privilegedFetch },
-    });
+    const { admin, privilegedFetch } = createResourceAdminClient(
+      env.SUPABASE_URL,
+      secretKey,
+    );
     // Read the Storage headers and count the actual bytes with a hard cap.
     const url = new URL(
       `storage/v1/object/${uploadBucket}/${encodeURIComponent(key)}`,
