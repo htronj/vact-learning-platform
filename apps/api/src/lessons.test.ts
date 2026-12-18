@@ -282,15 +282,24 @@ describe('T019.2 lesson authoring API', () => {
 
   it('rejects a student with 403 on every endpoint and changes nothing', async () => {
     const student = crypto.randomUUID();
-    const { lessonCalls } = stubSupabase(student, 'Student');
+    const { lessonCalls, reorderCalls } = stubSupabase(student, 'Student');
     const before = structuredClone(rows);
     const item = `${lessonsPath}/${ownDraft}`;
+    const published = `${lessonsPath}/${ownPublished}`;
     for (const [method, path, body] of [
       ['GET', lessonsPath],
       ['GET', item],
       ['POST', lessonsPath, draftInput],
       ['PUT', item, { ...draftInput, title: 'Student edit' }],
+      ['PUT', published, { ...draftInput, content: 'Student edit' }],
       ['DELETE', item],
+      ['POST', `${item}/publish`],
+      ['POST', `${published}/unpublish`],
+      [
+        'PUT',
+        `/api/v1/admin/topics/${topicId}/lesson-order`,
+        { lessonIds: [ownPublished, ownDraft] },
+      ],
     ] as const) {
       await expectProblem(
         await call(method, path, student, body),
@@ -299,6 +308,7 @@ describe('T019.2 lesson authoring API', () => {
       );
     }
     expect(lessonCalls).toHaveLength(0);
+    expect(reorderCalls).toHaveLength(0);
     expect(rows).toEqual(before);
   });
 
