@@ -3,6 +3,7 @@ import {
   topicDetailResponseSchema,
   type TopicDetailResponse,
 } from '@vact/contracts';
+import { readAccessToken } from '../auth/access-token';
 
 export type TopicFailure = 'not-found' | 'unauthorized' | 'unavailable';
 
@@ -13,12 +14,6 @@ export class TopicRequestError extends Error {
 }
 
 export const topicQueryKey = (topicId: string) => ['topic', topicId] as const;
-
-async function readAccessToken() {
-  const { supabaseClient } = await import('../auth/supabase-client');
-  const { data } = (await supabaseClient?.auth.getSession()) ?? {};
-  return data?.session?.access_token;
-}
 
 /** Loads GET /api/v1/topics/{id}; failures carry a kind for the UI state. */
 export async function fetchTopicDetail(

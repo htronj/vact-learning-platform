@@ -1,6 +1,7 @@
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import {
   problemDetailsSchema,
+  subjectTopicsResponseSchema,
   topicDetailResponseSchema,
   topicIdParamsSchema,
 } from '@vact/contracts';
@@ -8,6 +9,7 @@ import type { Context } from 'hono';
 import type { SupabaseBindings } from '../../infrastructure/preview-examples';
 import type { SupabaseJwtBindings } from '../../infrastructure/supabase-jwt';
 import { requireBearer } from '../../middleware/require-bearer';
+import { readSubjectTopics } from './read-subject-topics';
 import { readTopicDetail } from './read-topic-detail';
 
 type TopicEnv = {
@@ -79,5 +81,57 @@ topicRoutes.openapi(
       'TOPICS_UNAVAILABLE',
       'Topics temporarily unavailable',
     );
+  },
+);
+
+topicRoutes.openapi(
+  createRoute({
+    method: 'get',
+    path: '/api/v1/subjects/{id}/topics',
+    summary: 'List the visible topics of a subject',
+    description:
+      'Flat list ordered by sortOrder and id; parentId rebuilds the tree.',
+    middleware: [requireBearer] as const,
+    security: [{ bearerAuth: [] }],
+    request: { params: topicIdParamsSchema },
+    responses: {
+      200: {
+        description: 'Visible topics of the subject',
+        content: {
+          'application/json': { schema: subjectTopicsResponseSchema },
+        },
+      },
+      400: errorResponse('Invalid subject id'),
+      401: errorResponse('Missing or invalid access token'),
+      404: errorResponse('Subject not found or not visible to the caller'),
+      503: errorResponse('Topics temporarily unavailable'),
+    },
+  }),
+  async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const result = await readSubjectTopics(
+      c.req.valid('param').id,
+      c.var.accessToken,
+      c.env,
+    );
+    if (result.kind === 'ok') return c.json(result.data, 200);
+    if (result.kind === 'missing') {
+      return problem(c, 404, 'SUBJECT_NOT_FOUND', 'Subject not found');
+    }
+    console.error('Subject topics lookup failed', {
+      code: 'TOPICS_UNAVAILABLE',
+      requestId: c.var.requestId,
+    });
+    return problem(
+      c,
+      503,
+      'TOPICS_UNAVAILABLE',
+      'Topics temporarily unavailable',
+    );
+  },
+  (result, c) => {
+    if (!result.success) {
+      return problem(c, 400, 'INVALID_SUBJECT_ID', 'Invalid subject id');
+    }
   },
 );

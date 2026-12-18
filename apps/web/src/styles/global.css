@@ -1079,3 +1079,63 @@ dialog :focus-visible {
     justify-self: start;
   }
 }
+
+/* Lesson authoring (T019.4) */
+.lesson-form-row {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+.lesson-content {
+  display: grid;
+  gap: 6px;
+}
+.lesson-content > label {
+  font-weight: 600;
+}
+.lesson-content textarea {
+  min-height: 320px;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  line-height: 1.5;
+}
+.lesson-toolbar {
+  gap: 6px;
+}
+.field-error,
+.form-alert {
+  color: var(--danger);
+  font-weight: 600;
+}
+.form-alert {
+  margin: 0;
+}
+[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.lesson-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lesson-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.lesson-row > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lesson-row .badge {
+  flex: none;
+}
+.lesson-pager {
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}

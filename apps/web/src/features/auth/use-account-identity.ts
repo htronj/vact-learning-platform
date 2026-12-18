@@ -60,6 +60,13 @@ export function useAccountIdentity(): AccountIdentity | null | undefined {
             queryClient.removeQueries({ queryKey: [currentUserKey] });
             // Signed-in content must not outlive the session.
             queryClient.removeQueries({ queryKey: ['topic'] });
+            for (const key of [
+              'authoring-lessons',
+              'subjects',
+              'subject-topics',
+            ]) {
+              queryClient.removeQueries({ queryKey: [key] });
+            }
             setSession(null);
             return;
           }

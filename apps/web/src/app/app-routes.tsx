@@ -4,6 +4,8 @@ import { AccountProvider } from '../features/auth/account-context';
 import { ForbiddenPage } from '../features/auth/forbidden-page';
 import { RequireRole } from '../features/auth/require-role';
 import { TopicPage } from '../features/curriculum/topic-page';
+import { LessonEditorPage } from '../features/content/lesson-editor-page';
+import { LessonListPage } from '../features/content/lesson-list-page';
 import type { AccountIdentity } from '../features/auth/use-account-identity';
 import {
   ComingSoonPage,
@@ -93,6 +95,12 @@ export function AppRoutes({
                   </EmptyPage>
                 )
               }
+            />
+            <Route path="cms" element={<LessonListPage />} />
+            <Route path="cms/lessons/new" element={<LessonEditorPage />} />
+            <Route
+              path="cms/lessons/:lessonId"
+              element={<LessonEditorPage />}
             />
             {teacherComingSoonItems.map((item) => (
               <Route
