@@ -1,6 +1,9 @@
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import {
   problemDetailsSchema,
+  resourceCheckResponseSchema,
+  resourceFileRejectedProblemSchema,
+  resourceIdParamsSchema,
   resourceUploadRequestSchema,
   resourceUploadResponseSchema,
 } from '@vact/contracts';
@@ -10,6 +13,7 @@ import type { SupabaseBindings } from '../../infrastructure/preview-examples';
 import type { SupabaseJwtBindings } from '../../infrastructure/supabase-jwt';
 import { requireBearer } from '../../middleware/require-bearer';
 import { requireRole } from '../../middleware/require-role';
+import { confirmResourceUpload } from './resource-check-store';
 import {
   createResourceUploadStore,
   uploadBucket,
@@ -22,7 +26,7 @@ type ResourceEnv = {
 };
 type ResourceContext = Context<ResourceEnv>;
 
-const problem = <Status extends 400 | 403 | 429 | 503>(
+const problem = <Status extends 400 | 403 | 404 | 409 | 429 | 503>(
   c: ResourceContext,
   status: Status,
   code: string,
@@ -46,6 +50,11 @@ resourceRoutes.onError((error, c) => {
   if (error instanceof HTTPException && error.status === 400)
     return invalidInput(c);
   throw error;
+});
+
+resourceRoutes.use('/api/v1/admin/resources/:id/confirm', async (c, next) => {
+  c.header('Cache-Control', 'no-store');
+  await next();
 });
 
 const errorResponse = (description: string) => ({
@@ -113,6 +122,83 @@ resourceRoutes.openapi(
       return problem(c, 403, 'FORBIDDEN', 'Forbidden');
     }
     console.error('Resource upload failed', {
+      code: 'RESOURCES_UNAVAILABLE',
+      requestId: c.var.requestId,
+    });
+    return problem(
+      c,
+      503,
+      'RESOURCES_UNAVAILABLE',
+      'Resources temporarily unavailable',
+    );
+  },
+);
+
+resourceRoutes.openapi(
+  createRoute({
+    method: 'post',
+    path: '/api/v1/admin/resources/{id}/confirm',
+    summary: 'Check a pending resource upload',
+    middleware: [requireBearer, requireRole('Teacher', 'Admin')] as const,
+    security: [{ bearerAuth: [] }],
+    request: { params: resourceIdParamsSchema },
+    responses: {
+      200: {
+        description: 'The checked resource is ready',
+        content: {
+          'application/json': { schema: resourceCheckResponseSchema },
+        },
+      },
+      400: errorResponse('Invalid resource id'),
+      401: errorResponse('Missing or invalid access token'),
+      403: errorResponse('Teacher or administrator role required'),
+      404: errorResponse('No pending resource upload belongs to the caller'),
+      409: errorResponse('The temporary file is missing'),
+      422: {
+        description: 'The temporary file failed validation',
+        content: {
+          'application/problem+json': {
+            schema: resourceFileRejectedProblemSchema,
+          },
+        },
+      },
+      503: errorResponse('Resources or storage temporarily unavailable'),
+    },
+  }),
+  async (c) => {
+    const { id } = c.req.valid('param');
+    const result = await confirmResourceUpload(
+      id,
+      c.var.userId,
+      c.var.accessToken,
+      c.env,
+    );
+    if (result.kind === 'ready') return c.json(result.resource, 200);
+    if (result.kind === 'not-found') {
+      return problem(
+        c,
+        404,
+        'RESOURCE_NOT_FOUND',
+        'Pending resource not found',
+      );
+    }
+    if (result.kind === 'missing-file') {
+      return problem(c, 409, 'RESOURCE_FILE_MISSING', 'Temporary file missing');
+    }
+    if (result.kind === 'rejected') {
+      return c.json(
+        {
+          title: 'Resource file rejected',
+          status: 422 as const,
+          code: 'RESOURCE_FILE_REJECTED' as const,
+          reason: result.reason,
+          requestId: c.var.requestId,
+        },
+        422,
+        { 'Content-Type': 'application/problem+json' },
+      );
+    }
+    console.error('Resource check failed', {
       code: 'RESOURCES_UNAVAILABLE',
       requestId: c.var.requestId,
     });

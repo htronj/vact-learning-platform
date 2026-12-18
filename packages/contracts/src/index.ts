@@ -61,6 +61,14 @@ export {
   type SubjectsResponse,
 } from './schemas/subjects';
 export {
+  resourceCheckResponseSchema,
+  resourceFileRejectedProblemSchema,
+  resourceIdParamsSchema,
+  type ResourceCheckResponse,
+  type ResourceFileRejection,
+  type ResourceFileType,
+} from './schemas/resource-check';
+export {
   maxResourceFileSize,
   resourceFileTypeSchema,
   resourceSearchQuerySchema,

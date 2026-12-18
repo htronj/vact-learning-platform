@@ -36,13 +36,16 @@ Mở Studio tại `http://127.0.0.1:54323`. Chỉ dùng `npx supabase@3.5.0 db r
 
 Nếu DB local đã có từ trước, áp dụng migration mới và chạy seed minh họa bằng `npx supabase@3.5.0 db push` và `npx supabase@3.5.0 db query --file supabase/seed.preview.sql`. Hai lệnh dùng DB local theo mặc định.
 
-Tạo `apps/api/.dev.vars` (được Git bỏ qua). Lấy URL và khóa publishable local từ `npx supabase@3.5.0 status`.
+Tạo `apps/api/.dev.vars` (được Git bỏ qua). Lấy URL và khóa publishable của stack local từ `npx supabase@3.5.0 status`. Khi thử xác nhận tệp, lấy thêm khóa secret local từ cùng lệnh.
 
 ```dotenv
 SUPABASE_URL=http://127.0.0.1:54321
 SUPABASE_PUBLISHABLE_KEY=<local-publishable-key>
+SUPABASE_SECRET_KEY=<local-secret-key>
 API_DOCS_ENABLED=true
 ```
+
+API dùng `SUPABASE_SECRET_KEY` để xác nhận tệp tài nguyên sau khi kiểm tra quyền sở hữu. Chủ môi trường cần đặt khóa tương ứng dưới dạng Wrangler secret cho Worker preview và production. Khóa chỉ dùng ở API.
 
 Chạy `pnpm --filter api dev`. Trang chủ đọc dữ liệu qua `/api/v1/preview/examples`. Swagger UI ở `/api/v1/docs` khi bật `API_DOCS_ENABLED`.
 

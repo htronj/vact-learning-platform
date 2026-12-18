@@ -238,12 +238,29 @@ export type Database = {
       };
     };
     Functions: {
+      finish_resource_upload: {
+        Args: {
+          p_accepted: boolean;
+          p_file_size?: number;
+          p_file_type?: string;
+          p_resource_id: string;
+          p_uploaded_by: string;
+        };
+        Returns: undefined;
+      };
       get_current_profile: {
         Args: Record<PropertyKey, never>;
         Returns: {
           full_name: string;
           roles: string[];
           user_id: string;
+        }[];
+      };
+      get_pending_resource_upload: {
+        Args: { p_resource_id: string };
+        Returns: {
+          file_type: string;
+          object_key: string;
         }[];
       };
       has_current_role: { Args: { role_name: string }; Returns: boolean };
