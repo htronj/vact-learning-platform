@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(24);
+select plan(25);
 
 insert into auth.users (id, aud, role, email) values
   ('00000000-0000-4000-8000-000000002101', 'authenticated', 'authenticated', 'upload-teacher-b@example.test'),
@@ -28,6 +28,17 @@ select ok(
     and not has_function_privilege('anon', 'api.start_resource_upload(text, text, text, text, bigint)', 'EXECUTE'),
   'Only signed-in users may start uploads'
 );
+-- pgTAP runs in one session and cannot reproduce two concurrent transactions.
+select ok(
+  position('pg_advisory_xact_lock(' in definition) > 0
+    and position('pg_advisory_xact_lock(' in definition)
+      < position('select count(*) from core.resources' in definition),
+  'Starting an upload takes the advisory transaction lock before counting pending uploads'
+)
+from (
+  select pg_get_functiondef('api.start_resource_upload(text, text, text, text, bigint)'::regprocedure)
+    as definition
+) as upload_function;
 select ok(
   not has_column_privilege('authenticated', 'core.resources', 'status', 'INSERT')
     and not has_column_privilege('authenticated', 'core.resources', 'uploaded_by', 'INSERT')
