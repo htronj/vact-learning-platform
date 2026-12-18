@@ -25,3 +25,16 @@ export const topicIdParamsSchema = z.object({ id: z.uuid() });
 
 export type TopicDetail = z.infer<typeof topicDetailSchema>;
 export type TopicDetailResponse = z.infer<typeof topicDetailResponseSchema>;
+
+export const subjectTopicSchema = topicSummarySchema.extend({
+  parentId: z.uuid().nullable(),
+  sortOrder: z.number().int().positive(),
+});
+
+/** Flat list of the topics a caller can see in one subject, tree order by parentId. */
+export const subjectTopicsResponseSchema = z.object({
+  items: z.array(subjectTopicSchema),
+});
+
+export type SubjectTopic = z.infer<typeof subjectTopicSchema>;
+export type SubjectTopicsResponse = z.infer<typeof subjectTopicsResponseSchema>;

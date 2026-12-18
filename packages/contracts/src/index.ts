@@ -42,9 +42,13 @@ export {
 export { previewExamplesResponseSchema } from './schemas/preview-examples';
 export { problemDetailsSchema } from './schemas/problem-details';
 export {
+  subjectTopicSchema,
+  subjectTopicsResponseSchema,
   topicDetailResponseSchema,
   topicDetailSchema,
   topicIdParamsSchema,
+  type SubjectTopic,
+  type SubjectTopicsResponse,
   type TopicDetail,
   type TopicDetailResponse,
 } from './schemas/topics';

@@ -27,13 +27,7 @@ export const teacherNavGroups: readonly ShellNavGroup[] = [
         comingSoonDescription:
           'Dựng đề thủ công, ma trận đề (blueprint), lịch mở đề và xuất bản phiên bản đề theo §14 đang được xây dựng.',
       },
-      {
-        to: '/teacher/cms',
-        label: 'Nội dung & Bài giảng',
-        icon: 'fileText',
-        comingSoonDescription:
-          'Quản lý cây chuyên đề, bài giảng và quy trình duyệt xuất bản nội dung theo §15 đang được xây dựng.',
-      },
+      { to: '/teacher/cms', label: 'Nội dung & Bài giảng', icon: 'fileText' },
       {
         to: '/teacher/resources',
         label: 'Thư viện tài liệu',
