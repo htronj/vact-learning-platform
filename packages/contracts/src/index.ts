@@ -18,11 +18,18 @@ export {
   createLessonSchema,
   lessonSchema,
   lessonStatusSchema,
+  publishedLessonSchema,
+  publishedLessonSummarySchema,
+  topicLessonsQuerySchema,
+  topicLessonsResponseSchema,
   updateLessonSchema,
   type AuthoringLessonsQuery,
   type AuthoringLessonsResponse,
   type CreateLesson,
   type Lesson,
+  type PublishedLesson,
+  type TopicLessonsQuery,
+  type TopicLessonsResponse,
   type UpdateLesson,
 } from './schemas/lessons';
 export { authSessionResponseSchema } from './schemas/auth-session';
