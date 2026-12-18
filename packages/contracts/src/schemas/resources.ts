@@ -86,3 +86,17 @@ export type ResourceSearchQuery = z.infer<typeof resourceSearchQuerySchema>;
 export type ResourceSearchResponse = z.infer<
   typeof resourceSearchResponseSchema
 >;
+
+export const resourceAccessResponseSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('link'), url: z.url({ protocol: /^https$/ }) }),
+  z.object({
+    kind: z.literal('file'),
+    url: z.url(),
+    expiresInSeconds: z.literal(300),
+    fileType: resourceFileTypeSchema,
+  }),
+]);
+
+export type ResourceAccessResponse = z.infer<
+  typeof resourceAccessResponseSchema
+>;

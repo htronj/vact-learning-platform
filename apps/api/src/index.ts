@@ -19,6 +19,7 @@ import { requireRole } from './middleware/require-role';
 import { adminTopicRoutes } from './modules/curriculum/admin-topic-routes';
 import { lessonRoutes } from './modules/content/lesson-routes';
 import { learnerLessonRoutes } from './modules/content/learner-lesson-routes';
+import { resourceAccessRoutes } from './modules/content/resource-access-routes';
 import { resourceRoutes } from './modules/content/resource-routes';
 import { resourceSearchRoutes } from './modules/content/resource-search-routes';
 import { topicRoutes } from './modules/curriculum/topic-routes';
@@ -269,6 +270,7 @@ app.route('/', adminTopicRoutes);
 app.route('/', lessonRoutes);
 app.route('/', learnerLessonRoutes);
 app.route('/', resourceRoutes);
+app.route('/', resourceAccessRoutes);
 app.route('/', resourceSearchRoutes);
 app.route('/', topicRoutes);
 
