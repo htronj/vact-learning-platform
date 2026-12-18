@@ -122,6 +122,27 @@ describe('T015.3 Teacher and Admin layouts', () => {
     },
   );
 
+  it('opens the lesson editor for an Admin without the Teacher role', () => {
+    const admin = makeAccount(['Admin']);
+    for (const path of [
+      '/admin/cms',
+      '/admin/cms/lessons/new',
+      '/admin/cms/lessons/00000000-0000-4000-8000-000000001901',
+    ]) {
+      const html = renderWithAccount(path, admin);
+      expect(html).toContain('data-shell="admin"');
+      expect(html).not.toContain('Không tìm thấy trang');
+      expect(html).not.toContain('Không có quyền truy cập');
+    }
+    expect(renderWithAccount('/admin/cms/lessons/new', admin)).toContain(
+      '<h1>Tạo bài giảng</h1>',
+    );
+    // Each area keeps its own role; a mismatch redirects to /403, which
+    // renders nothing in a static render.
+    expect(renderWithAccount('/teacher/cms', admin)).toBe('');
+    expect(renderWithAccount('/admin/cms', makeAccount(['Teacher']))).toBe('');
+  });
+
   it('shows Teacher/Admin workspace links strictly according to caller roles', () => {
     const guestSidebar = extractSidebarHtml(renderWithAccount('/', null));
     expect(guestSidebar).not.toContain('href="/teacher"');

@@ -47,8 +47,8 @@ select results_eq(
 
 -- The author defaults to the caller.
 set local request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000003"}';
-insert into core.lessons (id, topic_id, title)
-values ('00000000-0000-4000-8000-000000001911', '00000000-0000-4000-8000-000000001701', 'New lesson');
+insert into core.lessons (id, topic_id, title, content)
+values ('00000000-0000-4000-8000-000000001911', '00000000-0000-4000-8000-000000001701', 'New lesson', 'Body');
 select is(
   (select created_by from core.lessons where id = '00000000-0000-4000-8000-000000001911'),
   '00000000-0000-4000-8000-000000000003'::uuid,
@@ -60,9 +60,9 @@ select ok(
   'A new lesson records its creation time'
 );
 select results_eq(
-  $$select status, sort_order, content, lesson_type from core.lessons
+  $$select status, sort_order, lesson_type from core.lessons
     where id = '00000000-0000-4000-8000-000000001911'$$,
-  $$values ('draft'::text, 1, null::text, null::text)$$,
+  $$values ('draft'::text, 1, null::text)$$,
   'A new lesson defaults to draft with sort order 1'
 );
 insert into core.lessons (topic_id, title, created_by, created_at)

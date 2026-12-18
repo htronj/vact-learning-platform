@@ -27,9 +27,9 @@ select ok(
     and has_table_privilege('authenticated', 'api.authoring_lessons', 'SELECT')
     and has_column_privilege('authenticated', 'api.authoring_lessons', 'title', 'UPDATE')
     and not has_column_privilege('authenticated', 'api.authoring_lessons', 'created_by', 'INSERT')
-    and not has_column_privilege('authenticated', 'api.authoring_lessons', 'status', 'UPDATE')
+    and not has_column_privilege('authenticated', 'api.authoring_lessons', 'status', 'INSERT')
     and not has_table_privilege('service_role', 'api.authoring_lessons', 'SELECT'),
-  'The authoring view is closed to anon and keeps author and status read-only'
+  'The authoring view is closed to anon, keeps the author fixed and inserts drafts only'
 );
 
 set local role anon;
@@ -57,8 +57,8 @@ select throws_ok(
   '42501', null, 'A teacher cannot set the author'
 );
 select throws_ok(
-  $$update api.authoring_lessons set status = 'published' where title = 'Teacher A draft'$$,
-  '42501', null, 'A teacher cannot publish through CRUD'
+  $$update api.authoring_lessons set created_at = now() where title = 'Teacher A draft'$$,
+  '42501', null, 'A teacher cannot change timestamps through CRUD'
 );
 update api.authoring_lessons set title = 'Teacher A edited' where title = 'Teacher A draft';
 select is(
@@ -106,8 +106,8 @@ set local request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-400
 select is_empty($$select id from api.authoring_lessons$$, 'A teacher does not see other teachers'' lessons');
 update api.authoring_lessons set title = 'Hijacked' where id = '00000000-0000-4000-8000-000000001901';
 delete from api.authoring_lessons where title = 'Teacher A edited';
-insert into api.authoring_lessons (topic_id, title)
-values ('00000000-0000-4000-8000-000000001703', 'Teacher B draft');
+insert into api.authoring_lessons (topic_id, title, content)
+values ('00000000-0000-4000-8000-000000001703', 'Teacher B draft', 'Body');
 reset role;
 select is(
   (select title from core.lessons where id = '00000000-0000-4000-8000-000000001901'),
@@ -162,7 +162,7 @@ select lives_ok(
 );
 reset role;
 
--- Publishing comes with T019.5; set it directly to test the delete rule.
+-- Publish directly to test the delete rule (publishing itself: lesson_publish).
 update core.lessons set status = 'published' where title = 'Teacher B draft';
 
 set local role authenticated;

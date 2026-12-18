@@ -7,7 +7,7 @@ import {
   lessonFailureKind,
   lessonKeys,
 } from './lesson-api';
-import { lessonEditPath } from './lesson-editor-page';
+import { lessonEditPath, useCmsBase } from './lesson-editor-page';
 
 const statusLabels: Record<Lesson['status'], { label: string; tone: string }> =
   {
@@ -27,6 +27,7 @@ const formatUpdated = (value: string) =>
 /** Lessons the caller may author: their own (Teacher) or all (Admin). */
 export function LessonListPage() {
   const [params, setParams] = useSearchParams();
+  const base = useCmsBase();
   const requested = Number(params.get('page') ?? '1');
   const page =
     Number.isInteger(requested) && requested > 0 && requested < 1e6
@@ -47,9 +48,13 @@ export function LessonListPage() {
     <div className="page">
       <PageHeader
         title="Nội dung & Bài giảng"
-        description="Bài giảng bạn soạn. Bài mới lưu ở dạng nháp; học sinh chỉ thấy bài đã công bố."
+        description={
+          base === '/admin/cms'
+            ? 'Mọi bài giảng trong hệ thống. Học sinh chỉ thấy bài đã công bố.'
+            : 'Bài giảng bạn quản lý. Bài mới lưu ở dạng nháp; học sinh chỉ thấy bài đã công bố.'
+        }
       >
-        <Link className="button primary" to="/teacher/cms/lessons/new">
+        <Link className="button primary" to={`${base}/lessons/new`}>
           Tạo bài giảng
         </Link>
       </PageHeader>
@@ -99,7 +104,10 @@ export function LessonListPage() {
               {lessons.data.items.map((lesson) => (
                 <li key={lesson.id} className="lesson-row">
                   <div>
-                    <Link className="text-link" to={lessonEditPath(lesson.id)}>
+                    <Link
+                      className="text-link"
+                      to={lessonEditPath(base, lesson.id)}
+                    >
                       {lesson.title}
                     </Link>
                     <small className="muted">

@@ -1139,3 +1139,64 @@ dialog :focus-visible {
   gap: 10px;
   margin-top: 12px;
 }
+
+/* Lesson preview, publishing and reading (T019.5) */
+.lesson-source {
+  display: grid;
+  gap: 6px;
+}
+.lesson-source textarea {
+  min-height: 320px;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  line-height: 1.5;
+}
+.lesson-mode,
+.lesson-preview {
+  display: grid;
+  gap: 8px;
+}
+.lesson-mode {
+  display: flex;
+  gap: 6px;
+}
+.lesson-preview > .lesson-article {
+  border-style: dashed;
+}
+.lesson-publish {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.lesson-article {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  max-width: 78ch;
+}
+.lesson-body {
+  width: 100%;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.lesson-body > * + * {
+  margin-top: 0.75em;
+}
+.lesson-body ul,
+.lesson-body ol {
+  padding-left: 1.4em;
+}
+.lesson-body pre,
+.lesson-body .katex-display {
+  overflow-x: auto;
+  padding-block: 4px;
+}
+.lesson-body img {
+  max-width: 100%;
+  height: auto;
+}
+.lesson-body code {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+}
+.lesson-source[hidden] {
+  display: none;
+}
