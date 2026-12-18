@@ -39,3 +39,43 @@ export type ResourceUploadRequest = z.infer<typeof resourceUploadRequestSchema>;
 export type ResourceUploadResponse = z.infer<
   typeof resourceUploadResponseSchema
 >;
+
+const resourceTypeSchema = z.enum(['document', 'image', 'video', 'link']);
+
+export const resourceSearchQuerySchema = z.object({
+  q: z
+    .string()
+    .trim()
+    .max(200)
+    .refine((value) => !value.includes('\u0000'))
+    .optional(),
+  subjectId: z.uuid().optional(),
+  topicId: z.uuid().optional(),
+  type: resourceTypeSchema.optional(),
+  sort: z.enum(['newest', 'title', 'relevance']).optional(),
+  page: z.coerce.number().int().positive().max(2_147_483_647).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export const resourceSummarySchema = z.object({
+  id: z.uuid(),
+  title: z.string().min(1),
+  description: z.string().nullable(),
+  resourceType: resourceTypeSchema,
+  fileType: z.string().nullable(),
+  fileSize: z.number().int().positive().max(maxResourceFileSize).nullable(),
+  createdAt: z.iso.datetime({ offset: true }),
+});
+
+export const resourceSearchResponseSchema = z.object({
+  items: z.array(resourceSummarySchema),
+  page: z.number().int().positive(),
+  pageSize: z.number().int().min(1).max(50),
+  totalItems: z.number().int().nonnegative(),
+  totalPages: z.number().int().nonnegative(),
+});
+
+export type ResourceSearchQuery = z.infer<typeof resourceSearchQuerySchema>;
+export type ResourceSearchResponse = z.infer<
+  typeof resourceSearchResponseSchema
+>;

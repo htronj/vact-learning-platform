@@ -20,6 +20,7 @@ import { adminTopicRoutes } from './modules/curriculum/admin-topic-routes';
 import { lessonRoutes } from './modules/content/lesson-routes';
 import { learnerLessonRoutes } from './modules/content/learner-lesson-routes';
 import { resourceRoutes } from './modules/content/resource-routes';
+import { resourceSearchRoutes } from './modules/content/resource-search-routes';
 import { topicRoutes } from './modules/curriculum/topic-routes';
 import { readSubjects } from './modules/curriculum/read-subjects';
 import { readCurrentUser } from './modules/identity/read-current-user';
@@ -268,6 +269,7 @@ app.route('/', adminTopicRoutes);
 app.route('/', lessonRoutes);
 app.route('/', learnerLessonRoutes);
 app.route('/', resourceRoutes);
+app.route('/', resourceSearchRoutes);
 app.route('/', topicRoutes);
 
 app.doc('/api/v1/openapi.json', {

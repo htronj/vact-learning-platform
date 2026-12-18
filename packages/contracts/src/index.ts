@@ -63,8 +63,13 @@ export {
 export {
   maxResourceFileSize,
   resourceFileTypeSchema,
+  resourceSearchQuerySchema,
+  resourceSearchResponseSchema,
+  resourceSummarySchema,
   resourceUploadRequestSchema,
   resourceUploadResponseSchema,
+  type ResourceSearchQuery,
+  type ResourceSearchResponse,
   type ResourceUploadRequest,
   type ResourceUploadResponse,
 } from './schemas/resources';
