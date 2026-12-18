@@ -191,6 +191,27 @@ export function createLessonStore(accessToken: string, env?: SupabaseBindings) {
       return error ? writeFailure(error) : parseLesson(data);
     },
 
+    /**
+     * Moves the listed lessons of one topic into the given order in a single
+     * transaction. Unknown, foreign or wrong-topic ids change nothing.
+     */
+    async reorder(
+      topicId: string,
+      lessonIds: string[],
+    ): Promise<LessonResult<true>> {
+      const { error } = await supabase.rpc('reorder_lessons', {
+        p_topic_id: topicId,
+        p_lesson_ids: lessonIds,
+      });
+      if (!error) return { kind: 'ok', data: true };
+      // 42501: the topic is hidden from a Teacher; answer like a missing lesson.
+      if (error.code === 'P0002' || error.code === '42501') {
+        return { kind: 'missing' };
+      }
+      if (error.code === '22023') return { kind: 'invalid' };
+      return { kind: 'unavailable' };
+    },
+
     async remove(id: string): Promise<LessonResult<true>> {
       const { data, error } = await supabase
         .from('authoring_lessons')

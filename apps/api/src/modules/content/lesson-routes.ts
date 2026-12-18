@@ -5,6 +5,7 @@ import {
   createLessonSchema,
   lessonSchema,
   problemDetailsSchema,
+  reorderLessonsSchema,
   updateLessonSchema,
 } from '@vact/contracts';
 import type { Context } from 'hono';
@@ -244,6 +245,42 @@ lessonRoutes.openapi(
   async (c) => {
     const store = createLessonStore(c.var.accessToken, c.env);
     const result = await store?.remove(c.req.valid('param').id);
+    return result?.kind === 'ok'
+      ? c.body(null, 204, noStore)
+      : writeProblem(c, result?.kind);
+  },
+);
+
+lessonRoutes.openapi(
+  createRoute({
+    method: 'put',
+    path: '/api/v1/admin/topics/{topicId}/lesson-order',
+    summary: 'Reorder lessons inside a topic',
+    description:
+      'The listed lessons take the places they already hold, in the given order, in one transaction. A Teacher may list only their own lessons; lessons not listed keep their places.',
+    middleware: authors,
+    security,
+    request: {
+      params: z.object({ topicId: lessonSchema.shape.topicId }),
+      body: {
+        required: true,
+        content: { 'application/json': { schema: reorderLessonsSchema } },
+      },
+    },
+    responses: {
+      204: { description: 'Order saved' },
+      ...commonErrors,
+      404: errorResponse(
+        'A listed lesson is not in the topic or not managed by the caller',
+      ),
+    },
+  }),
+  async (c) => {
+    const store = createLessonStore(c.var.accessToken, c.env);
+    const result = await store?.reorder(
+      c.req.valid('param').topicId,
+      c.req.valid('json').lessonIds,
+    );
     return result?.kind === 'ok'
       ? c.body(null, 204, noStore)
       : writeProblem(c, result?.kind);

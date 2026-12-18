@@ -115,9 +115,11 @@ describe('T019.2 lesson authoring API', () => {
       failLessons?: boolean;
       writeError?: { code: string; message: string };
       pastEnd?: boolean;
+      reorderError?: { code: string; message: string };
     } = {},
   ) {
     const lessonCalls: Request[] = [];
+    const reorderCalls: unknown[] = [];
     const roleChecks: string[] = [];
     vi.stubGlobal(
       'fetch',
@@ -133,6 +135,12 @@ describe('T019.2 lesson authoring API', () => {
           };
           roleChecks.push(asked);
           return Response.json(asked === role);
+        }
+        if (url.pathname === '/rest/v1/rpc/reorder_lessons') {
+          reorderCalls.push(await request.json());
+          return options.reorderError
+            ? Response.json(options.reorderError, { status: 400 })
+            : new Response(null, { status: 204 });
         }
         expect(url.pathname).toBe('/rest/v1/authoring_lessons');
         expect(request.headers.get('Authorization')).toMatch(/^Bearer /);
@@ -229,7 +237,7 @@ describe('T019.2 lesson authoring API', () => {
         }
       },
     );
-    return { lessonCalls, roleChecks };
+    return { lessonCalls, roleChecks, reorderCalls };
   }
 
   async function call(
@@ -558,6 +566,72 @@ describe('T019.2 lesson authoring API', () => {
     expect(lessonCalls).toHaveLength(0);
   });
 
+  const orderPath = `/api/v1/admin/topics/${topicId}/lesson-order`;
+
+  it('reorders lessons of a topic in one call', async () => {
+    const { reorderCalls } = stubSupabase(teacherA, 'Teacher');
+    const response = await call('PUT', orderPath, teacherA, {
+      lessonIds: [ownPublished, ownDraft],
+    });
+    expect(response.status).toBe(204);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(reorderCalls).toEqual([
+      { p_topic_id: topicId, p_lesson_ids: [ownPublished, ownDraft] },
+    ]);
+  });
+
+  it('answers 404 when a listed lesson is foreign, elsewhere or hidden', async () => {
+    for (const code of ['P0002', '42501']) {
+      vi.unstubAllGlobals();
+      stubSupabase(teacherA, 'Teacher', {
+        reorderError: { code, message: 'refused' },
+      });
+      await expectProblem(
+        await call('PUT', orderPath, teacherA, {
+          lessonIds: [otherDraft, ownDraft],
+        }),
+        404,
+        'LESSON_NOT_FOUND',
+      );
+    }
+  });
+
+  it('rejects empty, duplicate, oversized or malformed orders', async () => {
+    const { reorderCalls } = stubSupabase(teacherA, 'Teacher');
+    for (const body of [
+      { lessonIds: [] },
+      { lessonIds: [ownDraft, ownDraft] },
+      { lessonIds: Array.from({ length: 51 }, () => crypto.randomUUID()) },
+      { lessonIds: ['not-a-uuid'] },
+      { lessonIds: [ownDraft], extra: true },
+    ]) {
+      await expectProblem(
+        await call('PUT', orderPath, teacherA, body),
+        400,
+        'INVALID_LESSON_INPUT',
+      );
+    }
+    await expectProblem(
+      await call('PUT', '/api/v1/admin/topics/nope/lesson-order', teacherA, {
+        lessonIds: [ownDraft],
+      }),
+      400,
+      'INVALID_LESSON_INPUT',
+    );
+    expect(reorderCalls).toHaveLength(0);
+  });
+
+  it('keeps students from reordering', async () => {
+    const student = crypto.randomUUID();
+    const { reorderCalls } = stubSupabase(student, 'Student');
+    await expectProblem(
+      await call('PUT', orderPath, student, { lessonIds: [ownDraft] }),
+      403,
+      'FORBIDDEN',
+    );
+    expect(reorderCalls).toHaveLength(0);
+  });
+
   it('returns 503 when the lesson store fails', async () => {
     stubSupabase(teacherA, 'Teacher', { failLessons: true });
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -587,6 +661,12 @@ describe('T019.2 lesson authoring API', () => {
         ),
       ).toEqual(expect.arrayContaining(['200', '401', '403', '404', '409']));
     }
+    expect(
+      Object.keys(
+        spec.paths['/api/v1/admin/topics/{topicId}/lesson-order']?.put
+          ?.responses ?? {},
+      ),
+    ).toEqual(expect.arrayContaining(['204', '400', '401', '403', '404']));
     expect(Object.keys(spec.paths[lessonsPath]?.post?.responses ?? {})).toEqual(
       expect.arrayContaining(['201', '400', '401', '403', '409', '503']),
     );

@@ -23,6 +23,7 @@ import {
   LessonRequestError,
 } from './lesson-api';
 import { LessonArticle, type LessonArticleData } from './lesson-article';
+import { LessonOrder } from './lesson-order';
 import {
   applySnippet,
   emptyLessonForm,
@@ -610,6 +611,21 @@ export function LessonEditor({
                 : 'Công bố'}
           </button>
         </section>
+      )}
+      {lesson && (
+        <LessonOrder
+          lesson={lesson}
+          locked={isDirty || save.isPending}
+          onSaved={(sortOrder) => {
+            // The order moved on the server; keep the form in step so the
+            // next save does not put the old position back.
+            form.reset({ ...form.getValues(), sortOrder: String(sortOrder) });
+            queryClient.setQueryData(lessonKeys.detail(lesson.id), {
+              ...lesson,
+              sortOrder,
+            });
+          }}
+        />
       )}
     </div>
   );
