@@ -42,6 +42,7 @@ Căn cứ Word v2.2 §53, §58 và [ma trận T014](T014-Ma-tran-phan-quyen.md).
   - Hono lấy URL ký cho đúng key đó, bằng token của người dùng.
   - Trên `storage.objects` chỉ có một policy INSERT: người tải lên được tạo đúng object của tài nguyên `pending` của mình, trong bucket `temporary-uploads`. Không có policy đọc, sửa hay xoá.
   - URL ký upload của Storage có hạn cố định 2 giờ và chỉ dùng được một lần, vì object đã tồn tại thì lần sau bị từ chối.
+  - Policy INSERT `temporary_uploads_insert_pending` áp khi ký URL và mỗi khi người tải lên tạo object bằng JWT. Khi tài nguyên còn `pending`, chủ sở hữu có thể upload trực tiếp bằng JWT mà không chịu hạn 2 giờ của URL ký. Chấp nhận vì chỉ tạo được object đúng key của tài nguyên `pending` thuộc sở hữu của mình và không thể ghi đè. Bước kiểm tệp (T020.4) không tin object chỉ vì nó tồn tại.
   - Khi xác nhận tài nguyên `pending` chưa có tệp, T020.4 trả `409 RESOURCE_FILE_MISSING`. Việc dọn upload bỏ dở theo §55 được theo dõi riêng.
   - Mỗi người có tối đa 20 upload chưa xong (`pending`); vượt quá thì API trả 429 `RESOURCE_UPLOAD_LIMIT`. Giới hạn đặt trong RPC nên áp cho cả đường gọi qua Data API.
   - **Ràng buộc cho T020.4:**

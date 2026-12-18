@@ -1,30 +1,37 @@
 import { z } from 'zod';
 
+const imageFileTypes = ['image/png', 'image/jpeg', 'image/webp'] as const;
+
 /** File types the library accepts, matching the storage buckets. */
 export const resourceFileTypeSchema = z.enum([
   'application/pdf',
-  'image/png',
-  'image/jpeg',
-  'image/webp',
+  ...imageFileTypes,
 ]);
 
 /** 50 MB, the per-file limit of the buckets and core.resources. */
 export const maxResourceFileSize = 52_428_800;
 
-export const resourceUploadRequestSchema = z
-  .strictObject({
-    title: z.string().trim().min(1).max(200),
-    description: z.string().trim().max(2000).optional(),
-    resourceType: z.enum(['document', 'image']),
-    fileType: resourceFileTypeSchema,
-    fileSize: z.number().int().min(1).max(maxResourceFileSize),
-  })
-  .refine(
-    (value) =>
-      (value.resourceType === 'document') ===
-      (value.fileType === 'application/pdf'),
-    { message: 'Documents are PDF files; images are PNG, JPEG or WebP' },
-  );
+const resourceUploadFields = {
+  title: z.string().trim().min(1).max(200),
+  description: z.string().trim().max(2000).optional(),
+  fileSize: z.number().int().min(1).max(maxResourceFileSize),
+};
+
+export const resourceUploadRequestSchema = z.discriminatedUnion(
+  'resourceType',
+  [
+    z.strictObject({
+      ...resourceUploadFields,
+      resourceType: z.literal('document'),
+      fileType: z.literal('application/pdf'),
+    }),
+    z.strictObject({
+      ...resourceUploadFields,
+      resourceType: z.literal('image'),
+      fileType: z.enum(imageFileTypes),
+    }),
+  ],
+);
 
 export const resourceUploadResponseSchema = z.object({
   resourceId: z.uuid(),
