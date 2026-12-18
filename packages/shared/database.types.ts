@@ -261,6 +261,37 @@ export type Database = {
   };
   core: {
     Tables: {
+      lesson_resources: {
+        Row: {
+          lesson_id: string;
+          resource_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          lesson_id: string;
+          resource_id: string;
+        };
+        Update: {
+          lesson_id?: string;
+          resource_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'lesson_resources_lesson_id_fkey';
+            columns: ['lesson_id'];
+            isOneToOne: false;
+            referencedRelation: 'lessons';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'lesson_resources_resource_id_fkey';
+            columns: ['resource_id'];
+            isOneToOne: false;
+            referencedRelation: 'resources';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       lessons: {
         Row: {
           content: string | null;
@@ -357,6 +388,63 @@ export type Database = {
         };
         Relationships: [];
       };
+      resources: {
+        Row: {
+          created_at: string;
+          description: string | null;
+          external_url: string | null;
+          file_size: number | null;
+          file_type: string | null;
+          id: string;
+          resource_type: string;
+          status: string;
+          storage_path: string | null;
+          title: string;
+          updated_at: string;
+          uploaded_by: string;
+          visibility: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          description?: string | null;
+          external_url?: string | null;
+          file_size?: number | null;
+          file_type?: string | null;
+          id?: string;
+          resource_type: string;
+          status?: string;
+          storage_path?: string | null;
+          title: string;
+          updated_at?: string;
+          uploaded_by?: string;
+          visibility?: string;
+        };
+        Update: {
+          created_at?: string;
+          description?: string | null;
+          external_url?: string | null;
+          file_size?: number | null;
+          file_type?: string | null;
+          id?: string;
+          resource_type?: string;
+          status?: string;
+          storage_path?: string | null;
+          title?: string;
+          updated_at?: string;
+          uploaded_by?: string;
+          visibility?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'resources_uploaded_by_fkey';
+            columns: ['uploaded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
       roles: {
         Row: {
           id: string;
@@ -427,6 +515,37 @@ export type Database = {
           sort_order?: number;
         };
         Relationships: [];
+      };
+      topic_resources: {
+        Row: {
+          resource_id: string;
+          topic_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          resource_id: string;
+          topic_id: string;
+        };
+        Update: {
+          resource_id?: string;
+          topic_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'topic_resources_resource_id_fkey';
+            columns: ['resource_id'];
+            isOneToOne: false;
+            referencedRelation: 'resources';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'topic_resources_topic_id_fkey';
+            columns: ['topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       topics: {
         Row: {
