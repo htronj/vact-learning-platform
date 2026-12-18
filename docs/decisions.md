@@ -36,4 +36,15 @@ Căn cứ Word v2.2 §53, §58 và [ma trận T014](T014-Ma-tran-phan-quyen.md).
 - Khi bài giảng hoặc chuyên đề bị xoá thì liên kết tài nguyên của nó cũng bị xoá theo. Nếu sau này xoá chuyên đề đã công bố cần giữ lịch sử, đổi sang lưu trữ chuyên đề. Tài nguyên còn đang được liên kết thì không xoá được, chỉ có thể lưu trữ (archive).
 - Mặc định từ chối mọi truy cập. Quyền truy cập sẽ được mở ở T020.2–T020.7.
 - Bucket `documents` (T020.2) là private, giới hạn 50 MB và chỉ nhận PDF, PNG, JPEG, WebP. Không nhận SVG hay HTML vì có thể gây XSS. Cấu hình bucket chỉ được đổi qua migration, không sửa trên dashboard.
-- **Hướng cấp URL ký (cho T020.3 và T020.7).** Hono tạo URL ký bằng client mang token của chính người dùng, đúng hướng dẫn trong AGENTS.md, không dùng service-role key trong Worker. Muốn vậy, mỗi bucket cần policy hẹp trên `storage.objects`: giới hạn đúng `bucket_id`, và gọi hàm `private.can_read_resource` hoặc `private.can_upload_resource` (SECURITY DEFINER, `search_path` cố định) để đối chiếu `core.resources` theo trạng thái, visibility và vai trò. Bucket `temporary-uploads` được tạo ở T020.3, cùng các giới hạn trên và kế hoạch dọn upload bỏ dở.
+- **Hướng cấp URL ký (cho T020.3 và T020.7).** Hono tạo URL ký bằng client mang token của chính người dùng, đúng hướng dẫn trong AGENTS.md, không dùng service-role key trong Worker. Muốn vậy, mỗi bucket cần policy hẹp trên `storage.objects`: giới hạn đúng `bucket_id`, và gọi hàm `private.can_read_resource` (SECURITY DEFINER, `search_path` cố định) để đối chiếu `core.resources` theo trạng thái, visibility và vai trò. Riêng upload (T020.3) không cần hàm này: policy đọc `core.resources` bằng quyền SELECT của chính người gọi. Bucket `temporary-uploads` được tạo ở T020.3, cùng các giới hạn trên và kế hoạch dọn upload bỏ dở.
+- **Upload (T020.3).**
+  - `api.start_resource_upload` chạy với quyền người gọi, chỉ dành cho Teacher và Admin. Hàm ghi một tài nguyên `pending` và tự sinh object key `<id>.<ext>`; người gọi không chọn được đường dẫn.
+  - Hono lấy URL ký cho đúng key đó, bằng token của người dùng.
+  - Trên `storage.objects` chỉ có một policy INSERT: người tải lên được tạo đúng object của tài nguyên `pending` của mình, trong bucket `temporary-uploads`. Không có policy đọc, sửa hay xoá.
+  - URL ký upload của Storage có hạn cố định 2 giờ và chỉ dùng được một lần, vì object đã tồn tại thì lần sau bị từ chối.
+  - Tài nguyên `pending` chưa có tệp do upload bỏ dở sẽ được dọn theo §55 ở bước kiểm tra tệp (T020.4).
+  - Mỗi người có tối đa 20 upload chưa xong (`pending`); vượt quá thì API trả 429 `RESOURCE_UPLOAD_LIMIT`. Giới hạn đặt trong RPC nên áp cho cả đường gọi qua Data API.
+  - **Ràng buộc cho T020.4:**
+    - Storage chỉ kiểm policy lúc ký URL. Khi upload bằng token, Storage chạy quyền superuser, nên trong 2 giờ token chưa dùng vẫn tạo lại được object ở đúng key đó.
+    - Vì vậy không tin một object trong `temporary-uploads` chỉ vì nó tồn tại, và không tin `file_type`/`file_size` do client khai. Bước kiểm phải đọc kích thước, kiểu và magic bytes thật của object rồi ghi đè vào `core.resources`.
+    - Bước dọn dẹp xoá cả object của các tài nguyên không còn `pending`.

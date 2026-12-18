@@ -251,6 +251,19 @@ export type Database = {
         Args: { p_lesson_ids: string[]; p_topic_id: string };
         Returns: undefined;
       };
+      start_resource_upload: {
+        Args: {
+          p_description: string;
+          p_file_size: number;
+          p_file_type: string;
+          p_resource_type: string;
+          p_title: string;
+        };
+        Returns: {
+          object_key: string;
+          resource_id: string;
+        }[];
+      };
     };
     Enums: {
       [_ in never]: never;

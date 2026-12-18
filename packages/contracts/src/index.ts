@@ -60,3 +60,11 @@ export {
   type Subject,
   type SubjectsResponse,
 } from './schemas/subjects';
+export {
+  maxResourceFileSize,
+  resourceFileTypeSchema,
+  resourceUploadRequestSchema,
+  resourceUploadResponseSchema,
+  type ResourceUploadRequest,
+  type ResourceUploadResponse,
+} from './schemas/resources';
