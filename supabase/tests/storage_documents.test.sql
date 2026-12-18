@@ -33,12 +33,13 @@ select ok(
   ),
   'No storage object policy applies to anon or public'
 );
--- Until T020.3 adds its own narrow policy, nothing may open any bucket,
--- including generic rules that never name 'documents'.
-select is_empty(
-  $$select policyname from pg_catalog.pg_policies
+-- Only the narrow temporary-uploads insert rule (T020.3) exists, so no
+-- generic rule that never names 'documents' can open this bucket.
+select results_eq(
+  $$select policyname::text collate "C", cmd::text collate "C" from pg_catalog.pg_policies
     where schemaname = 'storage' and tablename = 'objects'$$,
-  'storage.objects has no policy at all yet'
+  $$values ('temporary_uploads_insert_pending'::text collate "C", 'INSERT'::text collate "C")$$,
+  'storage.objects has only the pending-upload insert policy'
 );
 
 -- A stored object, as the server would place it.
