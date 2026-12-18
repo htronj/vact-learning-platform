@@ -18,6 +18,7 @@ import { requireBearer } from './middleware/require-bearer';
 import { requireRole } from './middleware/require-role';
 import { adminTopicRoutes } from './modules/curriculum/admin-topic-routes';
 import { lessonRoutes } from './modules/content/lesson-routes';
+import { learnerLessonRoutes } from './modules/content/learner-lesson-routes';
 import { topicRoutes } from './modules/curriculum/topic-routes';
 import { readSubjects } from './modules/curriculum/read-subjects';
 import { readCurrentUser } from './modules/identity/read-current-user';
@@ -264,6 +265,7 @@ app.openapi(
 
 app.route('/', adminTopicRoutes);
 app.route('/', lessonRoutes);
+app.route('/', learnerLessonRoutes);
 app.route('/', topicRoutes);
 
 app.doc('/api/v1/openapi.json', {

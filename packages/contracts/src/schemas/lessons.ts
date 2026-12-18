@@ -60,3 +60,34 @@ export type AuthoringLessonsQuery = z.infer<typeof authoringLessonsQuerySchema>;
 export type AuthoringLessonsResponse = z.infer<
   typeof authoringLessonsResponseSchema
 >;
+
+/** What a learner sees: published lessons only, without status or author. */
+export const publishedLessonSchema = z.object({
+  id: z.uuid(),
+  topicId: z.uuid(),
+  title: z.string().min(1),
+  content: z.string().nullable(),
+  lessonType: z.string().nullable(),
+  sortOrder,
+});
+
+export const publishedLessonSummarySchema = publishedLessonSchema.omit({
+  content: true,
+});
+
+export const topicLessonsQuerySchema = z.object({
+  page: z.coerce.number().int().positive().max(2_147_483_647).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(50),
+});
+
+export const topicLessonsResponseSchema = z.object({
+  items: z.array(publishedLessonSummarySchema),
+  page: z.number().int().positive(),
+  pageSize: z.number().int().min(1).max(50),
+  totalItems: z.number().int().nonnegative(),
+  totalPages: z.number().int().nonnegative(),
+});
+
+export type PublishedLesson = z.infer<typeof publishedLessonSchema>;
+export type TopicLessonsQuery = z.infer<typeof topicLessonsQuerySchema>;
+export type TopicLessonsResponse = z.infer<typeof topicLessonsResponseSchema>;
