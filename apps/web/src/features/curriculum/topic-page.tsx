@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import type { TopicDetailResponse } from '@vact/contracts';
+import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
+import { TopicLessons } from '../content/topic-lessons';
 import { EmptyPage, PageHeader } from '../workspace/workspace';
 import {
   topicFailureKind,
@@ -56,6 +58,14 @@ export function TopicPage() {
       }
       retrying={topic.isFetching}
       onRetry={() => void topic.refetch()}
+      lessons={
+        data ? (
+          <TopicLessons
+            subjectCode={route.subjectCode}
+            topicId={route.topicId}
+          />
+        ) : null
+      }
     />
   );
 }
@@ -71,12 +81,15 @@ export function TopicView({
   state,
   retrying = false,
   onRetry,
+  lessons,
 }: {
   subjectCode: SubjectCode;
   topicId: string;
   state: TopicViewState;
   retrying?: boolean;
   onRetry?: () => void;
+  /** Lesson list for the success state; kept out so the view stays pure. */
+  lessons?: ReactNode;
 }) {
   const subjectName = subjectNames[subjectCode];
   const backLink = (
@@ -147,6 +160,7 @@ export function TopicView({
         title={topic.name}
         description={topic.description ?? subjectName}
       />
+      {lessons}
       <section className="card" aria-labelledby="topic-children-heading">
         <h2 id="topic-children-heading">Chuyên đề con</h2>
         {children.length === 0 ? (

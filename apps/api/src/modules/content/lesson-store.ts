@@ -41,7 +41,7 @@ const lessonRowSchema = z
 const lessonRowsSchema = z.array(lessonRowSchema);
 
 export type LessonFailure =
-  'missing' | 'invalid' | 'reference' | 'published' | 'unavailable';
+  'missing' | 'invalid' | 'reference' | 'published' | 'empty' | 'unavailable';
 
 type LessonResult<T> = { kind: 'ok'; data: T } | { kind: LessonFailure };
 
@@ -53,6 +53,12 @@ function writeFailure(error: PostgrestError): LessonResult<never> {
     return error.message.includes('lessons_topic_id_fkey')
       ? { kind: 'reference' }
       : { kind: 'unavailable' };
+  }
+  if (
+    error.code === '23514' &&
+    error.message.includes('lessons_published_has_content')
+  ) {
+    return { kind: 'empty' };
   }
   if (error.code === '23514' || error.code === '23502') {
     return { kind: 'invalid' };
@@ -165,6 +171,20 @@ export function createLessonStore(accessToken: string, env?: SupabaseBindings) {
       const { data, error } = await supabase
         .from('authoring_lessons')
         .update(lessonFields(input))
+        .eq('id', id)
+        .select(lessonColumns)
+        .maybeSingle();
+      return error ? writeFailure(error) : parseLesson(data);
+    },
+
+    /** Publishes or unpublishes; repeating the same status is a no-op. */
+    async setStatus(
+      id: string,
+      status: Lesson['status'],
+    ): Promise<LessonResult<Lesson>> {
+      const { data, error } = await supabase
+        .from('authoring_lessons')
+        .update({ status })
         .eq('id', id)
         .select(lessonColumns)
         .maybeSingle();

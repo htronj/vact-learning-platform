@@ -120,6 +120,17 @@ export const saveLesson = (
     { method: id ? 'PUT' : 'POST', body: input, getToken },
   );
 
+export const setLessonStatus = (
+  id: string,
+  status: 'draft' | 'published',
+  getToken?: TokenReader,
+) =>
+  request(
+    `/api/v1/admin/lessons/${encodeURIComponent(id)}/${status === 'published' ? 'publish' : 'unpublish'}`,
+    lessonSchema,
+    { method: 'POST', getToken },
+  );
+
 export const fetchSubjects = (signal?: AbortSignal, getToken?: TokenReader) =>
   request('/api/v1/subjects', subjectsResponseSchema, { signal, getToken });
 

@@ -63,6 +63,13 @@ function writeProblem(c: LessonContext, kind: LessonFailure | undefined) {
         'LESSON_TOPIC_CONFLICT',
         'Topic does not exist or is not available',
       );
+    case 'empty':
+      return problem(
+        c,
+        409,
+        'LESSON_EMPTY',
+        'A published lesson needs content',
+      );
     case 'published':
       return problem(
         c,
@@ -112,7 +119,7 @@ const writeErrors = {
   ...commonErrors,
   404: notFound,
   409: errorResponse(
-    'Topic missing or not available to the caller, or lesson already published',
+    'Topic missing or not available to the caller, lesson already published (delete), or published lesson without content',
   ),
 };
 const lessonResponse = (description: string) => ({
@@ -242,3 +249,29 @@ lessonRoutes.openapi(
       : writeProblem(c, result?.kind);
   },
 );
+
+for (const [action, status, summary] of [
+  ['publish', 'published', 'Publish a lesson to learners'],
+  ['unpublish', 'draft', 'Return a published lesson to draft'],
+] as const) {
+  lessonRoutes.openapi(
+    createRoute({
+      method: 'post',
+      path: `${lessonItemPath}/${action}`,
+      summary,
+      description:
+        'Idempotent. A Teacher may change only their own lessons under visible topics; an Admin any lesson. Publishing needs non-blank content.',
+      middleware: authors,
+      security,
+      request: { params: idParams },
+      responses: { 200: lessonResponse('Lesson status'), ...writeErrors },
+    }),
+    async (c) => {
+      const store = createLessonStore(c.var.accessToken, c.env);
+      const result = await store?.setStatus(c.req.valid('param').id, status);
+      return result?.kind === 'ok'
+        ? c.json(result.data, 200, noStore)
+        : writeProblem(c, result?.kind);
+    },
+  );
+}

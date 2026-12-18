@@ -18,9 +18,11 @@ import {
   lessonFailureKind,
   lessonKeys,
   saveLesson,
+  setLessonStatus,
   type LessonFailure,
   LessonRequestError,
 } from './lesson-api';
+import { LessonArticle, type LessonArticleData } from './lesson-article';
 import {
   applySnippet,
   emptyLessonForm,
@@ -35,8 +37,14 @@ import {
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export const lessonListPath = '/teacher/cms';
-export const lessonEditPath = (id: string) => `/teacher/cms/lessons/${id}`;
+/** Teachers author under /teacher/cms, admins under /admin/cms. */
+export function useCmsBase() {
+  return useLocation().pathname.startsWith('/admin/')
+    ? '/admin/cms'
+    : '/teacher/cms';
+}
+export const lessonEditPath = (base: string, id: string) =>
+  `${base}/lessons/${id}`;
 
 export function saveErrorMessage(error: unknown): string {
   const kind = lessonFailureKind(error);
@@ -54,6 +62,17 @@ export function saveErrorMessage(error: unknown): string {
       'Không lưu được do lỗi kết nối. Nội dung vẫn còn trên form, hãy thử lưu lại.',
   };
   return messages[kind];
+}
+
+export function publishErrorMessage(error: unknown): string {
+  const code = error instanceof LessonRequestError ? error.code : undefined;
+  if (code === 'LESSON_EMPTY') {
+    return 'Bài cần có nội dung trước khi công bố.';
+  }
+  if (code === 'LESSON_TOPIC_CONFLICT') {
+    return 'Chuyên đề của bài đang bị ẩn. Chọn chuyên đề khác rồi lưu trước khi công bố.';
+  }
+  return saveErrorMessage(error);
 }
 
 /** Depth-first topic options so the select reads like the tree. */
@@ -88,9 +107,10 @@ export function topicOptions(topics: readonly SubjectTopic[]) {
   return result;
 }
 
-/** Route target for /teacher/cms/lessons/new and /teacher/cms/lessons/:lessonId. */
+/** Route target for {base}/lessons/new and {base}/lessons/:lessonId. */
 export function LessonEditorPage() {
   const { lessonId } = useParams();
+  const base = useCmsBase();
   const isNew = lessonId === undefined || lessonId === 'new';
   const validId = !isNew && uuidPattern.test(lessonId);
 
@@ -121,7 +141,7 @@ export function LessonEditorPage() {
     return (
       <EmptyPage title="Không tìm thấy bài giảng">
         Bài giảng không tồn tại hoặc bạn không phải tác giả.{' '}
-        <Link className="text-link" to={lessonListPath}>
+        <Link className="text-link" to={base}>
           Về danh sách bài giảng
         </Link>
       </EmptyPage>
@@ -181,6 +201,7 @@ export function LessonEditor({
   const navigate = useNavigate();
   const contentRef = useRef<HTMLTextAreaElement | null>(null);
   const location = useLocation();
+  const base = useCmsBase();
   // A new lesson remounts the editor on its own URL; carry the save notice over.
   const [savedAt, setSavedAt] = useState<string | undefined>(() => {
     const state: unknown = location.state;
@@ -196,7 +217,8 @@ export function LessonEditor({
     defaultValues,
     mode: 'onTouched',
   });
-  const { errors } = form.formState;
+  const { errors, isDirty } = form.formState;
+  const [preview, setPreview] = useState<LessonArticleData | null>(null);
   const subjectId = form.watch('subjectId');
   const topicId = form.watch('topicId');
 
@@ -228,7 +250,7 @@ export function LessonEditor({
       // Keep the typed values; they now match what was saved.
       form.reset(form.getValues());
       if (!lesson) {
-        void navigate(lessonEditPath(saved.id), {
+        void navigate(lessonEditPath(base, saved.id), {
           replace: true,
           state: { savedAt: time },
         });
@@ -253,6 +275,27 @@ export function LessonEditor({
     });
   };
 
+  const publish = useMutation({
+    mutationFn: (status: Lesson['status']) =>
+      setLessonStatus(lesson?.id ?? '', status),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(lessonKeys.detail(updated.id), updated);
+      void queryClient.invalidateQueries({ queryKey: lessonKeys.all });
+      // Learner views pick the change up on their next read.
+      queryClient.removeQueries({ queryKey: ['topic-lessons'] });
+      queryClient.removeQueries({ queryKey: ['published-lesson'] });
+    },
+  });
+
+  const showPreview = () => {
+    const values = form.getValues();
+    setPreview({
+      title: values.title.trim() || 'Chưa có tiêu đề',
+      lessonType: values.lessonType.trim() || null,
+      content: values.content,
+    });
+  };
+
   const contentField = form.register('content');
   const title = lesson ? 'Sửa bài giảng' : 'Tạo bài giảng';
 
@@ -262,7 +305,7 @@ export function LessonEditor({
         title={title}
         description="Soạn nội dung bằng Markdown; công thức viết bằng LaTeX trong $…$ hoặc $$…$$."
       >
-        <Link className="button" to={lessonListPath}>
+        <Link className="button" to={base}>
           Về danh sách
         </Link>
       </PageHeader>
@@ -424,40 +467,72 @@ export function LessonEditor({
         <div className="lesson-content">
           <label htmlFor="lesson-content">Nội dung (Markdown + LaTeX)</label>
           <div
-            className="row wrap lesson-toolbar"
-            role="toolbar"
-            aria-label="Chèn định dạng"
+            className="row wrap lesson-mode"
+            role="group"
+            aria-label="Chế độ"
           >
-            {(Object.keys(snippets) as SnippetName[]).map((name) => (
-              <button
-                key={name}
-                type="button"
-                className="button small"
-                onClick={() => insert(name)}
-              >
-                {snippets[name].label}
-              </button>
-            ))}
+            <button
+              type="button"
+              className="button small"
+              aria-pressed={preview === null}
+              onClick={() => setPreview(null)}
+            >
+              Soạn
+            </button>
+            <button
+              type="button"
+              className="button small"
+              aria-pressed={preview !== null}
+              onClick={showPreview}
+            >
+              Xem trước
+            </button>
           </div>
-          <textarea
-            id="lesson-content"
-            {...contentField}
-            defaultValue={defaultValues.content}
-            ref={(element) => {
-              contentField.ref(element);
-              contentRef.current = element;
-            }}
-            rows={16}
-            spellCheck={false}
-            aria-invalid={Boolean(errors.content)}
-            aria-describedby={
-              errors.content ? 'content-error content-hint' : 'content-hint'
-            }
-          />
-          <small id="content-hint" className="muted">
-            Ví dụ: $f(x) = x^2 - 4x + 3$. Xem trước giao diện học sinh có ở bước
-            công bố.
-          </small>
+          {preview && (
+            <div className="lesson-preview">
+              <p className="muted">
+                Xem trước như học sinh thấy, theo nội dung đang soạn (chưa cần
+                lưu).
+              </p>
+              <LessonArticle lesson={preview} />
+            </div>
+          )}
+          <div hidden={preview !== null} className="lesson-source">
+            <div
+              className="row wrap lesson-toolbar"
+              role="toolbar"
+              aria-label="Chèn định dạng"
+            >
+              {(Object.keys(snippets) as SnippetName[]).map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  className="button small"
+                  onClick={() => insert(name)}
+                >
+                  {snippets[name].label}
+                </button>
+              ))}
+            </div>
+            <textarea
+              id="lesson-content"
+              {...contentField}
+              defaultValue={defaultValues.content}
+              ref={(element) => {
+                contentField.ref(element);
+                contentRef.current = element;
+              }}
+              rows={16}
+              spellCheck={false}
+              aria-invalid={Boolean(errors.content)}
+              aria-describedby={
+                errors.content ? 'content-error content-hint' : 'content-hint'
+              }
+            />
+            <small id="content-hint" className="muted">
+              Ví dụ: $f(x) = x^2 - 4x + 3$. Bấm “Xem trước” để xem như học sinh.
+            </small>
+          </div>
           {errors.content && (
             <small id="content-error" className="field-error">
               {errors.content.message}
@@ -488,6 +563,54 @@ export function LessonEditor({
           )}
         </div>
       </form>
+      {lesson && (
+        <section
+          className="card lesson-publish"
+          aria-labelledby="publish-heading"
+        >
+          <h2 id="publish-heading">Công bố</h2>
+          <p>
+            Trạng thái:{' '}
+            <span
+              className={`badge ${lesson.status === 'published' ? 'success' : 'warning'}`}
+            >
+              {lesson.status === 'published' ? 'Đã công bố' : 'Bản nháp'}
+            </span>
+          </p>
+          <p className="muted">
+            {lesson.status === 'published'
+              ? 'Học sinh đang xem được bài này. Chuyển về nháp để ẩn bài.'
+              : 'Học sinh chưa thấy bài này. Công bố để bài hiện trong chuyên đề.'}
+          </p>
+          {isDirty && (
+            <p className="muted" id="publish-hint">
+              Lưu thay đổi trước khi đổi trạng thái.
+            </p>
+          )}
+          {publish.isError && (
+            <p role="alert" className="form-alert">
+              {publishErrorMessage(publish.error)}
+            </p>
+          )}
+          <button
+            type="button"
+            className={`button ${lesson.status === 'published' ? '' : 'primary'}`}
+            disabled={isDirty || publish.isPending || save.isPending}
+            aria-describedby={isDirty ? 'publish-hint' : undefined}
+            onClick={() =>
+              publish.mutate(
+                lesson.status === 'published' ? 'draft' : 'published',
+              )
+            }
+          >
+            {publish.isPending
+              ? 'Đang cập nhật…'
+              : lesson.status === 'published'
+                ? 'Chuyển về nháp'
+                : 'Công bố'}
+          </button>
+        </section>
+      )}
     </div>
   );
 }

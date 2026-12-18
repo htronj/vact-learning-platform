@@ -498,6 +498,66 @@ describe('T019.2 lesson authoring API', () => {
     expect(edited.status).toBe(200);
   });
 
+  it('lets the author publish and unpublish, idempotently', async () => {
+    const { lessonCalls } = stubSupabase(teacherA, 'Teacher');
+    for (let round = 0; round < 2; round += 1) {
+      const published = await call(
+        'POST',
+        `${lessonsPath}/${ownDraft}/publish`,
+        teacherA,
+      );
+      expect(published.status).toBe(200);
+      expect(published.headers.get('Cache-Control')).toBe('no-store');
+      expect(lessonSchema.parse(await published.json()).status).toBe(
+        'published',
+      );
+    }
+    const patch = lessonCalls.find((request) => request.method === 'PATCH');
+    expect(await patch?.json()).toEqual({ status: 'published' });
+    const draft = await call(
+      'POST',
+      `${lessonsPath}/${ownDraft}/unpublish`,
+      teacherA,
+    );
+    expect(lessonSchema.parse(await draft.json()).status).toBe('draft');
+  });
+
+  it("does not publish another teacher's lesson", async () => {
+    stubSupabase(teacherA, 'Teacher');
+    await expectProblem(
+      await call('POST', `${lessonsPath}/${otherDraft}/publish`, teacherA),
+      404,
+      'LESSON_NOT_FOUND',
+    );
+    expect(rows.find((row) => row.id === otherDraft)?.status).toBe('draft');
+  });
+
+  it('refuses to publish a lesson without content', async () => {
+    stubSupabase(teacherA, 'Teacher', {
+      writeError: {
+        code: '23514',
+        message:
+          'new row for relation "lessons" violates check constraint "lessons_published_has_content"',
+      },
+    });
+    await expectProblem(
+      await call('POST', `${lessonsPath}/${ownDraft}/publish`, teacherA),
+      409,
+      'LESSON_EMPTY',
+    );
+  });
+
+  it('keeps students from publishing', async () => {
+    const student = crypto.randomUUID();
+    const { lessonCalls } = stubSupabase(student, 'Student');
+    await expectProblem(
+      await call('POST', `${lessonsPath}/${ownDraft}/publish`, student),
+      403,
+      'FORBIDDEN',
+    );
+    expect(lessonCalls).toHaveLength(0);
+  });
+
   it('returns 503 when the lesson store fails', async () => {
     stubSupabase(teacherA, 'Teacher', { failLessons: true });
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -520,6 +580,13 @@ describe('T019.2 lesson authoring API', () => {
     expect(Object.keys(spec.paths[`${lessonsPath}/{id}`] ?? {}).sort()).toEqual(
       ['delete', 'get', 'put'],
     );
+    for (const action of ['publish', 'unpublish']) {
+      expect(
+        Object.keys(
+          spec.paths[`${lessonsPath}/{id}/${action}`]?.post?.responses ?? {},
+        ),
+      ).toEqual(expect.arrayContaining(['200', '401', '403', '404', '409']));
+    }
     expect(Object.keys(spec.paths[lessonsPath]?.post?.responses ?? {})).toEqual(
       expect.arrayContaining(['201', '400', '401', '403', '409', '503']),
     );

@@ -64,6 +64,8 @@ export function useAccountIdentity(): AccountIdentity | null | undefined {
               'authoring-lessons',
               'subjects',
               'subject-topics',
+              'topic-lessons',
+              'published-lesson',
             ]) {
               queryClient.removeQueries({ queryKey: [key] });
             }

@@ -46,6 +46,7 @@ export const adminNavGroups: readonly ShellNavGroup[] = [
     label: 'Quản trị hệ thống',
     items: [
       { to: '/admin', label: 'Tổng quan hệ thống', icon: 'grid', end: true },
+      { to: '/admin/cms', label: 'Nội dung & Bài giảng', icon: 'fileText' },
       {
         to: '/admin/users',
         label: 'Người dùng & Vai trò',

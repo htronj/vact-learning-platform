@@ -25,3 +25,23 @@ export function parseTopicRoute(params: {
 export function topicPath(subjectCode: SubjectCode, topicId: string) {
   return `/learn/${subjectCode}/${topicId}`;
 }
+
+export function lessonPath(
+  subjectCode: SubjectCode,
+  topicId: string,
+  lessonId: string,
+) {
+  return `${topicPath(subjectCode, topicId)}/lessons/${lessonId}`;
+}
+
+/** Parses /learn/:subjectCode/:topicId/lessons/:lessonId; null when malformed. */
+export function parseLessonRoute(params: {
+  subjectCode?: string;
+  topicId?: string;
+  lessonId?: string;
+}): (TopicRouteParams & { lessonId: string }) | null {
+  const topic = parseTopicRoute(params);
+  const { lessonId } = params;
+  if (!topic || !lessonId || !uuidPattern.test(lessonId)) return null;
+  return { ...topic, lessonId: lessonId.toLowerCase() };
+}
