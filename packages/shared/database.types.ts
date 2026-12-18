@@ -247,6 +247,10 @@ export type Database = {
         }[];
       };
       has_current_role: { Args: { role_name: string }; Returns: boolean };
+      reorder_lessons: {
+        Args: { p_lesson_ids: string[]; p_topic_id: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       [_ in never]: never;

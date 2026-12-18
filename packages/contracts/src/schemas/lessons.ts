@@ -53,7 +53,19 @@ export const authoringLessonsResponseSchema = z.object({
   totalPages: z.number().int().nonnegative(),
 });
 
+/** New order of some lessons in one topic; they swap the places they hold. */
+export const reorderLessonsSchema = z.strictObject({
+  lessonIds: z
+    .array(z.uuid())
+    .min(1)
+    .max(50)
+    .refine((ids) => new Set(ids).size === ids.length, {
+      message: 'Lesson ids must be distinct',
+    }),
+});
+
 export type Lesson = z.infer<typeof lessonSchema>;
+export type ReorderLessons = z.infer<typeof reorderLessonsSchema>;
 export type CreateLesson = z.infer<typeof createLessonSchema>;
 export type UpdateLesson = z.infer<typeof updateLessonSchema>;
 export type AuthoringLessonsQuery = z.infer<typeof authoringLessonsQuerySchema>;

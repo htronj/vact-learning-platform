@@ -5,7 +5,7 @@ import {
   subjectTopicsResponseSchema,
   type CreateLesson,
 } from '@vact/contracts';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { readAccessToken } from '../auth/access-token';
 
 export type LessonFailure =
@@ -75,7 +75,9 @@ async function request<T>(
       typeof problem?.code === 'string' ? problem.code : undefined,
     );
   }
-  const parsed = schema.safeParse(await response.json().catch(() => null));
+  const parsed = schema.safeParse(
+    response.status === 204 ? null : await response.json().catch(() => null),
+  );
   if (!parsed.success) throw new LessonRequestError('unavailable');
   return parsed.data;
 }
@@ -84,6 +86,7 @@ export const lessonKeys = {
   all: ['authoring-lessons'] as const,
   list: (page: number) => ['authoring-lessons', 'list', page] as const,
   detail: (id: string) => ['authoring-lessons', 'detail', id] as const,
+  topic: (topicId: string) => ['authoring-lessons', 'topic', topicId] as const,
 };
 
 export const fetchAuthoringLessons = (
@@ -95,6 +98,29 @@ export const fetchAuthoringLessons = (
     `/api/v1/admin/lessons?page=${page}&pageSize=50`,
     authoringLessonsResponseSchema,
     { signal, getToken },
+  );
+
+/** The first 50 lessons of one topic that the caller manages, in order. */
+export const fetchTopicAuthoringLessons = (
+  topicId: string,
+  signal?: AbortSignal,
+  getToken?: TokenReader,
+) =>
+  request(
+    `/api/v1/admin/lessons?topicId=${encodeURIComponent(topicId)}&pageSize=50`,
+    authoringLessonsResponseSchema,
+    { signal, getToken },
+  );
+
+export const reorderLessons = (
+  topicId: string,
+  lessonIds: string[],
+  getToken?: TokenReader,
+) =>
+  request(
+    `/api/v1/admin/topics/${encodeURIComponent(topicId)}/lesson-order`,
+    z.null(),
+    { method: 'PUT', body: { lessonIds }, getToken },
   );
 
 export const fetchAuthoringLesson = (
