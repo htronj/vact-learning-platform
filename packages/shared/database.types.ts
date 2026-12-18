@@ -251,6 +251,27 @@ export type Database = {
         Args: { p_lesson_ids: string[]; p_topic_id: string };
         Returns: undefined;
       };
+      search_resources: {
+        Args: {
+          p_page?: number;
+          p_page_size?: number;
+          p_q?: string;
+          p_sort?: string;
+          p_subject_id?: string;
+          p_topic_id?: string;
+          p_type?: string;
+        };
+        Returns: {
+          created_at: string;
+          description: string;
+          file_size: number;
+          file_type: string;
+          id: string;
+          resource_type: string;
+          title: string;
+          total_count: number;
+        }[];
+      };
       start_resource_upload: {
         Args: {
           p_description: string;
@@ -410,6 +431,7 @@ export type Database = {
           file_type: string | null;
           id: string;
           resource_type: string;
+          search_document: unknown;
           status: string;
           storage_path: string | null;
           title: string;
@@ -426,6 +448,7 @@ export type Database = {
           file_type?: string | null;
           id?: string;
           resource_type: string;
+          search_document?: never;
           status?: string;
           storage_path?: string | null;
           title: string;
@@ -441,6 +464,7 @@ export type Database = {
           file_type?: string | null;
           id?: string;
           resource_type?: string;
+          search_document?: never;
           status?: string;
           storage_path?: string | null;
           title?: string;
