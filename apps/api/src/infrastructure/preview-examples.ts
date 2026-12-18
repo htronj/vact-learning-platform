@@ -3,6 +3,7 @@ import { previewExamplesResponseSchema } from '@vact/contracts';
 
 export type SupabaseBindings = {
   SUPABASE_URL?: string;
+  SUPABASE_SECRET_KEY?: string;
   SUPABASE_PUBLISHABLE_KEY?: string;
 };
 
