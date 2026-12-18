@@ -20,3 +20,18 @@ Căn cứ Word v2.2 §53, §58 và [ma trận T014](T014-Ma-tran-phan-quyen.md).
 - Bài giảng sửa trực tiếp, không có phiên bản (versioning chỉ áp dụng cho câu hỏi, đề và dữ kiện chung theo Word §30). Sửa bài đã công bố thì học sinh thấy ngay; giao diện có cảnh báo.
 - Tác giả được gỡ công bố bài của mình. Bài đã về nháp thì xoá được như mọi bản nháp: học sinh không còn thấy bài, và chưa có dữ liệu nào tham chiếu bài giảng. Nếu sau này lượt học hoặc tiến độ gắn với bài, cần chuyển sang lưu trữ thay vì xoá.
 - Nội dung Markdown hiển thị bằng react-markdown (bỏ HTML thô, lọc URL) và KaTeX (`trust: false`). Ảnh chỉ hiện khi cùng origin; ảnh từ host ngoài hiện dạng liên kết để tránh lộ IP học sinh. Kho ảnh riêng thuộc T020.
+
+## T020 — Tài nguyên học tập
+
+**Trạng thái: chủ dự án cho tự duyệt (18/12/2026).** Các giá trị dưới đây được chọn để lấp những điểm Word §30 và T004.4 còn bỏ ngỏ.
+
+- Mỗi tài nguyên hoặc là tệp lưu trong bucket private (`storage_path` là object key do server sinh, kèm `file_type` và `file_size`), hoặc là liên kết ngoài `https` (`external_url`, ví dụ PDF lớn trên Google Drive hoặc video có quyền dùng). Bắt buộc có đúng một trong hai.
+- `resource_type` nhận một trong các giá trị: `document`, `image`, `video`, `link`. Loại `link` luôn là liên kết ngoài. Ảnh luôn là tệp lưu trữ, không dùng ảnh ngoài để tránh lộ IP học sinh (giống T019). Tài liệu và video có thể là tệp hoặc liên kết; video ưu tiên nhúng liên kết có quyền dùng theo §55.
+- Tệp tối đa 50 MB (giới hạn mỗi tệp của Supabase Free); PDF lớn hơn dùng liên kết Drive.
+- Object key không đổi suốt vòng đời của tài nguyên. Bucket suy ra từ trạng thái: `pending` và `rejected` nằm ở `temporary-uploads`, đã kiểm (`ready`, `published`, `archived`) nằm ở `documents`. Bước kiểm (T020.4) chuyển object sang bucket mới và giữ nguyên key.
+- DB chưa ràng buộc chiều chuyển trạng thái; RPC kiểm duyệt ở T020.4 sẽ chặn việc bỏ qua bước kiểm (ví dụ `pending` → `published`).
+- `status` theo luồng §55: `pending` (đã tải lên, chưa kiểm tra), `ready` (đã kiểm tra), `published` (học sinh được xem), `rejected` (không qua kiểm tra), `archived` (đã thu hồi).
+- `visibility` gồm `private` (chỉ người quản lý thấy) và `learners` (mọi học sinh đã đăng nhập thấy khi tài nguyên đã công bố). Phạm vi theo lớp sẽ thêm sau.
+- `uploaded_by` có khoá ngoại tới `profiles` và không xoá dây chuyền. Người tải lên và vị trí tệp không đổi được sau khi tạo.
+- Khi bài giảng hoặc chuyên đề bị xoá thì liên kết tài nguyên của nó cũng bị xoá theo. Nếu sau này xoá chuyên đề đã công bố cần giữ lịch sử, đổi sang lưu trữ chuyên đề. Tài nguyên còn đang được liên kết thì không xoá được, chỉ có thể lưu trữ (archive).
+- Mặc định từ chối mọi truy cập. Quyền truy cập sẽ được mở ở T020.2–T020.7.
