@@ -12,6 +12,19 @@ export {
   type UpdateTopic,
 } from './schemas/admin-topics';
 export { healthResponseSchema } from './schemas/health';
+export {
+  authoringLessonsQuerySchema,
+  authoringLessonsResponseSchema,
+  createLessonSchema,
+  lessonSchema,
+  lessonStatusSchema,
+  updateLessonSchema,
+  type AuthoringLessonsQuery,
+  type AuthoringLessonsResponse,
+  type CreateLesson,
+  type Lesson,
+  type UpdateLesson,
+} from './schemas/lessons';
 export { authSessionResponseSchema } from './schemas/auth-session';
 export {
   currentUserResponseSchema,
