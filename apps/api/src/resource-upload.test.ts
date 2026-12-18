@@ -258,4 +258,44 @@ describe('T020.3 resource upload URL', () => {
       expect.arrayContaining(['201', '400', '401', '403', '429', '503']),
     );
   });
+
+  it('documents separate file types for documents and images in OpenAPI', async () => {
+    const response = await app.request('/api/v1/openapi.json');
+    expect(response.status).toBe(200);
+
+    type StringSchema = { const?: string; enum?: string[] };
+    type Branch = {
+      properties: { resourceType: StringSchema; fileType: StringSchema };
+    };
+    type Operation = {
+      requestBody?: {
+        content: Record<
+          string,
+          { schema: { oneOf?: Branch[]; anyOf?: Branch[] } }
+        >;
+      };
+    };
+    const spec = (await response.json()) as {
+      paths: Record<string, { post?: Operation }>;
+    };
+    const schema =
+      spec.paths[uploadPath]?.post?.requestBody?.content['application/json']
+        ?.schema;
+    const branches = schema?.oneOf ?? schema?.anyOf;
+    expect(branches).toHaveLength(2);
+    expect(
+      branches?.map(({ properties: { resourceType, fileType } }) => ({
+        resourceTypes: resourceType.enum ?? [resourceType.const],
+        fileTypes: fileType.enum ?? [fileType.const],
+      })),
+    ).toEqual(
+      expect.arrayContaining([
+        { resourceTypes: ['document'], fileTypes: ['application/pdf'] },
+        {
+          resourceTypes: ['image'],
+          fileTypes: ['image/png', 'image/jpeg', 'image/webp'],
+        },
+      ]),
+    );
+  });
 });
