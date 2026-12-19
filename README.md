@@ -47,6 +47,8 @@ API_DOCS_ENABLED=true
 
 API dùng `SUPABASE_SECRET_KEY` để xác nhận tệp tài nguyên sau khi kiểm tra quyền sở hữu. Chủ môi trường cần đặt khóa tương ứng dưới dạng Wrangler secret cho Worker preview và production. Khóa chỉ dùng ở API.
 
+Kiểm quyền tải/xem tài liệu trên stack local (T020.8): chạy `supabase start` và `pnpm --filter api dev`, lấy access token của giáo viên mẫu và học sinh mẫu qua Supabase Auth, rồi đặt `T020_PUBLISHABLE_KEY`, `T020_TEACHER_TOKEN`, `T020_STUDENT_TOKEN` cho tiến trình `node scripts/test-resource-access.mjs`. Script tải lên một PDF giả lập chưa công bố. Giáo viên sở hữu là đối chứng: nhận URL, xem và tải được. Học sinh và khách không nhận URL ký, không đọc hay tự ký được object trong Storage. API phải có `SUPABASE_SECRET_KEY` trong `apps/api/.dev.vars` và `SUPABASE_URL` trỏ tới `http://127.0.0.1:54321`; script dừng trước khi tải lên nếu URL upload không thuộc Storage local. Script không in token hay URL ký. Mỗi lần chạy để lại hai tài liệu thử ở trạng thái `ready`; dọn bằng `supabase db reset` khi DB local bỏ được. Script không kiểm URL hết hạn sau 300 giây (đã kiểm tay ở T020.7).
+
 Chạy `pnpm --filter api dev`. Trang chủ đọc dữ liệu qua `/api/v1/preview/examples`. Swagger UI ở `/api/v1/docs` khi bật `API_DOCS_ENABLED`.
 
 Để triển khai lại preview, dùng tài khoản Cloudflare được cấp quyền và cấu hình `env.preview` trong Wrangler. Nếu cần cập nhật khóa, chạy `pnpm --filter api exec wrangler secret put SUPABASE_PUBLISHABLE_KEY --env preview` và nhập khóa publishable của Supabase preview. Sau đó chạy `pnpm --filter api exec wrangler deploy --env preview`. Supabase preview chỉ nạp dữ liệu minh họa từ `supabase/seed.preview.sql`.
