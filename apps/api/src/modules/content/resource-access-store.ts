@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import {
+  type ResourceAccessPurpose,
   resourceAccessResponseSchema,
   resourceFileTypeSchema,
   type ResourceAccessResponse,
@@ -19,7 +20,7 @@ const extensions: Record<ResourceFileType, string> = {
 
 type ResourceAccessResult =
   | { kind: 'ok'; access: ResourceAccessResponse }
-  | { kind: 'not-found' | 'unavailable' };
+  | { kind: 'not-found' | 'unavailable' | 'invalid-purpose' };
 
 function downloadName(title: string, fileType: ResourceFileType): string {
   const stem = title
@@ -36,6 +37,7 @@ function downloadName(title: string, fileType: ResourceFileType): string {
 export async function getResourceAccess(
   id: string,
   accessToken: string,
+  purpose: ResourceAccessPurpose,
   env?: SupabaseBindings,
 ): Promise<ResourceAccessResult> {
   if (!env?.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
@@ -55,6 +57,15 @@ export async function getResourceAccess(
     if (error) return { kind: 'unavailable' };
     if (!resource) return { kind: 'not-found' };
 
+    if (
+      purpose === 'preview' &&
+      (!resource.storage_path ||
+        resource.external_url !== null ||
+        resource.file_type !== 'application/pdf')
+    ) {
+      return { kind: 'invalid-purpose' };
+    }
+
     if (resource.external_url !== null) {
       const link = resourceAccessResponseSchema.safeParse({
         kind: 'link',
@@ -71,12 +82,17 @@ export async function getResourceAccess(
       return { kind: 'unavailable' };
     }
     const { admin } = createResourceAdminClient(env.SUPABASE_URL, secretKey);
-    const filename = downloadName(resource.title, fileType.data);
+    const filename =
+      purpose === 'download'
+        ? downloadName(resource.title, fileType.data)
+        : null;
     const file = await admin.storage
       .from('documents')
-      .createSignedUrl(resource.storage_path, lifetimeSeconds, {
-        download: filename,
-      });
+      .createSignedUrl(
+        resource.storage_path,
+        lifetimeSeconds,
+        filename ? { download: filename } : undefined,
+      );
     if (file.error || !file.data) return { kind: 'unavailable' };
 
     const url = new URL(file.data.signedUrl);
@@ -101,5 +117,30 @@ export async function getResourceAccess(
     };
   } catch {
     return { kind: 'unavailable' };
+  }
+}
+
+export async function setResourceBookmark(
+  id: string,
+  saved: boolean,
+  accessToken: string,
+  env?: SupabaseBindings,
+): Promise<'ok' | 'not-found' | 'unavailable'> {
+  if (!env?.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
+    return 'unavailable';
+  }
+
+  try {
+    const { error } = await createClient<Database>(
+      env.SUPABASE_URL,
+      env.SUPABASE_PUBLISHABLE_KEY,
+      { accessToken: async () => accessToken },
+    )
+      .schema('api')
+      .rpc('set_resource_bookmark', { p_resource_id: id, p_saved: saved });
+    if (!error) return 'ok';
+    return error.code === 'P0002' ? 'not-found' : 'unavailable';
+  } catch {
+    return 'unavailable';
   }
 }

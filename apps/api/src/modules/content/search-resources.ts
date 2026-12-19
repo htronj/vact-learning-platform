@@ -17,13 +17,23 @@ const rowsSchema = z.array(
     file_type: resourceSummarySchema.shape.fileType,
     file_size: resourceSummarySchema.shape.fileSize,
     created_at: resourceSummarySchema.shape.createdAt,
+    bookmarked: resourceSummarySchema.shape.bookmarked,
     total_count: z.number().int().positive(),
   }),
 );
 
 export async function searchResources(
   accessToken: string,
-  { q, subjectId, topicId, type, sort, page, pageSize }: ResourceSearchQuery,
+  {
+    q,
+    subjectId,
+    topicId,
+    type,
+    sort,
+    page,
+    pageSize,
+    savedOnly,
+  }: ResourceSearchQuery,
   env?: SupabaseBindings,
 ): Promise<ResourceSearchResponse | null> {
   if (!env?.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) return null;
@@ -40,6 +50,7 @@ export async function searchResources(
     p_topic_id: topicId,
     p_type: type,
     p_sort: sort,
+    p_saved_only: savedOnly,
   };
   const result = await api.rpc('search_resources', {
     ...filters,
@@ -73,6 +84,7 @@ export async function searchResources(
       fileType: row.file_type,
       fileSize: row.file_size,
       createdAt: row.created_at,
+      bookmarked: row.bookmarked,
     })),
     page,
     pageSize,

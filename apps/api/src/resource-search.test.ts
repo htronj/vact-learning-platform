@@ -26,9 +26,10 @@ const row = {
   file_size: 120000,
   created_at: '2026-12-18T01:00:00+00:00',
   total_count: 13,
+  bookmarked: true,
 };
 
-describe('T020.5 resource search', () => {
+describe('resource search', () => {
   let key: Awaited<ReturnType<typeof generateKeyPair>>;
   let jwks: { keys: unknown[] };
   let project: string;
@@ -130,6 +131,7 @@ describe('T020.5 resource search', () => {
       topicId,
       type: 'document',
       sort: 'title',
+      savedOnly: 'true',
       page: '2',
       pageSize: '5',
     });
@@ -143,6 +145,7 @@ describe('T020.5 resource search', () => {
         p_topic_id: topicId,
         p_type: 'document',
         p_sort: 'title',
+        p_saved_only: true,
         p_page: 2,
         p_page_size: 5,
       },
@@ -159,6 +162,7 @@ describe('T020.5 resource search', () => {
           fileType: 'application/pdf',
           fileSize: 120000,
           createdAt: row.created_at,
+          bookmarked: true,
         },
       ],
       page: 2,
@@ -181,13 +185,13 @@ describe('T020.5 resource search', () => {
     });
     expect(queries).toEqual([
       // Omitted filters are left out so the RPC uses its null defaults.
-      { p_page: 1, p_page_size: 20 },
+      { p_page: 1, p_page_size: 20, p_saved_only: false },
     ]);
   });
 
   it('preserves the filtered total for an out-of-range page', async () => {
     const queries = stub(Response.json([]), Response.json([row]));
-    const response = await get('?q=hinh+hoc&page=5&pageSize=5');
+    const response = await get('?q=hinh+hoc&savedOnly=true&page=5&pageSize=5');
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       items: [],
@@ -197,8 +201,18 @@ describe('T020.5 resource search', () => {
       totalPages: 3,
     });
     expect(queries).toEqual([
-      expect.objectContaining({ p_q: 'hinh hoc', p_page: 5, p_page_size: 5 }),
-      expect.objectContaining({ p_q: 'hinh hoc', p_page: 1, p_page_size: 1 }),
+      expect.objectContaining({
+        p_q: 'hinh hoc',
+        p_page: 5,
+        p_page_size: 5,
+        p_saved_only: true,
+      }),
+      expect.objectContaining({
+        p_q: 'hinh hoc',
+        p_page: 1,
+        p_page_size: 1,
+        p_saved_only: true,
+      }),
     ]);
   });
 
@@ -209,6 +223,7 @@ describe('T020.5 resource search', () => {
     'pageSize=51',
     'sort=unknown',
     'type=unknown',
+    'savedOnly=1',
     `q=${'x'.repeat(201)}`,
     'q=%00',
   ])('rejects %s without querying resources', async (query) => {
@@ -239,7 +254,7 @@ describe('T020.5 resource search', () => {
         string,
         {
           get?: {
-            parameters: { name: string }[];
+            parameters: { name: string; schema: object }[];
             security: unknown;
             responses: object;
           };
@@ -251,11 +266,15 @@ describe('T020.5 resource search', () => {
       'page',
       'pageSize',
       'q',
+      'savedOnly',
       'sort',
       'subjectId',
       'topicId',
       'type',
     ]);
+    expect(
+      route?.parameters.find(({ name }) => name === 'savedOnly')?.schema,
+    ).toMatchObject({ type: 'boolean', default: false });
     expect(route?.security).toEqual([{ bearerAuth: [] }]);
     expect(Object.keys(route?.responses ?? {})).toEqual([
       '200',

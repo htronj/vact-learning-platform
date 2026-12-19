@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Icon } from '../../components/icon';
+import { ResourceLibraryPage } from '../content/resource-library-page';
 import { libraryDocuments } from './prototype-data';
-import { EmptyPage, isDemo, Modal, PageHeader, Symbol } from './workspace';
+import { isDemo, Modal, PageHeader, Symbol } from './workspace';
 
 type Resource = (typeof libraryDocuments)[number];
 
-export function LibraryPage() {
+export function LibraryPage({ demo = isDemo }: { demo?: boolean }) {
+  return demo ? <DemoLibraryPage /> : <ResourceLibraryPage />;
+}
+
+function DemoLibraryPage() {
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState('');
   const [subject, setSubject] = useState('');
@@ -27,12 +32,6 @@ export function LibraryPage() {
         .toLocaleLowerCase('vi')
         .includes(query.trim().toLocaleLowerCase('vi')),
   );
-  if (!isDemo)
-    return (
-      <EmptyPage title="Thư viện tài liệu">
-        Chưa có tài liệu được công bố.
-      </EmptyPage>
-    );
   return (
     <div className="page">
       <PageHeader
