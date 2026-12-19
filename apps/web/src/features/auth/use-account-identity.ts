@@ -3,6 +3,7 @@ import { currentUserResponseSchema, type RoleName } from '@vact/contracts';
 import { useEffect, useRef, useState } from 'react';
 
 export type AccountIdentity = {
+  userId?: string;
   name?: string;
   email?: string;
   roles?: RoleName[];
@@ -66,6 +67,7 @@ export function useAccountIdentity(): AccountIdentity | null | undefined {
               'subject-topics',
               'topic-lessons',
               'published-lesson',
+              'library-resources',
             ]) {
               queryClient.removeQueries({ queryKey: [key] });
             }
@@ -104,6 +106,7 @@ export function useAccountIdentity(): AccountIdentity | null | undefined {
 
   if (!session) return session;
   return {
+    userId: session.userId,
     name: nonempty(profile.data?.fullName) ?? session.name,
     email: session.email,
     roles: profile.data?.roles,

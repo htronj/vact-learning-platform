@@ -284,12 +284,14 @@ export type Database = {
           p_page?: number;
           p_page_size?: number;
           p_q?: string;
+          p_saved_only?: boolean;
           p_sort?: string;
           p_subject_id?: string;
           p_topic_id?: string;
           p_type?: string;
         };
         Returns: {
+          bookmarked: boolean;
           created_at: string;
           description: string;
           file_size: number;
@@ -299,6 +301,10 @@ export type Database = {
           title: string;
           total_count: number;
         }[];
+      };
+      set_resource_bookmark: {
+        Args: { p_resource_id: string; p_saved: boolean };
+        Returns: undefined;
       };
       start_resource_upload: {
         Args: {
@@ -449,6 +455,33 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [];
+      };
+      resource_bookmarks: {
+        Row: {
+          created_at: string;
+          resource_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          resource_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          resource_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'resource_bookmarks_resource_id_fkey';
+            columns: ['resource_id'];
+            isOneToOne: false;
+            referencedRelation: 'resources';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       resources: {
         Row: {

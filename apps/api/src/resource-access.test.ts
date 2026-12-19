@@ -15,6 +15,7 @@ import {
 import app from './index';
 
 const route = '/api/v1/resources/{id}/access-url';
+const bookmarkRoute = '/api/v1/resources/{id}/bookmark';
 const studentId = '00000000-0000-4000-8000-000000002901';
 const resourceId = '00000000-0000-4000-8000-000000002921';
 const objectKey = `${resourceId}.pdf`;
@@ -90,7 +91,10 @@ describe('T020.7 resource access', () => {
         calls.push(request);
         if (
           origin === project &&
-          pathname === '/rest/v1/rpc/get_resource_access'
+          [
+            '/rest/v1/rpc/get_resource_access',
+            '/rest/v1/rpc/set_resource_bookmark',
+          ].includes(pathname)
         ) {
           return lookup;
         }
@@ -109,11 +113,16 @@ describe('T020.7 resource access', () => {
       query?: string;
       auth?: boolean;
       key?: string | null;
+      bookmark?: 'PUT' | 'DELETE';
     } = {},
   ) {
     return app.request(
-      route.replace('{id}', options.id ?? resourceId) + (options.query ?? ''),
+      (options.bookmark ? bookmarkRoute : route).replace(
+        '{id}',
+        options.id ?? resourceId,
+      ) + (options.query ?? ''),
       {
+        method: options.bookmark,
         headers:
           options.auth === false ? {} : { Authorization: `Bearer ${token}` },
       },
@@ -195,6 +204,92 @@ describe('T020.7 resource access', () => {
       code: 'RESOURCES_UNAVAILABLE',
     });
   });
+
+  it('signs a PDF preview on the Storage origin without the attachment option', async () => {
+    const calls = stub();
+    const response = await get({ query: '?purpose=preview' });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+    const result = resourceAccessResponseSchema.parse(await response.json());
+    expect(result.kind).toBe('file');
+    expect(result.url).toBe(
+      `${project}/storage/v1${signingPath}?token=storage-signature`,
+    );
+    expect(calls).toHaveLength(2);
+    expect(await calls[1]?.json()).toEqual({ expiresIn: 300 });
+  });
+
+  it.each([
+    { file_type: 'image/png', resource_type: 'image' },
+    {
+      file_type: null,
+      resource_type: 'link',
+      storage_path: null,
+      external_url: externalUrl,
+    },
+  ])('refuses to sign a preview for $resource_type', async (fields) => {
+    const calls = stub(Response.json([{ ...publishedFile, ...fields }]));
+    await expectProblem(
+      await get({ query: '?purpose=preview' }),
+      400,
+      'INVALID_RESOURCE_QUERY',
+    );
+    expect(calls).toHaveLength(1);
+  });
+
+  it('rejects an unknown access purpose before querying the RPC', async () => {
+    const calls = stub();
+    await expectProblem(
+      await get({ query: '?purpose=inline' }),
+      400,
+      'INVALID_RESOURCE_QUERY',
+    );
+    expect(calls).toHaveLength(0);
+  });
+
+  it.each(['PUT', 'DELETE'] as const)(
+    '%s maps bookmark state to the caller-scoped RPC',
+    async (bookmark) => {
+      const calls = stub(new Response(null, { status: 204 }));
+      const response = await get({ bookmark });
+      expect(response.status).toBe(204);
+      expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+      expect(await response.text()).toBe('');
+      expect(calls).toHaveLength(1);
+      const [request] = calls;
+      expect(new URL(request!.url).pathname).toBe(
+        '/rest/v1/rpc/set_resource_bookmark',
+      );
+      expect(request?.headers.get('Content-Profile')).toBe('api');
+      expect(request?.headers.get('Authorization') === `Bearer ${token}`).toBe(
+        true,
+      );
+      expect(await request?.json()).toEqual({
+        p_resource_id: resourceId,
+        p_saved: bookmark === 'PUT',
+      });
+    },
+  );
+
+  it.each(['PUT', 'DELETE'] as const)(
+    '%s refuses an unreadable resource and requires authentication',
+    async (bookmark) => {
+      const calls = stub(
+        Response.json(
+          { code: 'P0002', message: 'Resource not found' },
+          { status: 404 },
+        ),
+      );
+      await expectProblem(
+        await get({ bookmark, auth: false }),
+        401,
+        'UNAUTHORIZED',
+      );
+      expect(calls).toHaveLength(0);
+      await expectProblem(await get({ bookmark }), 404, 'RESOURCE_NOT_FOUND');
+      expect(calls).toHaveLength(1);
+    },
+  );
 
   it('returns an external link without using a privileged client or requiring a key', async () => {
     const calls = stub(
@@ -283,11 +378,21 @@ describe('T020.7 resource access', () => {
     const response = await app.request('/api/v1/openapi.json');
     expect(response.status).toBe(200);
     const spec = (await response.json()) as {
-      paths: Record<string, { get?: { responses: object } }>;
+      paths: Record<
+        string,
+        Partial<Record<'get' | 'put' | 'delete', { responses: object }>>
+      >;
     };
     const operation = spec.paths[route]?.get;
     expect(operation).toMatchObject({
-      parameters: [{ name: 'id', in: 'path', required: true }],
+      parameters: [
+        { name: 'id', in: 'path', required: true },
+        {
+          name: 'purpose',
+          in: 'query',
+          schema: { enum: ['download', 'preview'], default: 'download' },
+        },
+      ],
       security: [{ bearerAuth: [] }],
     });
     expect(Object.keys(operation?.responses ?? {})).toEqual([
@@ -297,5 +402,19 @@ describe('T020.7 resource access', () => {
       '404',
       '503',
     ]);
+    for (const method of ['put', 'delete'] as const) {
+      const bookmark = spec.paths[bookmarkRoute]?.[method];
+      expect(bookmark).toMatchObject({
+        parameters: [{ name: 'id', in: 'path', required: true }],
+        security: [{ bearerAuth: [] }],
+      });
+      expect(Object.keys(bookmark?.responses ?? {})).toEqual([
+        '204',
+        '400',
+        '401',
+        '404',
+        '503',
+      ]);
+    }
   });
 });

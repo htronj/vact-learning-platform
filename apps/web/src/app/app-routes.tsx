@@ -26,6 +26,9 @@ const LoginPage = lazy(() => import('../features/auth/login-page'));
 const AuthCallbackPage = lazy(
   () => import('../features/auth/auth-callback-page'),
 );
+const LibraryPage = lazy(async () => ({
+  default: (await import('../features/workspace/library-page')).LibraryPage,
+}));
 const demoPages =
   import.meta.env.MODE !== 'production-site'
     ? {
@@ -40,10 +43,6 @@ const demoPages =
         })),
         Exam: lazy(async () => ({
           default: (await import('../features/workspace/exam-page')).ExamPage,
-        })),
-        Library: lazy(async () => ({
-          default: (await import('../features/workspace/library-page'))
-            .LibraryPage,
         })),
         Mistakes: lazy(async () => ({
           default: (await import('../features/workspace/mistakes-page'))
@@ -244,15 +243,7 @@ export function AppRoutes({
           />
           <Route
             path="library"
-            element={
-              demo ? (
-                <demo.Library />
-              ) : (
-                <EmptyPage title="Thư viện tài liệu">
-                  Chưa có tài liệu được công bố.
-                </EmptyPage>
-              )
-            }
+            element={<LibraryPage demo={Boolean(demo)} />}
           />
           <Route
             path="mistakes"

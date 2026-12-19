@@ -53,9 +53,9 @@ from (values ('2511', '2521'), ('2512', '2521'), ('2515', '2521'), ('2511', '252
   ('2511', '2528'), ('2515', '2529'), ('2511', '2530')) as links(topic, resource);
 
 select ok(
-  has_function_privilege('authenticated', 'api.search_resources(text,uuid,uuid,text,text,integer,integer)', 'EXECUTE')
-    and not has_function_privilege('anon', 'api.search_resources(text,uuid,uuid,text,text,integer,integer)', 'EXECUTE')
-    and not has_function_privilege('service_role', 'api.search_resources(text,uuid,uuid,text,text,integer,integer)', 'EXECUTE')
+  has_function_privilege('authenticated', 'api.search_resources(text,uuid,uuid,text,text,integer,integer,boolean)', 'EXECUTE')
+    and not has_function_privilege('anon', 'api.search_resources(text,uuid,uuid,text,text,integer,integer,boolean)', 'EXECUTE')
+    and not has_function_privilege('service_role', 'api.search_resources(text,uuid,uuid,text,text,integer,integer,boolean)', 'EXECUTE')
     and not has_schema_privilege('authenticated', 'private', 'USAGE'),
   'Only authenticated clients can call the search RPC and its helpers remain private'
 );
@@ -143,7 +143,7 @@ select results_eq(
 );
 select results_eq(
   $$select jsonb_object_keys(to_jsonb(r)) from api.search_resources(null, null, null, 'link', null, 1, 1) as r order by 1$$,
-  $$values ('created_at'::text), ('description'::text), ('file_size'::text), ('file_type'::text),
+  $$values ('bookmarked'::text), ('created_at'::text), ('description'::text), ('file_size'::text), ('file_type'::text),
     ('id'::text), ('resource_type'::text), ('title'::text), ('total_count'::text)$$,
   'The RPC exposes only library metadata and the count'
 );

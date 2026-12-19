@@ -70,6 +70,7 @@ export {
 } from './schemas/resource-check';
 export {
   maxResourceFileSize,
+  resourceAccessQuerySchema,
   resourceAccessResponseSchema,
   resourceFileTypeSchema,
   resourceSearchQuerySchema,
@@ -77,9 +78,11 @@ export {
   resourceSummarySchema,
   resourceUploadRequestSchema,
   resourceUploadResponseSchema,
+  type ResourceAccessPurpose,
   type ResourceAccessResponse,
   type ResourceSearchQuery,
   type ResourceSearchResponse,
+  type ResourceSummary,
   type ResourceUploadRequest,
   type ResourceUploadResponse,
 } from './schemas/resources';

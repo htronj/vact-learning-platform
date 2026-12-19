@@ -60,6 +60,10 @@ export const resourceSearchQuerySchema = z.object({
   topicId: z.uuid().optional(),
   type: resourceTypeSchema.optional(),
   sort: z.enum(['newest', 'title', 'relevance']).optional(),
+  savedOnly: z.preprocess(
+    (value) => (value === 'true' ? true : value === 'false' ? false : value),
+    z.boolean().default(false),
+  ),
   page: z.coerce.number().int().positive().max(2_147_483_647).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });
@@ -72,6 +76,7 @@ export const resourceSummarySchema = z.object({
   fileType: z.string().nullable(),
   fileSize: z.number().int().positive().max(maxResourceFileSize).nullable(),
   createdAt: z.iso.datetime({ offset: true }),
+  bookmarked: z.boolean(),
 });
 
 export const resourceSearchResponseSchema = z.object({
@@ -86,6 +91,15 @@ export type ResourceSearchQuery = z.infer<typeof resourceSearchQuerySchema>;
 export type ResourceSearchResponse = z.infer<
   typeof resourceSearchResponseSchema
 >;
+export type ResourceSummary = z.infer<typeof resourceSummarySchema>;
+
+export const resourceAccessQuerySchema = z.object({
+  purpose: z.enum(['download', 'preview']).default('download'),
+});
+
+export type ResourceAccessPurpose = z.infer<
+  typeof resourceAccessQuerySchema
+>['purpose'];
 
 export const resourceAccessResponseSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('link'), url: z.url({ protocol: /^https$/ }) }),
