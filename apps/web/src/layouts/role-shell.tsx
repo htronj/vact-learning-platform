@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { ErrorBoundary, SectionError } from '../components/error-boundary';
 import { Icon, type IconName } from '../components/icon';
 import { useAccount } from '../features/auth/account-context';
 import {
@@ -246,13 +247,15 @@ export function RoleShell({
           className="main-content"
           tabIndex={-1}
         >
-          <Suspense fallback={<p role="status">Đang tải…</p>}>
-            <Outlet
-              context={
-                { dark, toggleTheme, account } satisfies AppOutletContext
-              }
-            />
-          </Suspense>
+          <ErrorBoundary resetKey={pathname} fallback={SectionError}>
+            <Suspense fallback={<p role="status">Đang tải…</p>}>
+              <Outlet
+                context={
+                  { dark, toggleTheme, account } satisfies AppOutletContext
+                }
+              />
+            </Suspense>
+          </ErrorBoundary>
         </main>
       </div>
       {!focusMode && (

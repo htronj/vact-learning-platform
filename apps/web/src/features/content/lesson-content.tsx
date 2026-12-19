@@ -9,6 +9,7 @@ import remarkMath from 'remark-math';
 // KaTeX runs with trust off, so \href, \includegraphics and similar are inert.
 const katexOptions = {
   throwOnError: false,
+  errorColor: 'var(--danger)',
   trust: false,
   strict: 'ignore',
   maxExpand: 200,

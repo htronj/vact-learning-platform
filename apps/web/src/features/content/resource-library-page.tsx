@@ -6,6 +6,7 @@ import {
 } from '@vact/contracts';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
+import { ErrorBoundary, SectionError } from '../../components/error-boundary';
 import { Icon } from '../../components/icon';
 import { PdfViewer } from '../../components/pdf-viewer';
 import { useAccount } from '../auth/account-context';
@@ -469,13 +470,15 @@ function PdfPreview({
             >
               Mở PDF trong thẻ mới
             </a>
-            <PdfViewer
-              key={retryCount}
-              url={preview.data}
-              title={item.title}
-              onRetry={retryPreview}
-              focusOnReady={retryCount > 0}
-            />
+            <ErrorBoundary resetKey={preview.data} fallback={SectionError}>
+              <PdfViewer
+                key={retryCount}
+                url={preview.data}
+                title={item.title}
+                onRetry={retryPreview}
+                focusOnReady={retryCount > 0}
+              />
+            </ErrorBoundary>
           </>
         )}
       </div>

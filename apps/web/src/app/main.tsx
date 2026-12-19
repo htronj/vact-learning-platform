@@ -12,7 +12,11 @@ if (!root) {
   throw new Error('Missing application root');
 }
 
-createRoot(root).render(
+createRoot(root, {
+  onCaughtError() {
+    // ErrorBoundary reports a stable code without logging the raw error.
+  },
+}).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>

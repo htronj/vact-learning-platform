@@ -48,7 +48,17 @@ describe('T019.5 lesson content rendering', () => {
   });
 
   it('does not render broken LaTeX as an error page', () => {
-    expect(render('$\\frac{1}{$')).toContain('katex-error');
+    const html = render(
+      'Nội dung trước.\n\n$\\frac{1}{$\n\nNội dung sau với $x^2$.',
+    );
+
+    expect(html).toContain('class="katex-error"');
+    expect(html).toContain('style="color:var(--danger)"');
+    expect(html).toContain('<p>Nội dung trước.</p>');
+    expect(html).toContain('<p>Nội dung sau với ');
+    expect(html).toContain(
+      '<annotation encoding="application/x-tex">x^2</annotation>',
+    );
   });
 });
 

@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { ErrorBoundary, SectionError } from '../../components/error-boundary';
 
 // Markdown and KaTeX load only where a lesson is shown.
 const LessonContent = lazy(() => import('./lesson-content'));
@@ -18,9 +19,11 @@ export function LessonArticle({ lesson }: { lesson: LessonArticleData }) {
       )}
       <h1 id="lesson-title">{lesson.title}</h1>
       {lesson.content?.trim() ? (
-        <Suspense fallback={<p role="status">Đang hiển thị nội dung…</p>}>
-          <LessonContent markdown={lesson.content} />
-        </Suspense>
+        <ErrorBoundary resetKey={lesson.content} fallback={SectionError}>
+          <Suspense fallback={<p role="status">Đang hiển thị nội dung…</p>}>
+            <LessonContent markdown={lesson.content} />
+          </Suspense>
+        </ErrorBoundary>
       ) : (
         <p className="muted">Bài giảng chưa có nội dung.</p>
       )}

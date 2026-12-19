@@ -1339,10 +1339,17 @@ dialog :focus-visible {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.math-error {
+.math-error,
+.lesson-body .katex-error {
   background: var(--danger-soft);
   color: var(--danger);
   overflow-wrap: anywhere;
+}
+.lesson-body .katex-error {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+}
+.lesson-body .katex-error::before {
+  content: 'Công thức lỗi: ';
 }
 
 /* T019.6 lesson order */
@@ -1365,4 +1372,13 @@ dialog :focus-visible {
 .lesson-order-row .button {
   min-width: 2.75rem;
   min-height: 2.75rem;
+}
+
+/* T021.3 section error fallback */
+.section-error {
+  padding: clamp(16px, 3vw, 32px);
+  max-inline-size: 40rem;
+}
+.section-error .button {
+  justify-self: start;
 }
