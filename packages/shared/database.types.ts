@@ -302,6 +302,20 @@ export type Database = {
           total_count: number;
         }[];
       };
+      set_lesson_progress: {
+        Args: {
+          p_completed: boolean;
+          p_lesson_id: string;
+          p_progress_percent: number;
+        };
+        Returns: {
+          completed_at: string;
+          lesson_id: string;
+          progress_percent: number;
+          status: string;
+          updated_at: string;
+        }[];
+      };
       set_resource_bookmark: {
         Args: { p_resource_id: string; p_saved: boolean };
         Returns: undefined;

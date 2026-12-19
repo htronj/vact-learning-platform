@@ -1,17 +1,21 @@
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import {
+  lessonProgressResponseSchema,
   problemDetailsSchema,
   publishedLessonSchema,
+  setLessonProgressSchema,
   topicIdParamsSchema,
   topicLessonsQuerySchema,
   topicLessonsResponseSchema,
 } from '@vact/contracts';
 import type { Context } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import type { SupabaseBindings } from '../../infrastructure/preview-examples';
 import type { SupabaseJwtBindings } from '../../infrastructure/supabase-jwt';
 import { requireBearer } from '../../middleware/require-bearer';
 import { createLessonReader } from './read-lessons';
+import { writeLessonProgress } from './write-lesson-progress';
 
 type LearnerEnv = {
   Bindings: SupabaseBindings & SupabaseJwtBindings;
@@ -31,7 +35,7 @@ const problem = <Status extends 400 | 404 | 503>(
   });
 
 function unavailable(c: LearnerContext) {
-  console.error('Lesson read failed', {
+  console.error('Lesson request failed', {
     code: 'LESSONS_UNAVAILABLE',
     requestId: c.var.requestId,
   });
@@ -54,13 +58,21 @@ const commonErrors = {
 };
 const security = [{ bearerAuth: [] }];
 const noStore = { 'Cache-Control': 'no-store' };
+const lessonIdParams = z.object({ id: publishedLessonSchema.shape.id });
+const invalidRequest = (c: LearnerContext) =>
+  problem(c, 400, 'INVALID_LESSON_REQUEST', 'Invalid request');
 
 export const learnerLessonRoutes = new OpenAPIHono<LearnerEnv>({
   defaultHook: (result, c) => {
-    if (!result.success) {
-      return problem(c, 400, 'INVALID_LESSON_REQUEST', 'Invalid request');
-    }
+    if (!result.success) return invalidRequest(c);
   },
+});
+
+learnerLessonRoutes.onError((error, c) => {
+  if (error instanceof HTTPException && error.status === 400) {
+    return invalidRequest(c);
+  }
+  throw error;
 });
 
 learnerLessonRoutes.openapi(
@@ -103,7 +115,7 @@ learnerLessonRoutes.openapi(
       'Drafts and lessons under hidden topics answer 404 for every role.',
     middleware: [requireBearer] as const,
     security,
-    request: { params: z.object({ id: publishedLessonSchema.shape.id }) },
+    request: { params: lessonIdParams },
     responses: {
       200: {
         description: 'Published lesson',
@@ -118,6 +130,46 @@ learnerLessonRoutes.openapi(
     const result = await reader?.lesson(c.req.valid('param').id);
     if (result?.kind === 'ok') return c.json(result.data, 200, noStore);
     if (result?.kind === 'missing') {
+      return problem(c, 404, 'LESSON_NOT_FOUND', 'Lesson not found');
+    }
+    return unavailable(c);
+  },
+);
+
+learnerLessonRoutes.openapi(
+  createRoute({
+    method: 'put',
+    path: '/api/v1/lessons/{id}/progress',
+    summary: 'Set the caller’s progress on a visible lesson',
+    middleware: [requireBearer] as const,
+    security,
+    request: {
+      params: lessonIdParams,
+      body: {
+        required: true,
+        content: { 'application/json': { schema: setLessonProgressSchema } },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Saved lesson progress',
+        content: {
+          'application/json': { schema: lessonProgressResponseSchema },
+        },
+      },
+      404: errorResponse('Lesson not found or not visible to the caller'),
+      ...commonErrors,
+    },
+  }),
+  async (c) => {
+    const result = await writeLessonProgress(
+      c.req.valid('param').id,
+      c.req.valid('json'),
+      c.var.accessToken,
+      c.env,
+    );
+    if (result.kind === 'ok') return c.json(result.data, 200, noStore);
+    if (result.kind === 'missing') {
       return problem(c, 404, 'LESSON_NOT_FOUND', 'Lesson not found');
     }
     return unavailable(c);

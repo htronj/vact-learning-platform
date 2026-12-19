@@ -64,3 +64,7 @@ Căn cứ Word v2.2 §53, §58 và [ma trận T014](T014-Ma-tran-phan-quyen.md).
   - `status` gồm `in_progress` và `completed`. `completed` luôn đi cùng 100 % và có `completed_at`; `in_progress` không có `completed_at`.
   - `progress_percent` là `numeric(5,2)` trong khoảng 0–100. Xoá hồ sơ hoặc bài học thì xoá luôn tiến độ.
   - Người học chỉ đọc được dòng của mình. Client chưa được ghi trực tiếp: T022.2 thêm RPC lấy người học từ token và chỉ cho ghi bài học mà người đó đọc được.
+- **Ghi tiến độ (T022.2).** `PUT /api/v1/lessons/{id}/progress` gọi `api.set_lesson_progress` (SECURITY INVOKER) bằng token người học. RPC không có tham số người dùng, body thừa trường như `userId` bị từ chối.
+  - RLS chỉ cho ghi dòng có `user_id = auth.uid()` trên bài học hiện trong `api.lessons`. Bài nháp, bài thuộc chuyên đề ẩn và bài không tồn tại đều trả 404.
+  - Quyền cột chỉ gồm `status` và `progress_percent`. Trigger đặt `updated_at` và `completed_at` từ server, nên kể cả ghi thẳng vào bảng cũng không đặt lùi được thời điểm hoàn thành.
+  - Phần trăm có quá 2 chữ số thập phân bị từ chối, không làm tròn. Ghi sau thắng: người học có thể quay lại `in_progress`, khi đó `completed_at` bị xoá.
