@@ -56,3 +56,11 @@ Căn cứ Word v2.2 §53, §58 và [ma trận T014](T014-Ma-tran-phan-quyen.md).
 - **Tải tài nguyên (T020.7, cập nhật hướng cấp URL tải).** Hono tra quyền bằng RLS với token người gọi, sau đó dùng `SUPABASE_SECRET_KEY` để ký URL tệp có hạn 300 giây. URL tải về yêu cầu `Content-Disposition: attachment`. Có thể xem PDF trực tiếp trên origin riêng của Supabase vì tệp đã qua kiểm tra magic bytes PDF và được lưu với kiểu `application/pdf`.
   - Bất biến: bucket `documents` không bao giờ có policy SELECT cho người dùng. RPC truy cập trả `storage_path` cho người được xem, nên chỉ biết key không được đồng nghĩa với có quyền tải.
 - **Xem và tải tài liệu (T020.6/T020.7, chủ dự án chốt 19/12/2026).** PDF có cả xem trước inline (`purpose=preview`, URL ký không kèm `download`, hiển thị trên origin Supabase) và tải về (`attachment`). Các loại tệp khác chỉ tải về. Quy tắc "luôn attachment" của T020.7 được thay bằng quy tắc này. T020.8 kiểm cả hai đường với người ngoài phạm vi và người có quyền.
+
+## T022 — Tiến độ bài học
+
+- **Bảng `core.lesson_progress` (T022.1).** Hai điểm T004.4 còn để chờ được chốt tạm như sau, có thể đổi trước khi T022.2 dùng:
+  - Khoá chính ghép (`user_id`, `lesson_id`) là khoá upsert. Mỗi người học có đúng một dòng cho mỗi bài.
+  - `status` gồm `in_progress` và `completed`. `completed` luôn đi cùng 100 % và có `completed_at`; `in_progress` không có `completed_at`.
+  - `progress_percent` là `numeric(5,2)` trong khoảng 0–100. Xoá hồ sơ hoặc bài học thì xoá luôn tiến độ.
+  - Người học chỉ đọc được dòng của mình. Client chưa được ghi trực tiếp: T022.2 thêm RPC lấy người học từ token và chỉ cho ghi bài học mà người đó đọc được.
