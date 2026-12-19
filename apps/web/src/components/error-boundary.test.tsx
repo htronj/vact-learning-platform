@@ -1,6 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { ErrorBoundary, isChunkLoadError, SectionError } from './error-boundary';
+import {
+  ErrorBoundary,
+  isChunkLoadError,
+  SectionError,
+} from './error-boundary';
 
 describe('isChunkLoadError', () => {
   it.each([
@@ -8,7 +12,9 @@ describe('isChunkLoadError', () => {
     new TypeError('Importing a module script failed'),
     new TypeError('failed to fetch'),
     new TypeError('ChunkLoadError: Loading chunk failed'),
-    Object.assign(new Error('Loading chunk failed'), { name: 'ChunkLoadError' }),
+    Object.assign(new Error('Loading chunk failed'), {
+      name: 'ChunkLoadError',
+    }),
   ])('recognizes %s', (error) => {
     expect(isChunkLoadError(error)).toBe(true);
   });
