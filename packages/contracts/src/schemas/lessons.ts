@@ -103,3 +103,18 @@ export const topicLessonsResponseSchema = z.object({
 export type PublishedLesson = z.infer<typeof publishedLessonSchema>;
 export type TopicLessonsQuery = z.infer<typeof topicLessonsQuerySchema>;
 export type TopicLessonsResponse = z.infer<typeof topicLessonsResponseSchema>;
+
+export const setLessonProgressSchema = z.strictObject({
+  progressPercent: z.number().min(0).max(100).multipleOf(0.01),
+  completed: z.boolean(),
+});
+
+export const lessonProgressResponseSchema = z.object({
+  lessonId: z.uuid(),
+  status: z.enum(['in_progress', 'completed']),
+  progressPercent: z.number(),
+  completedAt: z.iso.datetime({ offset: true }).nullable(),
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+
+export type SetLessonProgress = z.infer<typeof setLessonProgressSchema>;

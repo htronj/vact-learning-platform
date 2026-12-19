@@ -33,11 +33,15 @@ select throws_ok(
     values ('00000000-0000-4000-8000-000000002201', '00000000-0000-4000-8000-000000002211', -1)$$,
   '23514', null, 'A negative progress is rejected'
 );
+-- The T022.2 stamp trigger normalises completed rows; switch it off to show
+-- the CHECK itself still guards the table.
+set local session_replication_role = replica;
 select throws_ok(
   $$insert into core.lesson_progress (user_id, lesson_id, status, progress_percent)
     values ('00000000-0000-4000-8000-000000002201', '00000000-0000-4000-8000-000000002211', 'completed', 80)$$,
   '23514', null, 'Completed means 100 % with a completion time'
 );
+set local session_replication_role = origin;
 select throws_ok(
   $$insert into core.lesson_progress (user_id, lesson_id, status)
     values ('00000000-0000-4000-8000-000000002201', '00000000-0000-4000-8000-000000002211', 'started')$$,
@@ -71,7 +75,7 @@ select ok(
     and not has_table_privilege('authenticated', 'core.lesson_progress', 'UPDATE')
     and not has_table_privilege('authenticated', 'core.lesson_progress', 'DELETE')
     and not has_table_privilege('anon', 'core.lesson_progress', 'SELECT'),
-  'Clients may only read; writes wait for the T022.2 RPC'
+  'Authenticated writes have no table-wide grants, and anon cannot read'
 );
 
 set local role authenticated;
@@ -82,9 +86,10 @@ select results_eq(
   'A learner sees only their own progress'
 );
 select throws_ok(
-  $$insert into core.lesson_progress (user_id, lesson_id)
-    values ('00000000-0000-4000-8000-000000002201', '00000000-0000-4000-8000-000000002212')$$,
-  '42501', null, 'A learner cannot write progress directly'
+  $$update core.lesson_progress
+    set user_id = '00000000-0000-4000-8000-000000002202'
+    where lesson_id = '00000000-0000-4000-8000-000000002211'$$,
+  '42501', null, 'A learner cannot reassign an owned progress row'
 );
 reset role;
 
