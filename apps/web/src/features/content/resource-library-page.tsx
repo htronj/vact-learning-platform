@@ -7,6 +7,7 @@ import {
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { Icon } from '../../components/icon';
+import { PdfViewer } from '../../components/pdf-viewer';
 import { useAccount } from '../auth/account-context';
 import { Modal, PageHeader, Symbol } from '../workspace/workspace';
 import {
@@ -424,6 +425,7 @@ function PdfPreview({
   item: ResourceSummary;
   onClose: () => void;
 }) {
+  const [retryCount, setRetryCount] = useState(0);
   const preview = useQuery({
     queryKey: ['library-preview', userId, item.id],
     queryFn: async ({ signal }) => {
@@ -438,10 +440,16 @@ function PdfPreview({
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+
+  function retryPreview() {
+    setRetryCount((count) => count + 1);
+    void preview.refetch();
+  }
+
   return (
     <Modal title={item.title} onClose={onClose}>
       <div className="library-pdf">
-        {preview.isPending ? (
+        {preview.isPending || preview.isFetching ? (
           <p role="status">Đang mở bản xem trước…</p>
         ) : preview.isError ? (
           <RetryError
@@ -449,7 +457,7 @@ function PdfPreview({
               preview.error,
               'Không mở được bản xem trước.',
             )}
-            retry={() => void preview.refetch()}
+            retry={retryPreview}
           />
         ) : (
           <>
@@ -461,10 +469,12 @@ function PdfPreview({
             >
               Mở PDF trong thẻ mới
             </a>
-            <iframe
-              title={`Xem trước PDF: ${item.title}`}
-              src={preview.data}
-              referrerPolicy="no-referrer"
+            <PdfViewer
+              key={retryCount}
+              url={preview.data}
+              title={item.title}
+              onRetry={retryPreview}
+              focusOnReady={retryCount > 0}
             />
           </>
         )}
