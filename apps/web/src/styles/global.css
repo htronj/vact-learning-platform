@@ -1258,6 +1258,32 @@ dialog :focus-visible {
   display: none;
 }
 
+.math-display {
+  display: block;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.25em;
+  text-align: center;
+}
+.math-display > .katex-display {
+  inline-size: max-content;
+  min-inline-size: 100%;
+}
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.math-error {
+  background: var(--danger-soft);
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
 /* T019.6 lesson order */
 .lesson-order-list {
   display: grid;
