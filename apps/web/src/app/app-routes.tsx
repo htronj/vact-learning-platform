@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router';
+import { ExamRoomPage } from '../features/assessment/exam-room-page';
 import { AccountProvider } from '../features/auth/account-context';
 import { ForbiddenPage } from '../features/auth/forbidden-page';
 import { RequireRole } from '../features/auth/require-role';
@@ -41,9 +42,6 @@ const demoPages =
         })),
         ExamHub: lazy(async () => ({
           default: (await import('../features/workspace/exam-page')).ExamHub,
-        })),
-        Exam: lazy(async () => ({
-          default: (await import('../features/workspace/exam-page')).ExamPage,
         })),
         Mistakes: lazy(async () => ({
           default: (await import('../features/workspace/mistakes-page'))
@@ -238,13 +236,7 @@ export function AppRoutes({
           />
           <Route
             path="exam/:id"
-            element={
-              demo ? (
-                <demo.Exam />
-              ) : (
-                <EmptyPage title="Phòng thi">Chưa có lượt làm bài.</EmptyPage>
-              )
-            }
+            element={<ExamRoomPage demo={Boolean(demo)} />}
           />
           <Route
             path="library"
