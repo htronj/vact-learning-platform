@@ -1794,3 +1794,77 @@ dialog :focus-visible {
     grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
   }
 }
+
+/* T033.2 exam stimulus panel, data tables, figures and LaTeX ergonomics */
+.exam-stimulus-card {
+  display: grid;
+  gap: 12px;
+}
+.exam-option-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.exam-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-alt);
+}
+.exam-data-table {
+  width: 100%;
+  min-width: 280px;
+  border-collapse: collapse;
+}
+.exam-data-table caption {
+  text-align: left;
+  padding: 10px 12px 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.exam-data-table th,
+.exam-data-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.exam-data-table thead th {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+}
+.exam-data-table tbody tr:last-child th,
+.exam-data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.exam-figure {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-alt);
+}
+.exam-figure img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  border-radius: 6px;
+}
+.exam-question-card .question-text {
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.exam-passage .katex,
+.exam-question-card .katex {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: middle;
+}
