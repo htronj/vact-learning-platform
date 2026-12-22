@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(6);
+select plan(11);
 
 select results_eq(
   $$insert into core.topic_prerequisites (topic_id, prerequisite_topic_id)
@@ -43,6 +43,37 @@ select ok(
       where has_table_privilege(r.role_name, 'core.topic_prerequisites', 'SELECT, INSERT, UPDATE, DELETE')
     ),
   'RLS is enabled and Data API roles have no table grants'
+);
+
+select lives_ok(
+  $$insert into core.topic_prerequisites (topic_id, prerequisite_topic_id)
+    values ('00000000-0000-4000-8000-000000001703', '00000000-0000-4000-8000-000000001702')$$,
+  'A chain of three topics is accepted'
+);
+
+select throws_ok(
+  $$insert into core.topic_prerequisites (topic_id, prerequisite_topic_id)
+    values ('00000000-0000-4000-8000-000000001701', '00000000-0000-4000-8000-000000001703')$$,
+  '23514', 'TOPIC_PREREQUISITE_CYCLE', 'Adding a back edge cannot close a three-topic cycle'
+);
+
+select throws_ok(
+  $$update core.topic_prerequisites set prerequisite_topic_id = '00000000-0000-4000-8000-000000001703'
+    where topic_id = '00000000-0000-4000-8000-000000001702'$$,
+  '23514', 'TOPIC_PREREQUISITE_CYCLE', 'Updating an existing edge cannot create a cycle'
+);
+
+select throws_ok(
+  $$insert into core.topic_prerequisites (topic_id, prerequisite_topic_id) values
+    ('00000000-0000-4000-8000-000000001704', '00000000-0000-4000-8000-000000001705'),
+    ('00000000-0000-4000-8000-000000001705', '00000000-0000-4000-8000-000000001704')$$,
+  '23514', 'TOPIC_PREREQUISITE_CYCLE', 'A multi-row insert cannot create a two-topic cycle'
+);
+
+select ok(
+  not has_function_privilege('authenticated', 'private.check_topic_prerequisite_cycle()', 'EXECUTE')
+    and not has_table_privilege('authenticated', 'private.topic_prerequisite_graph_lock', 'UPDATE'),
+  'Authenticated callers cannot invoke the checker or modify the lock directly'
 );
 
 select * from finish();
