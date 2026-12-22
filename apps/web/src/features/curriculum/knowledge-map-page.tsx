@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import type { KnowledgeMapResponse } from '@vact/contracts';
+import { useState } from 'react';
 import { Link, NavLink, useParams } from 'react-router';
 import { Icon } from '../../components/icon';
 import { useAccount } from '../auth/account-context';
@@ -8,6 +10,7 @@ import {
   knowledgeMapFailureKind,
   knowledgeMapQueryOptions,
 } from './knowledge-map-api';
+import { KnowledgeMapGraph } from './knowledge-map-graph';
 import { sampleKnowledgeMaps } from './knowledge-map-sample';
 import { PrerequisiteListView } from './prerequisite-list';
 import {
@@ -16,8 +19,61 @@ import {
   type SubjectCode,
 } from './topic-route';
 
-/** Route target for /learn/:subjectCode/map (T078.4, extended in T078.5). */
-export function KnowledgeMapPage({ demo = isDemo }: { demo?: boolean }) {
+export type KnowledgeMapDisplayMode = 'graph' | 'list';
+
+function KnowledgeMapContent({
+  subjectCode,
+  map,
+  initialMode = 'graph',
+}: {
+  subjectCode: SubjectCode;
+  map: KnowledgeMapResponse;
+  initialMode?: KnowledgeMapDisplayMode;
+}) {
+  const [mode, setMode] = useState<KnowledgeMapDisplayMode>(initialMode);
+  return (
+    <div className="stack">
+      <div
+        className="row wrap km-view-switch"
+        role="group"
+        aria-label="Chế độ hiển thị bản đồ kiến thức"
+      >
+        <button
+          type="button"
+          className="button small"
+          aria-pressed={mode === 'graph'}
+          onClick={() => setMode('graph')}
+        >
+          <Icon name="map" size={16} />
+          Đồ thị bản đồ
+        </button>
+        <button
+          type="button"
+          className="button small"
+          aria-pressed={mode === 'list'}
+          onClick={() => setMode('list')}
+        >
+          <Icon name="grid" size={16} />
+          Danh sách tiên quyết
+        </button>
+      </div>
+      {mode === 'graph' ? (
+        <KnowledgeMapGraph subjectCode={subjectCode} map={map} />
+      ) : (
+        <PrerequisiteListView subjectCode={subjectCode} map={map} />
+      )}
+    </div>
+  );
+}
+
+/** Route target for /learn/:subjectCode/map (T078.4 list + T078.5 graph). */
+export function KnowledgeMapPage({
+  demo = isDemo,
+  initialMode = 'graph',
+}: {
+  demo?: boolean;
+  initialMode?: KnowledgeMapDisplayMode;
+}) {
   const { subjectCode } = useParams();
   const userId = useAccount()?.userId;
 
@@ -104,10 +160,11 @@ export function KnowledgeMapPage({ demo = isDemo }: { demo?: boolean }) {
               </Link>
             </div>
           </section>
-          <PrerequisiteListView
+          <KnowledgeMapContent
             key={validCode}
             subjectCode={validCode}
             map={sampleKnowledgeMaps[validCode]}
+            initialMode={initialMode}
           />
         </div>
       ) : failure === 'unauthorized' ? (
@@ -149,10 +206,11 @@ export function KnowledgeMapPage({ demo = isDemo }: { demo?: boolean }) {
           </div>
         </section>
       ) : liveMap ? (
-        <PrerequisiteListView
+        <KnowledgeMapContent
           key={validCode}
           subjectCode={validCode}
           map={liveMap}
+          initialMode={initialMode}
         />
       ) : null}
     </div>
