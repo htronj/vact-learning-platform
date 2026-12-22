@@ -1,0 +1,226 @@
+import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { Icon } from '../../components/icon';
+import { Modal } from '../workspace/workspace';
+import type { ExamAttemptSnapshot, ExamQuestion } from './exam-types';
+
+function formatDuration(minutes: number) {
+  const safeMinutes = Math.max(0, Math.floor(minutes));
+  return `${String(safeMinutes).padStart(2, '0')}:00`;
+}
+
+export type ExamRoomShellProps = {
+  attempt: ExamAttemptSnapshot;
+  currentOrder?: number;
+  onSelectOrder?: (order: number) => void;
+  timerText?: string;
+  dark?: boolean;
+  onToggleTheme?: () => void;
+  headerActions?: ReactNode;
+  renderQuestionArea?: (question: ExamQuestion) => ReactNode;
+  renderPalette?: () => ReactNode;
+  footerActions?: ReactNode;
+};
+
+/**
+ * Focus Mode two-region exam room shell following wireframe T003.4:
+ * left region renders the active question (and shared stimulus when present),
+ * right region renders the 4-section question palette (modal drawer on mobile).
+ */
+export function ExamRoomShell({
+  attempt,
+  currentOrder: controlledOrder,
+  onSelectOrder,
+  timerText,
+  dark = false,
+  onToggleTheme,
+  headerActions,
+  renderQuestionArea,
+  renderPalette,
+  footerActions,
+}: ExamRoomShellProps) {
+  const firstOrder = attempt.questions[0]?.order ?? 1;
+  const [uncontrolledOrder, setUncontrolledOrder] = useState(firstOrder);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  const activeOrder = controlledOrder ?? uncontrolledOrder;
+  const currentQuestion =
+    attempt.questions.find((item) => item.order === activeOrder) ??
+    attempt.questions[0];
+
+  const selectOrder = (order: number) => {
+    if (onSelectOrder) onSelectOrder(order);
+    else setUncontrolledOrder(order);
+    setPaletteOpen(false);
+  };
+
+  if (!currentQuestion) {
+    return (
+      <div className="exam-page">
+        <section className="card">
+          <h1>{attempt.title}</h1>
+          <p className="muted">Đề thi này chưa có câu hỏi để hiển thị.</p>
+          <Link className="button primary" to="/exam">
+            Về sảnh luyện đề
+          </Link>
+        </section>
+      </div>
+    );
+  }
+
+  const activeSection = attempt.sections.find(
+    (section) => section.code === currentQuestion.sectionCode,
+  );
+  const activeGroup = currentQuestion.groupId
+    ? attempt.groups.find((group) => group.id === currentQuestion.groupId)
+    : undefined;
+
+  const renderDefaultPalette = (inModal: boolean) => (
+    <div className="exam-palette-inner">
+      <div className="between">
+        {!inModal ? <h2>Bảng câu hỏi</h2> : <span className="muted small">Tổng số câu</span>}
+        <span className="badge primary exam-numeric">
+          {attempt.questions.length} câu
+        </span>
+      </div>
+      <div className="palette-list">
+        {attempt.sections.map((section) => {
+          const sectionQuestions = attempt.questions.filter(
+            (q) => q.sectionCode === section.code,
+          );
+          if (sectionQuestions.length === 0) return null;
+          return (
+            <section key={section.code} className="exam-palette-section">
+              <h3>{section.name}</h3>
+              <div className="number-grid">
+                {sectionQuestions.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="number exam-numeric"
+                    aria-current={
+                      item.order === currentQuestion.order ? 'step' : undefined
+                    }
+                    aria-label={`Câu ${item.order}`}
+                    onClick={() => selectOrder(item.order)}
+                  >
+                    {item.order}
+                  </button>
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const asidePalette = renderPalette ? renderPalette() : renderDefaultPalette(false);
+  const modalPalette = renderPalette ? renderPalette() : renderDefaultPalette(true);
+
+  const defaultQuestionArea = (
+    <div className="question-grid">
+      {activeGroup && (
+        <section
+          className="card exam-stimulus-card"
+          aria-label={activeGroup.title}
+        >
+          <h2>{activeGroup.title}</h2>
+          {activeGroup.passage && (
+            <p className="exam-passage">{activeGroup.passage}</p>
+          )}
+        </section>
+      )}
+      <section className="card exam-question-card" aria-live="polite">
+        <div className="between wrap">
+          <h2>
+            Câu {currentQuestion.order}{' '}
+            <span className="muted small exam-numeric">
+              / {attempt.questions.length}
+            </span>
+          </h2>
+          {activeSection && (
+            <span className="badge primary">{activeSection.name}</span>
+          )}
+        </div>
+        <p className="question-text">{currentQuestion.prompt}</p>
+        <ol className="exam-static-options">
+          {currentQuestion.options.map((option) => (
+            <li key={option.id} className="exam-static-option">
+              <strong className="exam-option-key">{option.label}</strong>
+              <span>{option.content}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  );
+
+  return (
+    <div className="exam-page">
+      <header className="exam-header between wrap">
+        <div className="row wrap">
+          <Link to="/exam" className="button small">
+            <Icon name="arrowLeft" size={16} />
+            Thoát
+          </Link>
+          <div>
+            <h1>{attempt.title}</h1>
+            <p className="muted small">
+              {attempt.mode === 'exam' ? 'Chế độ phòng thi' : 'Chế độ luyện tập'}
+              {attempt.isSample ? ' · Đề mẫu' : ''} · {attempt.questions.length}{' '}
+              câu
+            </p>
+          </div>
+        </div>
+        <div className="row wrap">
+          {onToggleTheme && (
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={dark ? 'Chuyển chế độ sáng' : 'Chuyển chế độ tối'}
+              onClick={onToggleTheme}
+            >
+              <Icon name={dark ? 'sun' : 'moon'} />
+            </button>
+          )}
+          <span
+            className="badge warning exam-numeric"
+            aria-label="Thời gian làm bài"
+          >
+            <Icon name="timer" size={15} />
+            {timerText ?? formatDuration(attempt.durationMinutes)}
+          </span>
+          <button
+            type="button"
+            className="button small palette-toggle"
+            aria-expanded={paletteOpen}
+            onClick={() => setPaletteOpen(true)}
+          >
+            <Icon name="grid" size={16} />
+            Bảng câu
+          </button>
+          {headerActions}
+        </div>
+      </header>
+
+      <div className="exam-grid">
+        <section className="stack" aria-label="Vùng câu hỏi">
+          {renderQuestionArea
+            ? renderQuestionArea(currentQuestion)
+            : defaultQuestionArea}
+          {footerActions}
+        </section>
+        <aside className="card exam-palette" aria-label="Bảng câu hỏi">
+          {asidePalette}
+        </aside>
+      </div>
+
+      {paletteOpen && (
+        <Modal title="Bảng câu hỏi" onClose={() => setPaletteOpen(false)}>
+          {modalPalette}
+        </Modal>
+      )}
+    </div>
+  );
+}

@@ -75,8 +75,8 @@ export function ExamHub() {
           <h2>Đề thi thử V-ACT 03</h2>
           <p>120 câu · 150 phút · 1.200 điểm mô phỏng</p>
           <div className="hero-actions">
-            <Link to="/exam/3" className="button white">
-              Tiếp tục làm bài <Icon name="arrowRight" />
+            <Link to="/exam/sample" className="button white">
+              Mở phòng thi đề mẫu <Icon name="arrowRight" />
             </Link>
           </div>
         </section>
