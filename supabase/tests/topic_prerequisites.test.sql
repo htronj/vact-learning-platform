@@ -39,10 +39,14 @@ select throws_ok(
 select ok(
   (select relrowsecurity from pg_catalog.pg_class where oid = 'core.topic_prerequisites'::regclass)
     and not exists (
-      select 1 from (values ('anon'), ('authenticated'), ('service_role')) as r(role_name)
+      select 1 from (values ('anon'), ('service_role')) as r(role_name)
       where has_table_privilege(r.role_name, 'core.topic_prerequisites', 'SELECT, INSERT, UPDATE, DELETE')
-    ),
-  'RLS is enabled and Data API roles have no table grants'
+    )
+    and has_table_privilege('authenticated', 'core.topic_prerequisites', 'SELECT')
+    and not has_table_privilege('authenticated', 'core.topic_prerequisites', 'INSERT')
+    and not has_table_privilege('authenticated', 'core.topic_prerequisites', 'UPDATE')
+    and not has_table_privilege('authenticated', 'core.topic_prerequisites', 'DELETE'),
+  'RLS is enabled and authenticated callers only have read access to core.topic_prerequisites'
 );
 
 select * from finish();

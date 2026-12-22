@@ -38,3 +38,35 @@ export const subjectTopicsResponseSchema = z.object({
 
 export type SubjectTopic = z.infer<typeof subjectTopicSchema>;
 export type SubjectTopicsResponse = z.infer<typeof subjectTopicsResponseSchema>;
+
+export const knowledgeMapSubjectSchema = z.object({
+  id: z.uuid(),
+  name: z.string().min(1),
+  code: z.string().min(1),
+});
+
+export const knowledgeMapNodeSchema = topicSummarySchema.extend({
+  parentId: z.uuid().nullable(),
+  description: z.string().nullable(),
+  sortOrder: z.number().int().positive(),
+  lessonCount: z.number().int().nonnegative(),
+  completedCount: z.number().int().nonnegative(),
+  percent: z.number().int().min(0).max(100),
+});
+
+export const knowledgeMapEdgeSchema = z.object({
+  prerequisiteTopicId: z.uuid(),
+  topicId: z.uuid(),
+});
+
+/** Directed prerequisite graph for one subject with the caller's own progress. */
+export const knowledgeMapResponseSchema = z.object({
+  subject: knowledgeMapSubjectSchema,
+  nodes: z.array(knowledgeMapNodeSchema),
+  edges: z.array(knowledgeMapEdgeSchema),
+});
+
+export type KnowledgeMapSubject = z.infer<typeof knowledgeMapSubjectSchema>;
+export type KnowledgeMapNode = z.infer<typeof knowledgeMapNodeSchema>;
+export type KnowledgeMapEdge = z.infer<typeof knowledgeMapEdgeSchema>;
+export type KnowledgeMapResponse = z.infer<typeof knowledgeMapResponseSchema>;
