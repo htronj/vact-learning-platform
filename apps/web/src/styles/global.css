@@ -1526,3 +1526,170 @@ dialog :focus-visible {
     min-height: 44px;
   }
 }
+
+/* T078.5 knowledge map interactive graph */
+.km-view-switch {
+  gap: 8px;
+}
+.km-graph-card {
+  display: grid;
+  gap: 14px;
+}
+.km-graph-header {
+  align-items: flex-start;
+  gap: 12px;
+}
+.km-graph-controls {
+  gap: 6px;
+}
+.km-graph-legend {
+  gap: 8px;
+}
+.km-graph-viewport {
+  position: relative;
+  width: 100%;
+  max-height: min(68dvh, 540px);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  scroll-padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-alt);
+}
+.km-graph-sizer {
+  position: relative;
+  min-width: 100%;
+}
+.km-graph-canvas {
+  position: relative;
+  transform-origin: top left;
+}
+.km-graph-svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.km-graph-edge {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+  transition: stroke 140ms ease, stroke-width 140ms ease;
+}
+.km-graph-edge.active {
+  stroke: var(--primary);
+  stroke-width: 3;
+  opacity: 1;
+}
+.km-edge-arrow {
+  fill: var(--line);
+}
+.km-edge-arrow.active {
+  fill: var(--primary);
+}
+.km-graph-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+.km-graph-node:hover,
+.km-graph-node.selected {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.km-graph-node.status-completed {
+  border-color: var(--success);
+}
+.km-graph-node.status-in_progress {
+  border-color: var(--primary);
+}
+.km-graph-node-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink);
+}
+.km-graph-node.status-completed .km-graph-node-top svg {
+  color: var(--success);
+}
+.km-graph-node.status-in_progress .km-graph-node-top svg {
+  color: var(--primary);
+}
+.km-graph-node-name {
+  font-weight: 700;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.km-graph-node-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.km-graph-node-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+}
+.km-graph-node.status-completed .km-graph-node-bar > span {
+  background: var(--success);
+}
+.km-graph-node-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.km-graph-node-warn {
+  color: var(--warning);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.km-graph-focus-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+@media (max-width: 760px) {
+  .km-view-switch .button.small,
+  .km-graph-controls .button.small,
+  .km-graph-focus-bar .button.small {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .km-graph-viewport {
+    max-height: 60dvh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .km-graph-edge,
+  .km-graph-node {
+    transition: none;
+  }
+}
