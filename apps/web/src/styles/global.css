@@ -1941,3 +1941,109 @@ dialog :focus-visible {
     transition: none;
   }
 }
+
+/* T033.4 question palette status symbols */
+.exam-palette-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.exam-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.exam-legend-swatch {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-alt);
+}
+.exam-legend-swatch.answered {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.exam-legend-swatch.unanswered {
+  border-style: dashed;
+  border-color: var(--line);
+}
+.exam-legend-swatch.marked {
+  border-color: var(--energy);
+  background: var(--energy-soft);
+  color: var(--energy);
+}
+.exam-palette-filters {
+  gap: 6px;
+}
+.exam-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(272px, 0.3fr);
+}
+.number-grid {
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  gap: 6px;
+}
+.number {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 4px 2px;
+}
+.number.unanswered {
+  border-style: dashed;
+  border-color: var(--line);
+}
+.number.answered {
+  border-style: solid;
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
+  font-weight: 700;
+}
+.number.marked {
+  border-color: var(--energy);
+}
+.number[aria-current='step'] {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+.number-value {
+  display: block;
+  font-size: 0.85rem;
+  line-height: 1.1;
+}
+.number-markers {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 11px;
+  line-height: 0;
+}
+.number-check {
+  color: var(--primary);
+}
+.number-flag {
+  color: var(--energy);
+}
+.exam-mark-btn[aria-pressed='true'] {
+  border-color: var(--energy);
+  background: var(--energy-soft);
+  color: var(--energy);
+}
+@media (max-width: 760px) {
+  .exam-palette-filters .button.small,
+  .exam-mark-btn {
+    min-height: 44px;
+  }
+}
