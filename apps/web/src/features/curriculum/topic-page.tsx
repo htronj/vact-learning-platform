@@ -4,12 +4,18 @@ import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { TopicLessons } from '../content/topic-lessons';
 import { EmptyPage, PageHeader } from '../workspace/workspace';
+import { TopicPrerequisitesSection } from './prerequisite-list';
 import {
   topicFailureKind,
   topicQueryOptions,
   type TopicFailure,
 } from './topic-api';
-import { parseTopicRoute, topicPath, type SubjectCode } from './topic-route';
+import {
+  knowledgeMapPath,
+  parseTopicRoute,
+  topicPath,
+  type SubjectCode,
+} from './topic-route';
 
 const subjectNames = {
   vi: 'Tiếng Việt',
@@ -66,6 +72,15 @@ export function TopicPage() {
           />
         ) : null
       }
+      prerequisites={
+        data ? (
+          <TopicPrerequisitesSection
+            subjectCode={route.subjectCode}
+            subjectId={data.topic.subjectId}
+            topicId={route.topicId}
+          />
+        ) : null
+      }
     />
   );
 }
@@ -82,6 +97,7 @@ export function TopicView({
   retrying = false,
   onRetry,
   lessons,
+  prerequisites,
 }: {
   subjectCode: SubjectCode;
   topicId: string;
@@ -90,6 +106,8 @@ export function TopicView({
   onRetry?: () => void;
   /** Lesson list for the success state; kept out so the view stays pure. */
   lessons?: ReactNode;
+  /** Foundation prerequisites panel; kept out so the view stays pure. */
+  prerequisites?: ReactNode;
 }) {
   const subjectName = subjectNames[subjectCode];
   const backLink = (
@@ -159,7 +177,12 @@ export function TopicView({
       <PageHeader
         title={topic.name}
         description={topic.description ?? subjectName}
-      />
+      >
+        <Link className="button small" to={knowledgeMapPath(subjectCode)}>
+          Bản đồ kiến thức
+        </Link>
+      </PageHeader>
+      {prerequisites}
       {lessons}
       <section className="card" aria-labelledby="topic-children-heading">
         <h2 id="topic-children-heading">Chuyên đề con</h2>
