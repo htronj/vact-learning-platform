@@ -99,12 +99,11 @@ select is_empty(
   'Deleting a lesson removes its progress rows'
 );
 select ok(
-  not exists (
-    select 1 from pg_catalog.pg_namespace n
+  (select count(*) = 1 and bool_and(c.relname = 'lesson_progress' and c.relkind = 'v')
+    from pg_catalog.pg_namespace n
     join pg_catalog.pg_class c on c.relnamespace = n.oid
-    where n.nspname = 'api' and c.relname like '%progress%'
-  ),
-  'No progress view is exposed through the Data API yet'
+    where n.nspname = 'api' and c.relname like '%progress%'),
+  'The Data API exposes progress through the approved view only'
 );
 
 select * from finish();

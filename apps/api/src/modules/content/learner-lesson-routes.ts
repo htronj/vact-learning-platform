@@ -7,6 +7,7 @@ import {
   topicIdParamsSchema,
   topicLessonsQuerySchema,
   topicLessonsResponseSchema,
+  topicProgressSchema,
 } from '@vact/contracts';
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -98,6 +99,35 @@ learnerLessonRoutes.openapi(
       c.req.valid('param').id,
       c.req.valid('query'),
     );
+    if (result?.kind === 'ok') return c.json(result.data, 200, noStore);
+    if (result?.kind === 'missing') {
+      return problem(c, 404, 'TOPIC_NOT_FOUND', 'Topic not found');
+    }
+    return unavailable(c);
+  },
+);
+
+learnerLessonRoutes.openapi(
+  createRoute({
+    method: 'get',
+    path: '/api/v1/topics/{id}/progress',
+    summary:
+      'Read the caller’s progress on published lessons in a visible topic',
+    middleware: [requireBearer] as const,
+    security,
+    request: { params: topicIdParamsSchema },
+    responses: {
+      200: {
+        description: 'Topic progress and saved lesson progress',
+        content: { 'application/json': { schema: topicProgressSchema } },
+      },
+      404: errorResponse('Topic not found or not visible to the caller'),
+      ...commonErrors,
+    },
+  }),
+  async (c) => {
+    const reader = createLessonReader(c.var.accessToken, c.env);
+    const result = await reader?.topicProgress(c.req.valid('param').id);
     if (result?.kind === 'ok') return c.json(result.data, 200, noStore);
     if (result?.kind === 'missing') {
       return problem(c, 404, 'TOPIC_NOT_FOUND', 'Topic not found');

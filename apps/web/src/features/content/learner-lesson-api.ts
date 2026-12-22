@@ -1,7 +1,14 @@
-import { queryOptions } from '@tanstack/react-query';
 import {
+  mutationOptions,
+  queryOptions,
+  type QueryClient,
+} from '@tanstack/react-query';
+import {
+  lessonProgressResponseSchema,
   publishedLessonSchema,
   topicLessonsResponseSchema,
+  topicProgressSchema,
+  type SetLessonProgress,
 } from '@vact/contracts';
 import { readAccessToken } from '../auth/access-token';
 import {
@@ -10,14 +17,14 @@ import {
   type TokenReader,
 } from './lesson-api';
 
-async function get<T>(
+async function request<T>(
   path: string,
   schema: {
     safeParse: (
       value: unknown,
     ) => { success: true; data: T } | { success: false };
   },
-  signal?: AbortSignal,
+  init: RequestInit,
   getToken: TokenReader = readAccessToken,
 ): Promise<T> {
   const token = await getToken();
@@ -25,11 +32,11 @@ async function get<T>(
   let response: Response;
   try {
     response = await fetch(path, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal,
+      ...init,
+      headers: { ...init.headers, Authorization: `Bearer ${token}` },
     });
   } catch (error) {
-    if (signal?.aborted) throw error;
+    if (init.signal?.aborted) throw error;
     throw new LessonRequestError('unavailable');
   }
   if (response.status === 401) throw new LessonRequestError('unauthorized');
@@ -54,10 +61,10 @@ export const topicLessonsQueryOptions = (
   queryOptions({
     queryKey: ['topic-lessons', topicId] as const,
     queryFn: ({ signal }) =>
-      get(
+      request(
         `/api/v1/topics/${encodeURIComponent(topicId)}/lessons?pageSize=50`,
         topicLessonsResponseSchema,
-        signal,
+        { signal },
         getToken,
       ),
     retry: retryUnavailable,
@@ -72,13 +79,90 @@ export const publishedLessonQueryOptions = (
   queryOptions({
     queryKey: ['published-lesson', lessonId] as const,
     queryFn: ({ signal }) =>
-      get(
+      request(
         `/api/v1/lessons/${encodeURIComponent(lessonId)}`,
         publishedLessonSchema,
-        signal,
+        { signal },
         getToken,
       ),
     retry: retryUnavailable,
     refetchOnWindowFocus: false,
     staleTime: 60_000,
   });
+
+export const topicProgressQueryOptions = (
+  topicId: string,
+  userId: string | undefined,
+  getToken: TokenReader = () =>
+    userId ? readAccessToken(userId) : Promise.resolve(undefined),
+) =>
+  queryOptions({
+    queryKey: ['topic-progress', userId, topicId] as const,
+    queryFn: ({ signal }) =>
+      request(
+        `/api/v1/topics/${encodeURIComponent(topicId)}/progress`,
+        topicProgressSchema,
+        { signal },
+        getToken,
+      ),
+    enabled: Boolean(userId),
+    retry: retryUnavailable,
+    staleTime: 0,
+  });
+
+export function saveLessonProgress(
+  lessonId: string,
+  { progressPercent, completed }: SetLessonProgress,
+  getToken?: TokenReader,
+) {
+  return request(
+    `/api/v1/lessons/${encodeURIComponent(lessonId)}/progress`,
+    lessonProgressResponseSchema,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ progressPercent, completed }),
+    },
+    getToken,
+  );
+}
+
+export function lessonCompletionMutationOptions(
+  queryClient: QueryClient,
+  topicId: string,
+  userId: string,
+  lessonId: string,
+) {
+  const { queryKey } = topicProgressQueryOptions(topicId, userId);
+  return mutationOptions({
+    mutationFn: (completed: boolean) =>
+      saveLessonProgress(
+        lessonId,
+        { completed, progressPercent: completed ? 100 : 0 },
+        () => readAccessToken(userId),
+      ),
+    onSuccess: async ({ lessonId, status, progressPercent, completedAt }) => {
+      // A read started before this write may still contain the old state.
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, (previous) => {
+        if (!previous) return previous;
+        const lessons = previous.lessons.filter(
+          (row) => row.lessonId !== lessonId,
+        );
+        lessons.push({ lessonId, status, progressPercent, completedAt });
+        const completedCount = lessons.filter(
+          (row) => row.status === 'completed',
+        ).length;
+        return {
+          ...previous,
+          lessons,
+          completedCount,
+          percent: previous.lessonCount
+            ? Math.round((completedCount * 100) / previous.lessonCount)
+            : 0,
+        };
+      });
+      void queryClient.invalidateQueries({ queryKey });
+    },
+  });
+}

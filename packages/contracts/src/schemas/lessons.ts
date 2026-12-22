@@ -118,3 +118,17 @@ export const lessonProgressResponseSchema = z.object({
 });
 
 export type SetLessonProgress = z.infer<typeof setLessonProgressSchema>;
+
+export const topicProgressSchema = z.object({
+  topicId: z.uuid(),
+  lessonCount: z.number().int().nonnegative(),
+  completedCount: z.number().int().nonnegative(),
+  percent: z.number().int().min(0).max(100),
+  lessons: z.array(
+    lessonProgressResponseSchema.omit({ updatedAt: true }).extend({
+      progressPercent: z.number().min(0).max(100),
+    }),
+  ),
+});
+
+export type TopicProgress = z.infer<typeof topicProgressSchema>;

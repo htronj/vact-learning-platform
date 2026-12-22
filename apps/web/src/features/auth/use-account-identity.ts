@@ -42,6 +42,7 @@ export function useAccountIdentity(): AccountIdentity | null | undefined {
   useEffect(() => {
     let active = true;
     let unsubscribe: (() => void) | undefined;
+    let progressOwner: string | undefined;
 
     void import('./supabase-client')
       .then(({ supabaseClient }) => {
@@ -56,6 +57,12 @@ export function useAccountIdentity(): AccountIdentity | null | undefined {
         } = supabaseClient.auth.onAuthStateChange((_event, authSession) => {
           if (!active) return;
           const user = authSession?.user;
+          if (progressOwner && progressOwner !== user?.id) {
+            queryClient.removeQueries({
+              queryKey: ['topic-progress', progressOwner],
+            });
+          }
+          progressOwner = user?.id;
           accessToken.current = authSession?.access_token ?? '';
           if (!user) {
             queryClient.removeQueries({ queryKey: [currentUserKey] });
