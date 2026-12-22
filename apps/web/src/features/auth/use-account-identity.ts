@@ -61,6 +61,12 @@ export function useAccountIdentity(): AccountIdentity | null | undefined {
             queryClient.removeQueries({
               queryKey: ['topic-progress', progressOwner],
             });
+            queryClient.removeQueries({
+              queryKey: ['knowledge-map', progressOwner],
+            });
+            queryClient.removeQueries({
+              queryKey: ['curriculum-subjects', progressOwner],
+            });
           }
           progressOwner = user?.id;
           accessToken.current = authSession?.access_token ?? '';
@@ -72,6 +78,8 @@ export function useAccountIdentity(): AccountIdentity | null | undefined {
               'authoring-lessons',
               'subjects',
               'subject-topics',
+              'curriculum-subjects',
+              'knowledge-map',
               'topic-lessons',
               'published-lesson',
               'library-resources',

@@ -2,6 +2,12 @@
 export const subjectCodes = ['vi', 'en', 'math', 'sci'] as const;
 export type SubjectCode = (typeof subjectCodes)[number];
 
+export function isSubjectCode(value: string | undefined): value is SubjectCode {
+  return (
+    value !== undefined && subjectCodes.includes(value as SubjectCode)
+  );
+}
+
 // Any hex UUID, matching what PostgreSQL's uuid type accepts.
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -24,6 +30,10 @@ export function parseTopicRoute(params: {
 
 export function topicPath(subjectCode: SubjectCode, topicId: string) {
   return `/learn/${subjectCode}/${topicId}`;
+}
+
+export function knowledgeMapPath(subjectCode: SubjectCode) {
+  return `/learn/${subjectCode}/map`;
 }
 
 export function lessonPath(

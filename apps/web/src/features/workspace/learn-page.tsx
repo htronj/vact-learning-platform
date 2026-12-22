@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, useParams } from 'react-router';
 import { Icon, type IconName } from '../../components/icon';
 import { TopicPage } from '../curriculum/topic-page';
-import { parseTopicRoute } from '../curriculum/topic-route';
+import { knowledgeMapPath, parseTopicRoute } from '../curriculum/topic-route';
 import {
   EmptyPage,
   isDemo,
@@ -168,7 +168,12 @@ function LearnWorkspace({
       <PageHeader
         title="Học theo chuyên đề"
         description="Chọn phần thi và xem lộ trình của chuyên đề."
-      />
+      >
+        <Link className="button small" to={knowledgeMapPath(subject.id)}>
+          <Icon name="map" size={16} />
+          Bản đồ kiến thức
+        </Link>
+      </PageHeader>
       <div className="tabs" aria-label="Phần thi">
         {subjects.map((item) => (
           <NavLink key={item.id} to={`/learn/${item.id}`}>

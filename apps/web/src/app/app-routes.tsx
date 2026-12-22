@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router';
 import { AccountProvider } from '../features/auth/account-context';
 import { ForbiddenPage } from '../features/auth/forbidden-page';
 import { RequireRole } from '../features/auth/require-role';
+import { KnowledgeMapPage } from '../features/curriculum/knowledge-map-page';
 import { TopicPage } from '../features/curriculum/topic-page';
 import { LessonEditorPage } from '../features/content/lesson-editor-page';
 import { LessonListPage } from '../features/content/lesson-list-page';
@@ -212,6 +213,10 @@ export function AppRoutes({
                 </EmptyPage>
               )
             }
+          />
+          <Route
+            path="learn/:subjectCode/map"
+            element={<KnowledgeMapPage demo={Boolean(demo)} />}
           />
           <Route
             path="learn/:subjectCode/:topicId"
