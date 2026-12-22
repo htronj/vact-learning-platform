@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Icon } from '../../components/icon';
+import { MathText } from '../../components/math-text';
 import { Modal } from '../workspace/workspace';
+import { ExamStimulusPanel } from './exam-stimulus-panel';
 import type { ExamAttemptSnapshot, ExamQuestion } from './exam-types';
 
 function formatDuration(minutes: number) {
@@ -42,6 +44,7 @@ export function ExamRoomShell({
   const firstOrder = attempt.questions[0]?.order ?? 1;
   const [uncontrolledOrder, setUncontrolledOrder] = useState(firstOrder);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [stacked, setStacked] = useState(false);
 
   const activeOrder = controlledOrder ?? uncontrolledOrder;
   const currentQuestion =
@@ -119,17 +122,13 @@ export function ExamRoomShell({
   const modalPalette = renderPalette ? renderPalette() : renderDefaultPalette(true);
 
   const defaultQuestionArea = (
-    <div className="question-grid">
+    <div className={stacked ? 'question-grid stacked' : 'question-grid'}>
       {activeGroup && (
-        <section
-          className="card exam-stimulus-card"
-          aria-label={activeGroup.title}
-        >
-          <h2>{activeGroup.title}</h2>
-          {activeGroup.passage && (
-            <p className="exam-passage">{activeGroup.passage}</p>
-          )}
-        </section>
+        <ExamStimulusPanel
+          group={activeGroup}
+          stacked={stacked}
+          onToggleStacked={() => setStacked((value) => !value)}
+        />
       )}
       <section className="card exam-question-card" aria-live="polite">
         <div className="between wrap">
@@ -143,12 +142,14 @@ export function ExamRoomShell({
             <span className="badge primary">{activeSection.name}</span>
           )}
         </div>
-        <p className="question-text">{currentQuestion.prompt}</p>
+        <div className="question-text">
+          <MathText text={currentQuestion.prompt} />
+        </div>
         <ol className="exam-static-options">
           {currentQuestion.options.map((option) => (
             <li key={option.id} className="exam-static-option">
               <strong className="exam-option-key">{option.label}</strong>
-              <span>{option.content}</span>
+              <MathText className="exam-option-text" text={option.content} />
             </li>
           ))}
         </ol>
