@@ -279,6 +279,20 @@ export type Database = {
             referencedRelation: 'topics';
             referencedColumns: ['id'];
           },
+          {
+            foreignKeyName: 'topics_subject_id_fkey';
+            columns: ['prerequisite_subject_id'];
+            isOneToOne: false;
+            referencedRelation: 'subjects';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'topics_subject_id_fkey';
+            columns: ['subject_id'];
+            isOneToOne: false;
+            referencedRelation: 'subjects';
+            referencedColumns: ['id'];
+          },
         ];
       };
       topics: {
