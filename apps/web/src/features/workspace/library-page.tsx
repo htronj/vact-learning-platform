@@ -13,7 +13,7 @@ export function LibraryPage({ demo = isDemo }: { demo?: boolean }) {
 
 function DemoLibraryPage() {
   const [params, setParams] = useSearchParams();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => params.get('q') ?? '');
   const [subject, setSubject] = useState('');
   const [type, setType] = useState('');
   const [saved, setSaved] = useState(

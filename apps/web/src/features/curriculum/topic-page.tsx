@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router';
 import { TopicLessons } from '../content/topic-lessons';
 import { EmptyPage, PageHeader } from '../workspace/workspace';
 import { TopicPrerequisitesSection } from './prerequisite-list';
+import { TopicRelatedResources } from './topic-related-resources';
 import {
   topicFailureKind,
   topicQueryOptions,
@@ -81,6 +82,7 @@ export function TopicPage() {
           />
         ) : null
       }
+      resources={data ? <TopicRelatedResources topicId={route.topicId} /> : null}
     />
   );
 }
@@ -98,6 +100,7 @@ export function TopicView({
   onRetry,
   lessons,
   prerequisites,
+  resources,
 }: {
   subjectCode: SubjectCode;
   topicId: string;
@@ -108,6 +111,8 @@ export function TopicView({
   lessons?: ReactNode;
   /** Foundation prerequisites panel; kept out so the view stays pure. */
   prerequisites?: ReactNode;
+  /** Related resources panel; kept out so the view stays pure. */
+  resources?: ReactNode;
 }) {
   const subjectName = subjectNames[subjectCode];
   const backLink = (
@@ -184,6 +189,7 @@ export function TopicView({
       </PageHeader>
       {prerequisites}
       {lessons}
+      {resources}
       <section className="card" aria-labelledby="topic-children-heading">
         <h2 id="topic-children-heading">Chuyên đề con</h2>
         {children.length === 0 ? (

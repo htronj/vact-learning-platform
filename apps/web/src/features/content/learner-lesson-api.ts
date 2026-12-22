@@ -163,6 +163,9 @@ export function lessonCompletionMutationOptions(
         };
       });
       void queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({
+        queryKey: ['knowledge-map', userId],
+      });
     },
   });
 }

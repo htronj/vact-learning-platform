@@ -1693,3 +1693,53 @@ dialog :focus-visible {
     transition: none;
   }
 }
+
+/* T078.6 bidirectional related lessons and resources */
+.topic-resource-list,
+.lesson-related-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.topic-resource-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+.topic-resource-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.lesson-related-card {
+  display: grid;
+  gap: 12px;
+}
+.lesson-pager-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.lesson-related-list li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.lesson-related-list li:last-child {
+  border-bottom: 0;
+}
+@media (max-width: 760px) {
+  .lesson-related-card .button.small,
+  .topic-resource-row .button.small {
+    min-height: 44px;
+  }
+}
