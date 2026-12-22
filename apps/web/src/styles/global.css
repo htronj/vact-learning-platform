@@ -1230,6 +1230,24 @@ dialog :focus-visible {
 [aria-invalid='true'] {
   border-color: var(--danger);
 }
+.topic-progress {
+  margin-block: 12px;
+}
+.topic-progress progress {
+  width: 100%;
+  accent-color: var(--success);
+}
+.lesson-completion {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  width: 100%;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.lesson-completion .button {
+  min-height: 44px;
+}
 .lesson-list {
   list-style: none;
   margin: 0;

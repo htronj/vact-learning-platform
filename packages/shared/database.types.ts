@@ -120,6 +120,47 @@ export type Database = {
           },
         ];
       };
+      lesson_progress: {
+        Row: {
+          completed_at: string | null;
+          lesson_id: string;
+          progress_percent: number;
+          status: string;
+          topic_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'lesson_progress_lesson_id_fkey';
+            columns: ['lesson_id'];
+            isOneToOne: false;
+            referencedRelation: 'authoring_lessons';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'lesson_progress_lesson_id_fkey';
+            columns: ['lesson_id'];
+            isOneToOne: false;
+            referencedRelation: 'lessons';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'lessons_topic_id_fkey';
+            columns: ['topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'admin_topics';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'lessons_topic_id_fkey';
+            columns: ['topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       lessons: {
         Row: {
           content: string | null;

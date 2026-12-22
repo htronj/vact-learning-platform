@@ -25,6 +25,7 @@ export {
   setLessonProgressSchema,
   topicLessonsQuerySchema,
   topicLessonsResponseSchema,
+  topicProgressSchema,
   updateLessonSchema,
   type AuthoringLessonsQuery,
   type AuthoringLessonsResponse,
@@ -35,6 +36,7 @@ export {
   type SetLessonProgress,
   type TopicLessonsQuery,
   type TopicLessonsResponse,
+  type TopicProgress,
   type UpdateLesson,
 } from './schemas/lessons';
 export { authSessionResponseSchema } from './schemas/auth-session';

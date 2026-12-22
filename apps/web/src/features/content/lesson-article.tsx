@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { ErrorBoundary, SectionError } from '../../components/error-boundary';
 
 // Markdown and KaTeX load only where a lesson is shown.
@@ -11,7 +11,13 @@ export type LessonArticleData = {
 };
 
 /** The learner's view of a lesson; the editor preview uses the same markup. */
-export function LessonArticle({ lesson }: { lesson: LessonArticleData }) {
+export function LessonArticle({
+  lesson,
+  children,
+}: {
+  lesson: LessonArticleData;
+  children?: ReactNode;
+}) {
   return (
     <article className="card lesson-article" aria-labelledby="lesson-title">
       {lesson.lessonType && (
@@ -27,6 +33,7 @@ export function LessonArticle({ lesson }: { lesson: LessonArticleData }) {
       ) : (
         <p className="muted">Bài giảng chưa có nội dung.</p>
       )}
+      {children}
     </article>
   );
 }
