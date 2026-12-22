@@ -1868,3 +1868,76 @@ dialog :focus-visible {
   overflow-y: hidden;
   vertical-align: middle;
 }
+
+/* T033.3 answer selection controls */
+.exam-options-block {
+  display: grid;
+  gap: 10px;
+}
+.exam-options-status {
+  min-height: 24px;
+}
+.exam-clear-btn {
+  border: 0;
+  background: transparent;
+  min-height: 36px;
+  min-width: 44px;
+  padding: 6px 8px;
+  color: var(--primary);
+}
+.exam-option-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+.exam-option-btn {
+  flex: 1;
+  min-height: 46px;
+  justify-content: flex-start;
+  align-items: flex-start;
+  text-align: left;
+  font-weight: 500;
+  padding: 10px 12px;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.exam-option-btn.selected,
+.exam-option-btn[aria-checked='true'] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: inset 0 0 0 1px var(--primary);
+  color: var(--ink);
+}
+.exam-option-btn.selected:disabled,
+.exam-option-btn[aria-checked='true']:disabled {
+  opacity: 0.85;
+}
+@media (max-width: 760px) {
+  .exam-clear-btn {
+    min-height: 44px;
+    padding: 8px 10px;
+  }
+}
+.exam-option-chosen {
+  margin-left: auto;
+  color: var(--primary);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+.exam-eliminate-btn {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+.exam-eliminate-btn[aria-pressed='true'] {
+  border-color: var(--warning);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+@media (prefers-reduced-motion: reduce) {
+  .exam-option-btn {
+    transition: none;
+  }
+}
