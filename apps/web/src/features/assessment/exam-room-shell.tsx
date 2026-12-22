@@ -1,13 +1,18 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Icon } from '../../components/icon';
 import { MathText } from '../../components/math-text';
 import { Modal } from '../workspace/workspace';
+import { ExamNavigationBar, ExamProgressStrip } from './exam-navigation-bar';
 import { ExamQuestionOptions } from './exam-question-options';
 import { ExamQuestionPalette } from './exam-question-palette';
 import {
   clearAnswer,
+  getAdjacentQuestionOrder,
+  getExamProgress,
+  getNextUnansweredOrder,
   removeEliminatedOption,
+  resolveExamNavShortcut,
   selectAnswer,
   toggleEliminatedOption,
   toggleMarkedQuestion,
@@ -88,6 +93,48 @@ export function ExamRoomShell({
     else setUncontrolledOrder(order);
     setPaletteOpen(false);
   };
+
+  const previousOrder = currentQuestion
+    ? getAdjacentQuestionOrder(attempt.questions, currentQuestion.order, 'prev')
+    : null;
+  const nextOrder = currentQuestion
+    ? getAdjacentQuestionOrder(attempt.questions, currentQuestion.order, 'next')
+    : null;
+  const nextUnansweredOrder = currentQuestion
+    ? getNextUnansweredOrder(
+        attempt.questions,
+        activeAnswers,
+        currentQuestion.order,
+      )
+    : null;
+  const progress = getExamProgress(attempt.questions, activeAnswers);
+
+  useEffect(() => {
+    if (paletteOpen || !currentQuestion) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const dialogOpen = Boolean(document.querySelector('dialog[open]'));
+      const direction = resolveExamNavShortcut(
+        {
+          key: event.key,
+          altKey: event.altKey,
+          ctrlKey: event.ctrlKey,
+          metaKey: event.metaKey,
+          targetTagName: target?.tagName,
+          targetEditable: target?.isContentEditable,
+        },
+        { dialogOpen },
+      );
+      if (!direction) return;
+      event.preventDefault();
+      const targetOrder = direction === 'prev' ? previousOrder : nextOrder;
+      if (targetOrder === null) return;
+      if (onSelectOrder) onSelectOrder(targetOrder);
+      else setUncontrolledOrder(targetOrder);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [paletteOpen, currentQuestion, previousOrder, nextOrder, onSelectOrder]);
 
   const updateAnswers = (next: ExamAnswerMap) => {
     if (onChangeAnswers) onChangeAnswers(next);
@@ -261,9 +308,19 @@ export function ExamRoomShell({
 
       <div className="exam-grid">
         <section className="stack" aria-label="Vùng câu hỏi">
+          <ExamProgressStrip
+            progress={progress}
+            currentOrder={currentQuestion.order}
+          />
           {renderQuestionArea
             ? renderQuestionArea(currentQuestion)
             : defaultQuestionArea}
+          <ExamNavigationBar
+            previousOrder={previousOrder}
+            nextOrder={nextOrder}
+            nextUnansweredOrder={nextUnansweredOrder}
+            onSelectOrder={selectOrder}
+          />
           {footerActions}
         </section>
         <aside className="card exam-palette" aria-label="Bảng câu hỏi">

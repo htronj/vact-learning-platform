@@ -84,3 +84,92 @@ export function countAnsweredQuestions(
   }
   return count;
 }
+
+export type ExamProgressSummary = {
+  answeredCount: number;
+  unansweredCount: number;
+  totalCount: number;
+  percent: number;
+};
+
+/** Computes answered/unanswered counts and completion percentage for an attempt. */
+export function getExamProgress(
+  questions: readonly ExamQuestion[],
+  answers: ExamAnswerMap,
+): ExamProgressSummary {
+  const totalCount = questions.length;
+  const answeredCount = countAnsweredQuestions(questions, answers);
+  const unansweredCount = totalCount - answeredCount;
+  const percent =
+    totalCount > 0 ? Math.round((answeredCount * 100) / totalCount) : 0;
+  return { answeredCount, unansweredCount, totalCount, percent };
+}
+
+/** Returns the previous or next question order in snapshot sequence, or null at bounds. */
+export function getAdjacentQuestionOrder(
+  questions: readonly ExamQuestion[],
+  currentOrder: number,
+  direction: 'prev' | 'next',
+): number | null {
+  const index = questions.findIndex((item) => item.order === currentOrder);
+  if (index === -1) return questions[0]?.order ?? null;
+  const targetIndex = direction === 'next' ? index + 1 : index - 1;
+  return questions[targetIndex]?.order ?? null;
+}
+
+/** Finds the next unanswered question after currentOrder, wrapping to the start. */
+export function getNextUnansweredOrder(
+  questions: readonly ExamQuestion[],
+  answers: ExamAnswerMap,
+  currentOrder: number,
+): number | null {
+  if (questions.length === 0) return null;
+  const currentIndex = questions.findIndex((item) => item.order === currentOrder);
+  const startIndex = currentIndex >= 0 ? currentIndex + 1 : 0;
+
+  for (let offset = 0; offset < questions.length; offset += 1) {
+    const candidate = questions[(startIndex + offset) % questions.length]!;
+    const selected = answers[candidate.id];
+    const hasValidAnswer =
+      Boolean(selected) &&
+      candidate.options.some((option) => option.id === selected);
+    if (!hasValidAnswer && candidate.order !== currentOrder) {
+      return candidate.order;
+    }
+  }
+  return null;
+}
+
+export type ShortcutKeyEvent = {
+  key: string;
+  altKey?: boolean;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  targetTagName?: string;
+  targetEditable?: boolean;
+};
+
+/**
+ * Resolves safe exam question navigation shortcuts (`[` previous, `]` next).
+ * Ignores modifier combinations, editable targets, and open modal dialogs so
+ * shortcuts never collide with browser history or radio-group arrow keys.
+ */
+export function resolveExamNavShortcut(
+  event: ShortcutKeyEvent,
+  options: { dialogOpen?: boolean } = {},
+): 'prev' | 'next' | null {
+  if (options.dialogOpen) return null;
+  if (event.altKey || event.ctrlKey || event.metaKey) return null;
+  const tag = event.targetTagName?.toUpperCase();
+  if (
+    event.targetEditable ||
+    tag === 'INPUT' ||
+    tag === 'TEXTAREA' ||
+    tag === 'SELECT'
+  ) {
+    return null;
+  }
+  if (event.key === '[') return 'prev';
+  if (event.key === ']') return 'next';
+  return null;
+}
