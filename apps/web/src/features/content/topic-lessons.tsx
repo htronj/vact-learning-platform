@@ -1,7 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useAccount } from '../auth/account-context';
-import { lessonPath, type SubjectCode } from '../curriculum/topic-route';
+import {
+  knowledgeMapPath,
+  lessonPath,
+  type SubjectCode,
+} from '../curriculum/topic-route';
 import {
   topicLessonsQueryOptions,
   topicProgressQueryOptions,
@@ -75,7 +79,17 @@ export function TopicLessons({
           )}
         </div>
       ) : lessons.data.items.length === 0 ? (
-        <p className="muted">Chuyên đề này chưa có bài giảng được công bố.</p>
+        <div className="stack">
+          <p className="muted">Chuyên đề này chưa có bài giảng được công bố.</p>
+          <div>
+            <Link
+              className="text-link small"
+              to={knowledgeMapPath(subjectCode)}
+            >
+              Xem chuyên đề khác trên bản đồ kiến thức
+            </Link>
+          </div>
+        </div>
       ) : (
         <ol className="lesson-list">
           {lessons.data.items.map((lesson) => (
