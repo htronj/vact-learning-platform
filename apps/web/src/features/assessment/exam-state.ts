@@ -57,6 +57,16 @@ export function toggleEliminatedOption(
   return { ...eliminated, [questionId]: [...existing, optionId] };
 }
 
+/** Toggles the review flag for a question independently of its answer state. */
+export function toggleMarkedQuestion(
+  markedIds: readonly string[],
+  questionId: string,
+): string[] {
+  return markedIds.includes(questionId)
+    ? markedIds.filter((id) => id !== questionId)
+    : [...markedIds, questionId];
+}
+
 /** Counts how many questions in the snapshot have a valid selected option. */
 export function countAnsweredQuestions(
   questions: readonly ExamQuestion[],

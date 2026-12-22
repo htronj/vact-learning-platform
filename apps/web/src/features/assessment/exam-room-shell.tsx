@@ -4,11 +4,13 @@ import { Icon } from '../../components/icon';
 import { MathText } from '../../components/math-text';
 import { Modal } from '../workspace/workspace';
 import { ExamQuestionOptions } from './exam-question-options';
+import { ExamQuestionPalette } from './exam-question-palette';
 import {
   clearAnswer,
   removeEliminatedOption,
   selectAnswer,
   toggleEliminatedOption,
+  toggleMarkedQuestion,
   type ExamAnswerMap,
   type ExamEliminatedMap,
 } from './exam-state';
@@ -26,13 +28,16 @@ export type ExamRoomShellProps = {
   onSelectOrder?: (order: number) => void;
   answers?: ExamAnswerMap;
   onChangeAnswers?: (answers: ExamAnswerMap) => void;
+  markedIds?: readonly string[];
+  onChangeMarkedIds?: (markedIds: string[]) => void;
   locked?: boolean;
   timerText?: string;
   dark?: boolean;
   onToggleTheme?: () => void;
   headerActions?: ReactNode;
   renderQuestionArea?: (question: ExamQuestion) => ReactNode;
-  renderPalette?: () => ReactNode;
+  renderPalette?: (inModal: boolean) => ReactNode;
+  paletteFooter?: ReactNode;
   footerActions?: ReactNode;
 };
 
@@ -47,6 +52,8 @@ export function ExamRoomShell({
   onSelectOrder,
   answers: controlledAnswers,
   onChangeAnswers,
+  markedIds: controlledMarkedIds,
+  onChangeMarkedIds,
   locked = false,
   timerText,
   dark = false,
@@ -54,6 +61,7 @@ export function ExamRoomShell({
   headerActions,
   renderQuestionArea,
   renderPalette,
+  paletteFooter,
   footerActions,
 }: ExamRoomShellProps) {
   const firstOrder = attempt.questions[0]?.order ?? 1;
@@ -61,12 +69,16 @@ export function ExamRoomShell({
   const [uncontrolledAnswers, setUncontrolledAnswers] = useState<ExamAnswerMap>(
     {},
   );
+  const [uncontrolledMarkedIds, setUncontrolledMarkedIds] = useState<string[]>(
+    [],
+  );
   const [eliminated, setEliminated] = useState<ExamEliminatedMap>({});
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [stacked, setStacked] = useState(false);
 
   const activeOrder = controlledOrder ?? uncontrolledOrder;
   const activeAnswers = controlledAnswers ?? uncontrolledAnswers;
+  const activeMarkedIds = controlledMarkedIds ?? uncontrolledMarkedIds;
   const currentQuestion =
     attempt.questions.find((item) => item.order === activeOrder) ??
     attempt.questions[0];
@@ -80,6 +92,13 @@ export function ExamRoomShell({
   const updateAnswers = (next: ExamAnswerMap) => {
     if (onChangeAnswers) onChangeAnswers(next);
     else setUncontrolledAnswers(next);
+  };
+
+  const handleToggleMark = (questionId: string) => {
+    if (locked) return;
+    const next = toggleMarkedQuestion(activeMarkedIds, questionId);
+    if (onChangeMarkedIds) onChangeMarkedIds(next);
+    else setUncontrolledMarkedIds(next);
   };
 
   const handleSelectOption = (questionId: string, optionId: string) => {
@@ -120,47 +139,24 @@ export function ExamRoomShell({
     : undefined;
 
   const renderDefaultPalette = (inModal: boolean) => (
-    <div className="exam-palette-inner">
-      <div className="between">
-        {!inModal ? <h2>Bảng câu hỏi</h2> : <span className="muted small">Tổng số câu</span>}
-        <span className="badge primary exam-numeric">
-          {attempt.questions.length} câu
-        </span>
-      </div>
-      <div className="palette-list">
-        {attempt.sections.map((section) => {
-          const sectionQuestions = attempt.questions.filter(
-            (q) => q.sectionCode === section.code,
-          );
-          if (sectionQuestions.length === 0) return null;
-          return (
-            <section key={section.code} className="exam-palette-section">
-              <h3>{section.name}</h3>
-              <div className="number-grid">
-                {sectionQuestions.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="number exam-numeric"
-                    aria-current={
-                      item.order === currentQuestion.order ? 'step' : undefined
-                    }
-                    aria-label={`Câu ${item.order}`}
-                    onClick={() => selectOrder(item.order)}
-                  >
-                    {item.order}
-                  </button>
-                ))}
-              </div>
-            </section>
-          );
-        })}
-      </div>
-    </div>
+    <ExamQuestionPalette
+      attempt={attempt}
+      currentOrder={currentQuestion.order}
+      answers={activeAnswers}
+      markedIds={activeMarkedIds}
+      inModal={inModal}
+      onSelectOrder={selectOrder}
+      footer={paletteFooter}
+    />
   );
 
-  const asidePalette = renderPalette ? renderPalette() : renderDefaultPalette(false);
-  const modalPalette = renderPalette ? renderPalette() : renderDefaultPalette(true);
+  const asidePalette = renderPalette
+    ? renderPalette(false)
+    : renderDefaultPalette(false);
+  const modalPalette = renderPalette
+    ? renderPalette(true)
+    : renderDefaultPalette(true);
+  const isCurrentMarked = activeMarkedIds.includes(currentQuestion.id);
 
   const defaultQuestionArea = (
     <div className={stacked ? 'question-grid stacked' : 'question-grid'}>
@@ -179,9 +175,21 @@ export function ExamRoomShell({
               / {attempt.questions.length}
             </span>
           </h2>
-          {activeSection && (
-            <span className="badge primary">{activeSection.name}</span>
-          )}
+          <div className="row wrap">
+            {activeSection && (
+              <span className="badge primary">{activeSection.name}</span>
+            )}
+            <button
+              type="button"
+              className="button small exam-mark-btn"
+              disabled={locked}
+              aria-pressed={isCurrentMarked}
+              onClick={() => handleToggleMark(currentQuestion.id)}
+            >
+              <Icon name="flag" size={15} />
+              {isCurrentMarked ? 'Đã đánh dấu' : 'Đánh dấu'}
+            </button>
+          </div>
         </div>
         <div className="question-text">
           <MathText text={currentQuestion.prompt} />
