@@ -49,11 +49,19 @@ export {
 export { previewExamplesResponseSchema } from './schemas/preview-examples';
 export { problemDetailsSchema } from './schemas/problem-details';
 export {
+  knowledgeMapEdgeSchema,
+  knowledgeMapNodeSchema,
+  knowledgeMapResponseSchema,
+  knowledgeMapSubjectSchema,
   subjectTopicSchema,
   subjectTopicsResponseSchema,
   topicDetailResponseSchema,
   topicDetailSchema,
   topicIdParamsSchema,
+  type KnowledgeMapEdge,
+  type KnowledgeMapNode,
+  type KnowledgeMapResponse,
+  type KnowledgeMapSubject,
   type SubjectTopic,
   type SubjectTopicsResponse,
   type TopicDetail,
