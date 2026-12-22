@@ -712,6 +712,37 @@ export type Database = {
         };
         Relationships: [];
       };
+      topic_prerequisites: {
+        Row: {
+          prerequisite_topic_id: string;
+          topic_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          prerequisite_topic_id: string;
+          topic_id: string;
+        };
+        Update: {
+          prerequisite_topic_id?: string;
+          topic_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'topic_prerequisites_prerequisite_topic_id_fkey';
+            columns: ['prerequisite_topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'topic_prerequisites_topic_id_fkey';
+            columns: ['topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       topic_resources: {
         Row: {
           resource_id: string;
