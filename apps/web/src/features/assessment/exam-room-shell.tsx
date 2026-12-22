@@ -20,6 +20,7 @@ import {
   type ExamEliminatedMap,
 } from './exam-state';
 import { ExamStimulusPanel } from './exam-stimulus-panel';
+import { ExamSubmitDialog, ExamSubmittedSummary } from './exam-submit-dialog';
 import type { ExamAttemptSnapshot, ExamQuestion } from './exam-types';
 
 function formatDuration(minutes: number) {
@@ -36,6 +37,9 @@ export type ExamRoomShellProps = {
   markedIds?: readonly string[];
   onChangeMarkedIds?: (markedIds: string[]) => void;
   locked?: boolean;
+  initialConfirmSubmitOpen?: boolean;
+  initialSubmitted?: boolean;
+  onSubmitAttempt?: (answers: ExamAnswerMap) => void;
   timerText?: string;
   dark?: boolean;
   onToggleTheme?: () => void;
@@ -60,6 +64,9 @@ export function ExamRoomShell({
   markedIds: controlledMarkedIds,
   onChangeMarkedIds,
   locked = false,
+  initialConfirmSubmitOpen = false,
+  initialSubmitted = false,
+  onSubmitAttempt,
   timerText,
   dark = false,
   onToggleTheme,
@@ -79,11 +86,16 @@ export function ExamRoomShell({
   );
   const [eliminated, setEliminated] = useState<ExamEliminatedMap>({});
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(
+    initialConfirmSubmitOpen,
+  );
+  const [submitted, setSubmitted] = useState(initialSubmitted);
   const [stacked, setStacked] = useState(false);
 
   const activeOrder = controlledOrder ?? uncontrolledOrder;
   const activeAnswers = controlledAnswers ?? uncontrolledAnswers;
   const activeMarkedIds = controlledMarkedIds ?? uncontrolledMarkedIds;
+  const isLocked = locked || submitted;
   const currentQuestion =
     attempt.questions.find((item) => item.order === activeOrder) ??
     attempt.questions[0];
@@ -92,6 +104,32 @@ export function ExamRoomShell({
     if (onSelectOrder) onSelectOrder(order);
     else setUncontrolledOrder(order);
     setPaletteOpen(false);
+    setConfirmSubmitOpen(false);
+  };
+
+  const openSubmitConfirm = () => {
+    if (isLocked) return;
+    setPaletteOpen(false);
+    setConfirmSubmitOpen(true);
+  };
+
+  const confirmSubmit = () => {
+    if (isLocked) return;
+    setConfirmSubmitOpen(false);
+    setSubmitted(true);
+    onSubmitAttempt?.(activeAnswers);
+  };
+
+  const restartSample = () => {
+    setSubmitted(false);
+    setConfirmSubmitOpen(false);
+    setEliminated({});
+    if (onSelectOrder) onSelectOrder(firstOrder);
+    else setUncontrolledOrder(firstOrder);
+    if (onChangeAnswers) onChangeAnswers({});
+    else setUncontrolledAnswers({});
+    if (onChangeMarkedIds) onChangeMarkedIds([]);
+    else setUncontrolledMarkedIds([]);
   };
 
   const previousOrder = currentQuestion
@@ -110,7 +148,9 @@ export function ExamRoomShell({
   const progress = getExamProgress(attempt.questions, activeAnswers);
 
   useEffect(() => {
-    if (paletteOpen || !currentQuestion) return;
+    if (paletteOpen || confirmSubmitOpen || submitted || !currentQuestion) {
+      return;
+    }
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const dialogOpen = Boolean(document.querySelector('dialog[open]'));
@@ -134,7 +174,15 @@ export function ExamRoomShell({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [paletteOpen, currentQuestion, previousOrder, nextOrder, onSelectOrder]);
+  }, [
+    paletteOpen,
+    confirmSubmitOpen,
+    submitted,
+    currentQuestion,
+    previousOrder,
+    nextOrder,
+    onSelectOrder,
+  ]);
 
   const updateAnswers = (next: ExamAnswerMap) => {
     if (onChangeAnswers) onChangeAnswers(next);
@@ -142,27 +190,50 @@ export function ExamRoomShell({
   };
 
   const handleToggleMark = (questionId: string) => {
-    if (locked) return;
+    if (isLocked) return;
     const next = toggleMarkedQuestion(activeMarkedIds, questionId);
     if (onChangeMarkedIds) onChangeMarkedIds(next);
     else setUncontrolledMarkedIds(next);
   };
 
   const handleSelectOption = (questionId: string, optionId: string) => {
-    if (locked) return;
+    if (isLocked) return;
     updateAnswers(selectAnswer(activeAnswers, questionId, optionId));
     setEliminated((prev) => removeEliminatedOption(prev, questionId, optionId));
   };
 
   const handleClearOption = (questionId: string) => {
-    if (locked) return;
+    if (isLocked) return;
     updateAnswers(clearAnswer(activeAnswers, questionId));
   };
 
   const handleToggleEliminate = (questionId: string, optionId: string) => {
-    if (locked) return;
+    if (isLocked) return;
     setEliminated((prev) => toggleEliminatedOption(prev, questionId, optionId));
   };
+
+  const markedCount = attempt.questions.filter((item) =>
+    activeMarkedIds.includes(item.id),
+  ).length;
+  const unansweredOrders = attempt.questions
+    .filter((item) => {
+      const selected = activeAnswers[item.id];
+      return (
+        !selected || !item.options.some((option) => option.id === selected)
+      );
+    })
+    .map((item) => item.order);
+
+  if (submitted) {
+    return (
+      <ExamSubmittedSummary
+        attempt={attempt}
+        progress={progress}
+        markedCount={markedCount}
+        onRestartSample={restartSample}
+      />
+    );
+  }
 
   if (!currentQuestion) {
     return (
@@ -185,6 +256,17 @@ export function ExamRoomShell({
     ? attempt.groups.find((group) => group.id === currentQuestion.groupId)
     : undefined;
 
+  const defaultPaletteFooter = (
+    <button
+      type="button"
+      className="button primary full-width"
+      disabled={isLocked}
+      onClick={openSubmitConfirm}
+    >
+      Nộp bài
+    </button>
+  );
+
   const renderDefaultPalette = (inModal: boolean) => (
     <ExamQuestionPalette
       attempt={attempt}
@@ -193,7 +275,7 @@ export function ExamRoomShell({
       markedIds={activeMarkedIds}
       inModal={inModal}
       onSelectOrder={selectOrder}
-      footer={paletteFooter}
+      footer={paletteFooter ?? defaultPaletteFooter}
     />
   );
 
@@ -229,7 +311,7 @@ export function ExamRoomShell({
             <button
               type="button"
               className="button small exam-mark-btn"
-              disabled={locked}
+              disabled={isLocked}
               aria-pressed={isCurrentMarked}
               onClick={() => handleToggleMark(currentQuestion.id)}
             >
@@ -245,7 +327,7 @@ export function ExamRoomShell({
           question={currentQuestion}
           selectedOptionId={activeAnswers[currentQuestion.id]}
           eliminatedOptionIds={eliminated[currentQuestion.id]}
-          locked={locked}
+          locked={isLocked}
           onSelect={(optionId) =>
             handleSelectOption(currentQuestion.id, optionId)
           }
@@ -302,6 +384,14 @@ export function ExamRoomShell({
             <Icon name="grid" size={16} />
             Bảng câu
           </button>
+          <button
+            type="button"
+            className="button small primary"
+            disabled={isLocked}
+            onClick={openSubmitConfirm}
+          >
+            Nộp bài
+          </button>
           {headerActions}
         </div>
       </header>
@@ -332,6 +422,18 @@ export function ExamRoomShell({
         <Modal title="Bảng câu hỏi" onClose={() => setPaletteOpen(false)}>
           {modalPalette}
         </Modal>
+      )}
+
+      {confirmSubmitOpen && (
+        <ExamSubmitDialog
+          attemptTitle={attempt.title}
+          progress={progress}
+          markedCount={markedCount}
+          unansweredOrders={unansweredOrders}
+          onCancel={() => setConfirmSubmitOpen(false)}
+          onJumpToQuestion={selectOrder}
+          onConfirm={confirmSubmit}
+        />
       )}
     </div>
   );
