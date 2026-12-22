@@ -2047,3 +2047,38 @@ dialog :focus-visible {
     min-height: 44px;
   }
 }
+
+/* T033.5 exam progress strip and navigation bar */
+.exam-progress-strip {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px;
+}
+.exam-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.exam-nav-bar .button {
+  min-height: 44px;
+}
+.exam-nav-middle {
+  justify-content: center;
+  gap: 8px;
+}
+.exam-shortcut-hint {
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .exam-shortcut-hint {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .exam-nav-middle {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
