@@ -1,0 +1,205 @@
+import { Link } from 'react-router';
+import { Icon } from '../../components/icon';
+import { Modal, PageHeader } from '../workspace/workspace';
+import type { ExamProgressSummary } from './exam-state';
+import type { ExamAttemptSnapshot } from './exam-types';
+
+/**
+ * Two-step submission confirmation dialog (T033.6): prevents accidental
+ * one-click submission, warns about unanswered and flagged questions, and lets
+ * the learner return to continue or jump directly to the first unanswered item.
+ */
+export function ExamSubmitDialog({
+  attemptTitle,
+  progress,
+  markedCount,
+  unansweredOrders,
+  submitting = false,
+  onCancel,
+  onJumpToQuestion,
+  onConfirm,
+}: {
+  attemptTitle: string;
+  progress: ExamProgressSummary;
+  markedCount: number;
+  unansweredOrders: readonly number[];
+  submitting?: boolean;
+  onCancel: () => void;
+  onJumpToQuestion?: (order: number) => void;
+  onConfirm: () => void;
+}) {
+  const firstUnanswered = unansweredOrders[0];
+  const previewOrders = unansweredOrders.slice(0, 8);
+  const hiddenCount = Math.max(0, unansweredOrders.length - previewOrders.length);
+
+  return (
+    <Modal
+      title="Xác nhận nộp bài"
+      onClose={() => {
+        if (!submitting) onCancel();
+      }}
+    >
+      <div className="stack exam-submit-body">
+        <p className="muted small">{attemptTitle}</p>
+
+        <dl className="exam-submit-stats exam-numeric">
+          <div className="stat">
+            <dt className="muted small">Đã trả lời</dt>
+            <dd>
+              <strong>
+                {progress.answeredCount}/{progress.totalCount}
+              </strong>
+            </dd>
+          </div>
+          <div className="stat">
+            <dt className="muted small">Chưa trả lời</dt>
+            <dd>
+              <strong>{progress.unansweredCount}</strong>
+            </dd>
+          </div>
+          <div className="stat">
+            <dt className="muted small">Đang đánh dấu</dt>
+            <dd>
+              <strong>{markedCount}</strong>
+            </dd>
+          </div>
+        </dl>
+
+        {progress.unansweredCount > 0 ? (
+          <div className="feedback warning exam-submit-warning" role="alert">
+            <div className="row">
+              <Icon name="alert" size={18} />
+              <strong>
+                Bạn còn {progress.unansweredCount} câu chưa trả lời.
+              </strong>
+            </div>
+            <p className="small">
+              Các câu bỏ trống được tính 0 điểm và lưu tách biệt với câu trả lời
+              sai. Bạn có thể quay lại làm tiếp trước khi chốt nộp bài.
+            </p>
+            <p className="small exam-numeric">
+              Câu chưa làm: {previewOrders.map((n) => `#${n}`).join(', ')}
+              {hiddenCount > 0 ? ` và ${hiddenCount} câu khác` : ''}.
+            </p>
+            {firstUnanswered !== undefined && onJumpToQuestion && (
+              <div>
+                <button
+                  type="button"
+                  className="button small"
+                  onClick={() => onJumpToQuestion(firstUnanswered)}
+                >
+                  Đi tới câu chưa làm (#{firstUnanswered})
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="feedback success" role="status">
+            <div className="row">
+              <Icon name="check" size={18} />
+              <strong>
+                Bạn đã hoàn thành toàn bộ {progress.totalCount} câu hỏi.
+              </strong>
+            </div>
+          </div>
+        )}
+
+        {markedCount > 0 && (
+          <p className="muted small">
+            Lưu ý: còn {markedCount} câu đang đánh dấu cờ xem lại.
+          </p>
+        )}
+
+        <div className="row wrap exam-submit-actions">
+          <button
+            type="button"
+            className="button"
+            disabled={submitting}
+            onClick={onCancel}
+          >
+            Quay lại làm tiếp
+          </button>
+          <button
+            type="button"
+            className="button primary"
+            disabled={submitting}
+            onClick={onConfirm}
+          >
+            {submitting ? 'Đang nộp bài…' : 'Xác nhận nộp bài'}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/** Post-submit summary shown after explicit confirmation without leaking answers. */
+export function ExamSubmittedSummary({
+  attempt,
+  progress,
+  markedCount,
+  onRestartSample,
+}: {
+  attempt: ExamAttemptSnapshot;
+  progress: ExamProgressSummary;
+  markedCount: number;
+  onRestartSample?: () => void;
+}) {
+  return (
+    <div className="page">
+      <PageHeader
+        title="Đã chốt nộp bài"
+        description={attempt.title}
+      />
+      <section className="card stack exam-submitted-card">
+        <div className="feedback success" role="status">
+          <div className="row">
+            <Icon name="check" size={18} />
+            <strong>Bài làm của bạn đã được chốt và khóa chỉnh sửa.</strong>
+          </div>
+        </div>
+        <dl className="exam-submit-stats exam-numeric">
+          <div className="stat">
+            <dt className="muted small">Đã trả lời</dt>
+            <dd>
+              <strong>
+                {progress.answeredCount}/{progress.totalCount}
+              </strong>
+            </dd>
+          </div>
+          <div className="stat">
+            <dt className="muted small">Bỏ trống</dt>
+            <dd>
+              <strong>{progress.unansweredCount}</strong>
+            </dd>
+          </div>
+          <div className="stat">
+            <dt className="muted small">Đã đánh dấu</dt>
+            <dd>
+              <strong>{markedCount}</strong>
+            </dd>
+          </div>
+        </dl>
+        <p className="muted small">
+          {attempt.isSample
+            ? 'Đây là phiên đề mẫu trong phòng thi. Đáp án và điểm mô phỏng sẽ được trả sau khi kết nối luồng chấm điểm máy chủ.'
+            : 'Điểm mô phỏng và nhận xét chi tiết sẽ hiển thị theo chính sách công bố của bài thi.'}
+        </p>
+        <div className="row wrap">
+          <Link className="button primary" to="/exam">
+            Về sảnh luyện đề
+          </Link>
+          {attempt.isSample && onRestartSample && (
+            <button
+              type="button"
+              className="button"
+              onClick={onRestartSample}
+            >
+              Làm lại đề mẫu
+            </button>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

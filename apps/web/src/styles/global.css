@@ -2082,3 +2082,48 @@ dialog :focus-visible {
     flex-basis: 100%;
   }
 }
+
+/* T033.6 exam submit confirmation dialog and summary */
+.exam-submit-body {
+  margin-top: 10px;
+}
+.exam-submit-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.exam-submit-stats dd {
+  margin: 4px 0 0;
+}
+.exam-submit-warning {
+  display: grid;
+  gap: 8px;
+}
+.exam-submit-warning .button {
+  border-color: var(--line);
+}
+.exam-submit-actions {
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+.exam-submit-body .button,
+.exam-submitted-card .button {
+  min-height: 44px;
+}
+dialog .icon-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+@media (max-width: 480px) {
+  .exam-submit-stats {
+    grid-template-columns: 1fr;
+  }
+  .exam-submit-actions {
+    justify-content: stretch;
+  }
+  .exam-submit-actions .button {
+    flex: 1;
+  }
+}
