@@ -3,6 +3,15 @@ import { Link } from 'react-router';
 import { Icon } from '../../components/icon';
 import { MathText } from '../../components/math-text';
 import { Modal } from '../workspace/workspace';
+import { ExamQuestionOptions } from './exam-question-options';
+import {
+  clearAnswer,
+  removeEliminatedOption,
+  selectAnswer,
+  toggleEliminatedOption,
+  type ExamAnswerMap,
+  type ExamEliminatedMap,
+} from './exam-state';
 import { ExamStimulusPanel } from './exam-stimulus-panel';
 import type { ExamAttemptSnapshot, ExamQuestion } from './exam-types';
 
@@ -15,6 +24,9 @@ export type ExamRoomShellProps = {
   attempt: ExamAttemptSnapshot;
   currentOrder?: number;
   onSelectOrder?: (order: number) => void;
+  answers?: ExamAnswerMap;
+  onChangeAnswers?: (answers: ExamAnswerMap) => void;
+  locked?: boolean;
   timerText?: string;
   dark?: boolean;
   onToggleTheme?: () => void;
@@ -33,6 +45,9 @@ export function ExamRoomShell({
   attempt,
   currentOrder: controlledOrder,
   onSelectOrder,
+  answers: controlledAnswers,
+  onChangeAnswers,
+  locked = false,
   timerText,
   dark = false,
   onToggleTheme,
@@ -43,10 +58,15 @@ export function ExamRoomShell({
 }: ExamRoomShellProps) {
   const firstOrder = attempt.questions[0]?.order ?? 1;
   const [uncontrolledOrder, setUncontrolledOrder] = useState(firstOrder);
+  const [uncontrolledAnswers, setUncontrolledAnswers] = useState<ExamAnswerMap>(
+    {},
+  );
+  const [eliminated, setEliminated] = useState<ExamEliminatedMap>({});
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [stacked, setStacked] = useState(false);
 
   const activeOrder = controlledOrder ?? uncontrolledOrder;
+  const activeAnswers = controlledAnswers ?? uncontrolledAnswers;
   const currentQuestion =
     attempt.questions.find((item) => item.order === activeOrder) ??
     attempt.questions[0];
@@ -55,6 +75,27 @@ export function ExamRoomShell({
     if (onSelectOrder) onSelectOrder(order);
     else setUncontrolledOrder(order);
     setPaletteOpen(false);
+  };
+
+  const updateAnswers = (next: ExamAnswerMap) => {
+    if (onChangeAnswers) onChangeAnswers(next);
+    else setUncontrolledAnswers(next);
+  };
+
+  const handleSelectOption = (questionId: string, optionId: string) => {
+    if (locked) return;
+    updateAnswers(selectAnswer(activeAnswers, questionId, optionId));
+    setEliminated((prev) => removeEliminatedOption(prev, questionId, optionId));
+  };
+
+  const handleClearOption = (questionId: string) => {
+    if (locked) return;
+    updateAnswers(clearAnswer(activeAnswers, questionId));
+  };
+
+  const handleToggleEliminate = (questionId: string, optionId: string) => {
+    if (locked) return;
+    setEliminated((prev) => toggleEliminatedOption(prev, questionId, optionId));
   };
 
   if (!currentQuestion) {
@@ -145,14 +186,19 @@ export function ExamRoomShell({
         <div className="question-text">
           <MathText text={currentQuestion.prompt} />
         </div>
-        <ol className="exam-static-options">
-          {currentQuestion.options.map((option) => (
-            <li key={option.id} className="exam-static-option">
-              <strong className="exam-option-key">{option.label}</strong>
-              <MathText className="exam-option-text" text={option.content} />
-            </li>
-          ))}
-        </ol>
+        <ExamQuestionOptions
+          question={currentQuestion}
+          selectedOptionId={activeAnswers[currentQuestion.id]}
+          eliminatedOptionIds={eliminated[currentQuestion.id]}
+          locked={locked}
+          onSelect={(optionId) =>
+            handleSelectOption(currentQuestion.id, optionId)
+          }
+          onClear={() => handleClearOption(currentQuestion.id)}
+          onToggleEliminate={(optionId) =>
+            handleToggleEliminate(currentQuestion.id, optionId)
+          }
+        />
       </section>
     </div>
   );
