@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="V-ACT">
+  <rect width="512" height="512" rx="112" fill="#1d4ed8" />
+  <rect
+    x="24"
+    y="24"
+    width="464"
+    height="464"
+    rx="92"
+    fill="none"
+    stroke="#60a5fa"
+    stroke-opacity="0.32"
+    stroke-width="10"
+  />
+  <path
+    d="M142 156 L256 368 L370 156"
+    fill="none"
+    stroke="#ffffff"
+    stroke-width="52"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="256" cy="144" r="24" fill="#fb923c" />
+</svg>
