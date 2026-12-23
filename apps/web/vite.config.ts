@@ -1,8 +1,11 @@
+import { createHash } from 'node:crypto';
 import { readFile, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, extname, join } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
+import { FINGERPRINTED_ASSET_PATTERN } from './src/pwa/cache-policy';
+import { renderServiceWorkerSource } from './src/pwa/sw-template';
 
 const proxy = { '/api': 'http://127.0.0.1:8787' };
 
@@ -64,8 +67,47 @@ function pdfjsAssets(): Plugin {
   };
 }
 
+function pwaServiceWorker(): Plugin {
+  return {
+    name: 'vact-pwa-service-worker',
+    generateBundle(_options, bundle) {
+      const precacheAssets: string[] = [];
+      const versionHash = createHash('sha256');
+
+      for (const item of Object.values(bundle)) {
+        const publicPath = `/${item.fileName}`;
+        versionHash.update(publicPath);
+
+        if (
+          item.type === 'chunk' &&
+          item.isEntry &&
+          FINGERPRINTED_ASSET_PATTERN.test(publicPath)
+        ) {
+          precacheAssets.push(publicPath);
+        }
+
+        if (
+          item.type === 'asset' &&
+          publicPath.startsWith('/assets/index-') &&
+          publicPath.endsWith('.css') &&
+          FINGERPRINTED_ASSET_PATTERN.test(publicPath)
+        ) {
+          precacheAssets.push(publicPath);
+        }
+      }
+
+      const source = renderServiceWorkerSource({
+        cacheVersion: versionHash.digest('hex').slice(0, 12),
+        precacheAssets,
+      });
+
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), pdfjsAssets()],
+  plugins: [react(), pdfjsAssets(), pwaServiceWorker()],
   server: { proxy },
   preview: { proxy },
 });
