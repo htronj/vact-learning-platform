@@ -64,16 +64,20 @@ export function SectionError({
   error,
   reset,
   title,
-}: FallbackProps & { title?: string }) {
+  offline = false,
+}: FallbackProps & { title?: string; offline?: boolean }) {
   const chunkLoadFailed = isChunkLoadError(error);
+  const offlineBlocked = offline && chunkLoadFailed;
 
   return (
     <div className="stack section-error" role="alert">
       {title && <strong>{title}</strong>}
       <p>
-        {chunkLoadFailed
-          ? 'Không tải được phần này. Kiểm tra kết nối rồi tải lại trang.'
-          : 'Phần này gặp lỗi khi hiển thị.'}
+        {offlineBlocked
+          ? 'Đang mất kết nối mạng nên không thể tải mục này. V-ACT chỉ lưu khung giao diện công khai; hãy kết nối lại mạng rồi tải lại trang.'
+          : chunkLoadFailed
+            ? 'Không tải được phần này. Kiểm tra kết nối rồi tải lại trang.'
+            : 'Phần này gặp lỗi khi hiển thị.'}
       </p>
       <button
         type="button"

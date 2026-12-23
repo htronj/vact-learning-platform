@@ -2127,3 +2127,92 @@ dialog .icon-button {
     flex: 1;
   }
 }
+
+/* T084.3 PWA offline status banner and fallback */
+.pwa-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+.pwa-banner-offline {
+  background: var(--warning-soft);
+  border-color: var(--warning);
+  color: var(--ink);
+}
+.pwa-banner-offline .pwa-banner-icon {
+  color: var(--warning);
+}
+.pwa-banner-online {
+  background: var(--success-soft);
+  border-color: var(--success);
+  color: var(--ink);
+}
+.pwa-banner-online .pwa-banner-icon {
+  color: var(--success);
+}
+.pwa-banner-lead {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.pwa-banner-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  margin-top: 2px;
+}
+.pwa-banner-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.pwa-banner-copy strong {
+  font-size: 0.92rem;
+}
+.pwa-banner-copy p {
+  font-size: 0.85rem;
+  color: var(--ink);
+}
+.pwa-banner-hint {
+  font-weight: 500;
+}
+.pwa-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pwa-banner .button,
+.pwa-banner .icon-button,
+.pwa-offline-panel .button {
+  min-height: 44px;
+}
+.pwa-banner .icon-button {
+  min-width: 44px;
+}
+.pwa-banner-offline .button {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.pwa-offline-panel {
+  max-width: 560px;
+}
+@media (max-width: 640px) {
+  .pwa-banner-actions {
+    width: 100%;
+  }
+  .pwa-banner-actions .button {
+    flex: 1;
+    justify-content: center;
+  }
+}
