@@ -1,6 +1,6 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { MathText } from '../../components/math-text';
-import type { ExamStimulusGroup } from './exam-types';
+import type { ExamStimulusFigure, ExamStimulusGroup } from './exam-types';
 
 /**
  * Shared stimulus card for grouped V-ACT questions (T033.2): renders passages
@@ -11,10 +11,12 @@ export function ExamStimulusPanel({
   group,
   stacked,
   onToggleStacked,
+  renderFigure,
 }: {
   group: ExamStimulusGroup;
   stacked: boolean;
   onToggleStacked: () => void;
+  renderFigure?: (figure: ExamStimulusFigure) => ReactNode;
 }) {
   const headingId = useId();
   return (
@@ -84,21 +86,24 @@ export function ExamStimulusPanel({
         </div>
       )}
 
-      {group.figure && (
-        <figure className="exam-figure">
-          <img
-            src={group.figure.src}
-            alt={group.figure.alt}
-            loading="lazy"
-            decoding="async"
-          />
-          {group.figure.caption && (
-            <figcaption className="muted small">
-              <MathText text={group.figure.caption} />
-            </figcaption>
-          )}
-        </figure>
-      )}
+      {group.figure &&
+        (renderFigure ? (
+          renderFigure(group.figure)
+        ) : (
+          <figure className="exam-figure">
+            <img
+              src={group.figure.src}
+              alt={group.figure.alt}
+              loading="lazy"
+              decoding="async"
+            />
+            {group.figure.caption && (
+              <figcaption className="muted small">
+                <MathText text={group.figure.caption} />
+              </figcaption>
+            )}
+          </figure>
+        ))}
     </section>
   );
 }

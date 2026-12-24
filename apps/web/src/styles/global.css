@@ -2233,3 +2233,133 @@ dialog .icon-button {
     justify-content: center;
   }
 }
+
+/* T027.2 teacher question preview */
+.question-preview-toolbar .button,
+.question-preview-shell .split-toggle {
+  min-height: 44px;
+}
+.question-preview-title {
+  font-size: 1.05rem;
+}
+.subject-badge-vi {
+  background: var(--energy-soft);
+  color: var(--energy);
+}
+.subject-badge-en {
+  background: var(--primary-soft);
+  color: var(--english);
+}
+.subject-badge-math {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.subject-badge-sci {
+  background: var(--science-soft);
+  color: var(--science);
+}
+.question-preview-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.question-preview-option {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.question-preview-option.is-correct {
+  border-color: var(--success);
+  background: var(--success-soft);
+}
+.question-preview-option-row {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.question-preview-option-body {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.question-solution-math .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;
+}
+.question-correct-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface);
+  color: var(--success);
+  border: 1px solid var(--success);
+  flex: none;
+}
+.question-teacher-solution {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--success);
+  background: var(--success-soft);
+}
+.question-solution-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--success);
+}
+.question-solution-block {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.question-solution-block h3 {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.question-image-fallback {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px dashed var(--warning);
+  background: var(--warning-soft);
+  display: grid;
+  gap: 10px;
+}
+.question-image-fallback-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.question-image-fallback-icon {
+  color: var(--warning);
+  flex: none;
+  margin-top: 2px;
+}
+.question-image-fallback .button {
+  justify-self: start;
+  min-height: 44px;
+  background: var(--surface);
+  border-color: var(--line);
+}
+.question-image-fallback .button:hover:not(:disabled) {
+  background: var(--surface-alt);
+}
+.question-preview-hidden-note {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+.question-preview-meta-footer {
+  gap: 8px;
+  align-items: center;
+}
