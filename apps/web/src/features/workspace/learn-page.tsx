@@ -16,8 +16,6 @@ const topics = {
       id: 'pt-duong-thang',
       chapter: 'Hình học Oxy',
       title: 'Phương trình đường thẳng',
-      summary:
-        'Viết phương trình tổng quát, tham số và tính khoảng cách từ một điểm đến đường thẳng.',
       theory:
         'Đường thẳng ax + by + c = 0 có vectơ pháp tuyến n = (a; b). Khoảng cách từ M(x₀; y₀) đến đường thẳng bằng |ax₀ + by₀ + c| / √(a² + b²).',
     },
@@ -25,14 +23,12 @@ const topics = {
       id: 'duong-tron',
       chapter: 'Hình học Oxy',
       title: 'Phương trình đường tròn',
-      summary: 'Nhận biết tâm và bán kính từ phương trình đường tròn.',
       theory: '(x − a)² + (y − b)² = R² với tâm I(a; b) và bán kính R > 0.',
     },
     {
       id: 'don-dieu',
       chapter: 'Hàm số',
       title: 'Tính đơn điệu và cực trị',
-      summary: 'Dùng dấu đạo hàm để đọc bảng biến thiên.',
       theory:
         'Hàm số đồng biến trên khoảng mà đạo hàm dương và nghịch biến trên khoảng mà đạo hàm âm.',
     },
@@ -40,7 +36,6 @@ const topics = {
       id: 'mu-logarit',
       chapter: 'Mũ và logarit',
       title: 'Phương trình logarit',
-      summary: 'Xác định điều kiện và chuyển đổi sang dạng lũy thừa.',
       theory: 'Với a > 0, a ≠ 1, phương trình logₐ(x) = b tương đương x = aᵇ.',
     },
   ],
@@ -49,7 +44,6 @@ const topics = {
       id: 'tu-tu',
       chapter: 'Đọc hiểu',
       title: 'Biện pháp tu từ',
-      summary: 'Nhận diện và giải thích tác dụng của biện pháp tu từ.',
       theory:
         'Khi phân tích một biện pháp tu từ, chỉ ra hình ảnh hoặc từ ngữ làm căn cứ và nêu tác dụng trong ngữ cảnh.',
     },
@@ -57,7 +51,6 @@ const topics = {
       id: 'van-ban',
       chapter: 'Đọc hiểu',
       title: 'Chủ đề của văn bản',
-      summary: 'Tìm thông điệp chính từ các chi tiết trong văn bản.',
       theory:
         'Đối chiếu nhan đề, các ý lặp lại và kết luận để xác định nội dung trung tâm.',
     },
@@ -67,7 +60,6 @@ const topics = {
       id: 'main-idea',
       chapter: 'Reading comprehension',
       title: 'Ý chính của đoạn văn',
-      summary: 'Phân biệt ý chính và chi tiết hỗ trợ trong bài đọc.',
       theory:
         'Kiểm tra câu chủ đề và các ý lặp lại. Đáp án đúng phải bao quát nội dung đoạn nhưng không rộng hơn phạm vi văn bản.',
     },
@@ -75,7 +67,6 @@ const topics = {
       id: 'vocabulary',
       chapter: 'Reading comprehension',
       title: 'Từ vựng theo ngữ cảnh',
-      summary: 'Suy luận nghĩa từ câu và đoạn văn chứa từ đó.',
       theory:
         'Dựa vào quan hệ tương phản, ví dụ hoặc từ đồng nghĩa để loại phương án không phù hợp.',
     },
@@ -85,7 +76,6 @@ const topics = {
       id: 'so-lieu',
       chapter: 'Phân tích số liệu',
       title: 'Đọc bảng và biểu đồ',
-      summary: 'Đọc đơn vị, so sánh số liệu và tính mức tăng tương đối.',
       theory:
         'Mức tăng tương đối = (giá trị mới − giá trị gốc) / giá trị gốc × 100%.',
     },
@@ -93,7 +83,6 @@ const topics = {
       id: 'gia-thuyet',
       chapter: 'Thiết kế thí nghiệm',
       title: 'Xác định biến thí nghiệm',
-      summary: 'Phân biệt biến độc lập, biến phụ thuộc và biến kiểm soát.',
       theory:
         'Biến độc lập do người làm thí nghiệm thay đổi; biến phụ thuộc là kết quả được đo.',
     },
@@ -285,14 +274,14 @@ function LearnWorkspace({
                 {subject.name} / {topic.chapter}
               </span>
               <h2 className="learn-topic-title">{topic.title}</h2>
-              <p className="muted small learn-topic-summary">{topic.summary}</p>
             </div>
-            <div className="learn-progress-compact">
-              <div className="between small">
-                <strong>Tiến độ</strong>
-                <span>{completed.length}/4 bước</span>
+            <div className="learn-topic-actions">
+              <div className="learn-progress-inline">
+                <Progress value={completed.length * 25} label="Tiến độ học tập" />
+                <span className="muted small learn-progress-count">
+                  {completed.length}/4 bước
+                </span>
               </div>
-              <Progress value={completed.length * 25} label="Tiến độ học tập" />
               <button
                 type="button"
                 className="button small"
@@ -335,11 +324,14 @@ function LearnWorkspace({
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
                 >
                   <span className="learn-step-icon" aria-hidden="true">
-                    <Icon name={done ? 'check' : item.icon} size={16} />
+                    <Icon name={done ? 'check' : item.icon} size={15} />
                   </span>
                   <span className="learn-step-copy">
                     <strong>{item.title}</strong>
-                    <small>{done ? 'Đã xong' : 'Chưa xong'}</small>
+                    <span className="sr-only">
+                      {' '}
+                      ({done ? 'Đã hoàn thành' : 'Chưa hoàn thành'})
+                    </span>
                   </span>
                 </button>
               );
