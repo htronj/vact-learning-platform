@@ -2036,6 +2036,18 @@ dialog :focus-visible {
 .number-flag {
   color: var(--energy);
 }
+.number.answered.marked {
+  border-color: var(--energy);
+  border-style: solid;
+}
+.palette-flag-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--energy-soft);
+  color: var(--energy);
+  border: 1px solid var(--energy);
+}
 .exam-mark-btn {
   min-height: 44px;
 }
