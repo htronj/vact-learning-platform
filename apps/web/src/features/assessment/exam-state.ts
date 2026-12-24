@@ -67,6 +67,60 @@ export function toggleMarkedQuestion(
     : [...markedIds, questionId];
 }
 
+export type ExamAnswerDraft = {
+  questionId: string;
+  selectedOptionId: string | null;
+  isMarked: boolean;
+};
+
+/** Returns independent answered and marked (`is_marked`) flags for a question. */
+export function getQuestionMarkState(
+  question: ExamQuestion,
+  answers: ExamAnswerMap,
+  markedIds: readonly string[],
+): { isAnswered: boolean; isMarked: boolean } {
+  const selectedId = answers[question.id];
+  const isAnswered =
+    Boolean(selectedId) &&
+    question.options.some((option) => option.id === selectedId);
+  return {
+    isAnswered,
+    isMarked: markedIds.includes(question.id),
+  };
+}
+
+/**
+ * Serializes active answers and independent review flags (`is_marked`) so
+ * flagged unanswered questions persist `{ selectedOptionId: null, isMarked: true }`.
+ */
+export function buildExamAnswerDrafts(
+  questions: readonly ExamQuestion[],
+  answers: ExamAnswerMap,
+  markedIds: readonly string[],
+): ExamAnswerDraft[] {
+  const markedSet = new Set(markedIds);
+  const drafts: ExamAnswerDraft[] = [];
+
+  for (const question of questions) {
+    const rawSelected = answers[question.id];
+    const selectedOptionId =
+      rawSelected && question.options.some((opt) => opt.id === rawSelected)
+        ? rawSelected
+        : null;
+    const isMarked = markedSet.has(question.id);
+
+    if (selectedOptionId !== null || isMarked) {
+      drafts.push({
+        questionId: question.id,
+        selectedOptionId,
+        isMarked,
+      });
+    }
+  }
+
+  return drafts;
+}
+
 /** Counts how many questions in the snapshot have a valid selected option. */
 export function countAnsweredQuestions(
   questions: readonly ExamQuestion[],
@@ -145,6 +199,7 @@ export type ShortcutKeyEvent = {
   altKey?: boolean;
   ctrlKey?: boolean;
   metaKey?: boolean;
+  repeat?: boolean;
   targetTagName?: string;
   targetEditable?: boolean;
 };
@@ -172,4 +227,26 @@ export function resolveExamNavShortcut(
   if (event.key === '[') return 'prev';
   if (event.key === ']') return 'next';
   return null;
+}
+
+/**
+ * Resolves the keyboard shortcut (`F`) to toggle `is_marked` on the active
+ * question. Ignores Ctrl/Alt/Meta so browser find (`Ctrl+F`) is untouched.
+ */
+export function resolveExamMarkShortcut(
+  event: ShortcutKeyEvent,
+  options: { dialogOpen?: boolean; locked?: boolean } = {},
+): boolean {
+  if (options.dialogOpen || options.locked || event.repeat) return false;
+  if (event.altKey || event.ctrlKey || event.metaKey) return false;
+  const tag = event.targetTagName?.toUpperCase();
+  if (
+    event.targetEditable ||
+    tag === 'INPUT' ||
+    tag === 'TEXTAREA' ||
+    tag === 'SELECT'
+  ) {
+    return false;
+  }
+  return event.key === 'f' || event.key === 'F';
 }

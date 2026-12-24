@@ -2036,14 +2036,17 @@ dialog :focus-visible {
 .number-flag {
   color: var(--energy);
 }
-.exam-mark-btn[aria-pressed='true'] {
+.exam-mark-btn {
+  min-height: 44px;
+}
+.exam-mark-btn[aria-pressed='true'],
+.exam-mark-btn[aria-pressed='true']:hover:not(:disabled) {
   border-color: var(--energy);
   background: var(--energy-soft);
   color: var(--energy);
 }
 @media (max-width: 760px) {
-  .exam-palette-filters .button.small,
-  .exam-mark-btn {
+  .exam-palette-filters .button.small {
     min-height: 44px;
   }
 }
