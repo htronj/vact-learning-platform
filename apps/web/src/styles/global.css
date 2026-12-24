@@ -468,7 +468,7 @@ small {
 .main-content:focus {
   outline-offset: -2px;
 }
-.main-content > [role='status'] {
+.main-content > [role='status']:not(.pwa-banner) {
   margin: 2rem auto;
   padding-inline: 1rem;
   max-width: 28rem;
@@ -2135,7 +2135,8 @@ dialog .icon-button {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 14px;
+  max-width: min(1414px, calc(100% - clamp(32px, 4.6vw, 56px)));
+  margin: clamp(12px, 1.5vw, 18px) auto 0;
   padding: 12px 14px;
   border-radius: 12px;
   border: 1px solid var(--border);
@@ -2156,6 +2157,22 @@ dialog .icon-button {
 }
 .pwa-banner-online .pwa-banner-icon {
   color: var(--success);
+}
+.pwa-banner-update {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--ink);
+}
+.pwa-banner-update .pwa-banner-icon {
+  color: var(--primary);
+}
+.pwa-banner-update .button:not(.primary) {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.pwa-banner-update .button:not(.primary):hover:not(:disabled),
+.pwa-banner-offline .button:hover:not(:disabled) {
+  background: var(--surface-alt);
 }
 .pwa-banner-lead {
   display: flex;

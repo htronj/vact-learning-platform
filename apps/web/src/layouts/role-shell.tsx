@@ -11,6 +11,12 @@ import { isDemo } from '../features/workspace/workspace';
 import { useNetworkStatus } from '../pwa/network-status';
 import { OfflineStatusBanner } from '../pwa/offline-status-banner';
 import {
+  applyPwaUpdate,
+  dismissPwaUpdate,
+  usePwaUpdate,
+} from '../pwa/sw-updates';
+import { PwaUpdateBanner } from '../pwa/update-banner';
+import {
   getWorkspaceSwitcherGroup,
   type ShellArea,
   type ShellNavGroup,
@@ -133,6 +139,7 @@ export function RoleShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const account = useAccount();
   const network = useNetworkStatus();
+  const pwaUpdate = usePwaUpdate();
   const roleText = account?.roles?.map((role) => roleLabels[role]).join(', ');
   const [dark, setDark] = useState(
     () =>
@@ -261,6 +268,17 @@ export function RoleShell({
             }}
             onReload={() => window.location.reload()}
             onDismissReconnected={network.dismissReconnected}
+          />
+          <PwaUpdateBanner
+            visible={
+              network.online &&
+              pwaUpdate.updateAvailable &&
+              !pwaUpdate.dismissed
+            }
+            updating={pwaUpdate.updating}
+            focusMode={focusMode}
+            onUpdate={() => applyPwaUpdate()}
+            onDismiss={dismissPwaUpdate}
           />
           <ErrorBoundary
             resetKey={pathname}
