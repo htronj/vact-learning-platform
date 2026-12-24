@@ -607,6 +607,127 @@ export type Database = {
         };
         Relationships: [];
       };
+      question_options: {
+        Row: {
+          content: string;
+          id: string;
+          question_version_id: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          content: string;
+          id?: string;
+          question_version_id: string;
+          sort_order: number;
+        };
+        Update: {
+          content?: string;
+          id?: string;
+          question_version_id?: string;
+          sort_order?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'question_options_question_version_id_fkey';
+            columns: ['question_version_id'];
+            isOneToOne: false;
+            referencedRelation: 'question_versions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      question_versions: {
+        Row: {
+          content: string;
+          created_at: string;
+          difficulty: string | null;
+          estimated_seconds: number | null;
+          explanation: string | null;
+          group_version_id: string | null;
+          hint: string | null;
+          id: string;
+          question_id: string;
+          subject_id: string;
+          version_no: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          content: string;
+          created_at?: string;
+          difficulty?: string | null;
+          estimated_seconds?: number | null;
+          explanation?: string | null;
+          group_version_id?: string | null;
+          hint?: string | null;
+          id?: string;
+          question_id: string;
+          subject_id: string;
+          version_no?: number;
+        };
+        Update: {
+          content?: string;
+          created_at?: string;
+          difficulty?: string | null;
+          estimated_seconds?: number | null;
+          explanation?: string | null;
+          group_version_id?: string | null;
+          hint?: string | null;
+          id?: string;
+          question_id?: string;
+          subject_id?: string;
+          version_no?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'question_versions_question_id_fkey';
+            columns: ['question_id'];
+            isOneToOne: false;
+            referencedRelation: 'questions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'question_versions_subject_id_fkey';
+            columns: ['subject_id'];
+            isOneToOne: false;
+            referencedRelation: 'subjects';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      questions: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          id: string;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'questions_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
       resource_bookmarks: {
         Row: {
           created_at: string;
