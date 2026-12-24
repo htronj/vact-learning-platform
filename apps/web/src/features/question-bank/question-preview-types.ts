@@ -10,9 +10,19 @@ export type QuestionPreviewImageData = {
   caption?: string;
 };
 
+export type QuestionOptionLabel =
+  | 'A'
+  | 'B'
+  | 'C'
+  | 'D'
+  | 'E'
+  | 'F'
+  | 'G'
+  | 'H';
+
 export type QuestionPreviewOption = {
   id: string;
-  label: 'A' | 'B' | 'C' | 'D';
+  label: QuestionOptionLabel;
   content: string;
   image?: QuestionPreviewImageData;
 };
