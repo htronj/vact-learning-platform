@@ -49,6 +49,23 @@ export {
 export { previewExamplesResponseSchema } from './schemas/preview-examples';
 export { problemDetailsSchema } from './schemas/problem-details';
 export {
+  authoringQuestionOptionSchema,
+  authoringQuestionSchema,
+  authoringQuestionsResponseSchema,
+  questionDifficultySchema,
+  questionIdParamsSchema,
+  questionStatusSchema,
+  saveQuestionDraftBodySchema,
+  saveQuestionDraftResponseSchema,
+  type AuthoringQuestion,
+  type AuthoringQuestionOption,
+  type AuthoringQuestionsResponse,
+  type QuestionDifficulty,
+  type QuestionStatus,
+  type SaveQuestionDraftBody,
+  type SaveQuestionDraftResponse,
+} from './schemas/questions';
+export {
   knowledgeMapEdgeSchema,
   knowledgeMapNodeSchema,
   knowledgeMapResponseSchema,
