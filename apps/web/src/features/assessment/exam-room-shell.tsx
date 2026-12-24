@@ -222,8 +222,9 @@ export function ExamRoomShell({
     setEliminated((prev) => toggleEliminatedOption(prev, questionId, optionId));
   };
 
+  const activeMarkedSet = new Set(activeMarkedIds);
   const markedCount = attempt.questions.filter((item) =>
-    activeMarkedIds.includes(item.id),
+    activeMarkedSet.has(item.id),
   ).length;
   const unansweredOrders = attempt.questions
     .filter((item) => {
@@ -396,10 +397,25 @@ export function ExamRoomShell({
             type="button"
             className="button small palette-toggle"
             aria-expanded={paletteOpen}
+            aria-label={
+              markedCount > 0
+                ? `Bảng câu, ${markedCount} câu đã đánh dấu`
+                : 'Bảng câu'
+            }
             onClick={() => setPaletteOpen(true)}
           >
             <Icon name="grid" size={16} />
             Bảng câu
+            {markedCount > 0 && (
+              <span
+                className="badge palette-flag-badge exam-numeric"
+                aria-hidden="true"
+                data-mobile-marked-count={markedCount}
+              >
+                <Icon name="flag" size={12} />
+                {markedCount}
+              </span>
+            )}
           </button>
           <button
             type="button"

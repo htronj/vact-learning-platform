@@ -6,6 +6,58 @@ import type { ExamAttemptSnapshot } from './exam-types';
 
 export type PaletteFilter = 'all' | 'unanswered' | 'marked';
 
+export type PaletteCellStatus =
+  | 'unanswered'
+  | 'answered'
+  | 'unanswered-marked'
+  | 'answered-marked';
+
+export function getPaletteCellMeta({
+  order,
+  answered,
+  marked,
+  isCurrent,
+}: {
+  order: number;
+  answered: boolean;
+  marked: boolean;
+  isCurrent: boolean;
+}): {
+  status: PaletteCellStatus;
+  className: string;
+  ariaLabel: string;
+} {
+  const status: PaletteCellStatus = answered
+    ? marked
+      ? 'answered-marked'
+      : 'answered'
+    : marked
+      ? 'unanswered-marked'
+      : 'unanswered';
+
+  const className = [
+    'number',
+    'exam-numeric',
+    answered ? 'answered' : 'unanswered',
+    marked ? 'marked' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const labelParts = [
+    `Câu ${order}`,
+    answered ? 'đã làm' : 'chưa làm',
+    ...(marked ? ['đã đánh dấu'] : []),
+    ...(isCurrent ? ['đang mở'] : []),
+  ];
+
+  return {
+    status,
+    className,
+    ariaLabel: labelParts.join(', '),
+  };
+}
+
 const filterLabels: readonly { id: PaletteFilter; label: string }[] = [
   { id: 'all', label: 'Tất cả' },
   { id: 'unanswered', label: 'Chưa làm' },
@@ -81,9 +133,20 @@ export function ExamQuestionPalette({
         ) : (
           <span className="muted small">Trạng thái bài làm</span>
         )}
-        <span className="badge primary exam-numeric">
-          {answeredCount}/{totalCount} đã làm
-        </span>
+        <div className="row wrap">
+          <span className="badge primary exam-numeric">
+            {answeredCount}/{totalCount} đã làm
+          </span>
+          {markedCount > 0 && (
+            <span
+              className="badge palette-flag-badge exam-numeric"
+              data-palette-marked-count={markedCount}
+            >
+              <Icon name="flag" size={12} />
+              {markedCount} cờ
+            </span>
+          )}
+        </div>
       </div>
 
       <div
@@ -138,29 +201,24 @@ export function ExamQuestionPalette({
               <div className="number-grid">
                 {items.map(({ question, answered, marked }) => {
                   const isCurrent = question.order === currentOrder;
-                  const stateClasses = [
-                    'number',
-                    'exam-numeric',
-                    answered ? 'answered' : 'unanswered',
-                    marked ? 'marked' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ');
-
-                  const labelParts = [
-                    `Câu ${question.order}`,
-                    answered ? 'đã làm' : 'chưa làm',
-                    ...(marked ? ['đã đánh dấu'] : []),
-                    ...(isCurrent ? ['đang mở'] : []),
-                  ];
+                  const meta = getPaletteCellMeta({
+                    order: question.order,
+                    answered,
+                    marked,
+                    isCurrent,
+                  });
 
                   return (
                     <button
                       key={question.id}
                       type="button"
-                      className={stateClasses}
+                      className={meta.className}
                       aria-current={isCurrent ? 'step' : undefined}
-                      aria-label={labelParts.join(', ')}
+                      aria-label={meta.ariaLabel}
+                      data-question-order={question.order}
+                      data-answered={answered ? 'true' : 'false'}
+                      data-marked={marked ? 'true' : 'false'}
+                      data-palette-status={meta.status}
                       onClick={() => onSelectOrder(question.order)}
                     >
                       <span className="number-value">{question.order}</span>
