@@ -12,6 +12,7 @@ import {
   getExamProgress,
   getNextUnansweredOrder,
   removeEliminatedOption,
+  resolveExamMarkShortcut,
   resolveExamNavShortcut,
   selectAnswer,
   toggleEliminatedOption,
@@ -154,17 +155,23 @@ export function ExamRoomShell({
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const dialogOpen = Boolean(document.querySelector('dialog[open]'));
-      const direction = resolveExamNavShortcut(
-        {
-          key: event.key,
-          altKey: event.altKey,
-          ctrlKey: event.ctrlKey,
-          metaKey: event.metaKey,
-          targetTagName: target?.tagName,
-          targetEditable: target?.isContentEditable,
-        },
-        { dialogOpen },
-      );
+      const keyInput = {
+        key: event.key,
+        altKey: event.altKey,
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+        repeat: event.repeat,
+        targetTagName: target?.tagName,
+        targetEditable: target?.isContentEditable,
+      };
+      if (resolveExamMarkShortcut(keyInput, { dialogOpen, locked: isLocked })) {
+        event.preventDefault();
+        const next = toggleMarkedQuestion(activeMarkedIds, currentQuestion.id);
+        if (onChangeMarkedIds) onChangeMarkedIds(next);
+        else setUncontrolledMarkedIds(next);
+        return;
+      }
+      const direction = resolveExamNavShortcut(keyInput, { dialogOpen });
       if (!direction) return;
       event.preventDefault();
       const targetOrder = direction === 'prev' ? previousOrder : nextOrder;
@@ -178,10 +185,13 @@ export function ExamRoomShell({
     paletteOpen,
     confirmSubmitOpen,
     submitted,
+    isLocked,
+    activeMarkedIds,
     currentQuestion,
     previousOrder,
     nextOrder,
     onSelectOrder,
+    onChangeMarkedIds,
   ]);
 
   const updateAnswers = (next: ExamAnswerMap) => {
@@ -313,6 +323,13 @@ export function ExamRoomShell({
               className="button small exam-mark-btn"
               disabled={isLocked}
               aria-pressed={isCurrentMarked}
+              aria-label={
+                isCurrentMarked
+                  ? `Đã đánh dấu câu ${currentQuestion.order}`
+                  : `Đánh dấu câu ${currentQuestion.order}`
+              }
+              data-is-marked={isCurrentMarked ? 'true' : 'false'}
+              title="Phím tắt: F"
               onClick={() => handleToggleMark(currentQuestion.id)}
             >
               <Icon name="flag" size={15} />
