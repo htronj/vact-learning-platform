@@ -31,6 +31,9 @@ describe('LearnPage compact reading workspace', () => {
     expect(html).toContain('Tư duy khoa học');
     expect(html).toContain('Bản đồ kiến thức');
     expect(html).toContain('Phương trình đường thẳng');
+    expect(html).not.toContain('Viết phương trình tổng quát');
+    expect(html).not.toContain('Chưa xong');
+    expect(html).toContain('Chưa hoàn thành');
     expect(html).toContain('0/4 bước');
     expect(html).toContain('role="tablist"');
     expect(html.match(/role="tab"/g) ?? []).toHaveLength(4);

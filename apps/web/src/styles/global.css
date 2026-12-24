@@ -37,28 +37,37 @@
 
 .app-shell[data-theme='dark'] {
   color-scheme: dark;
-  --page: #0b1120;
-  --surface: #111b2e;
-  --surface-alt: #17243d;
-  --ink: #f1f5f9;
-  --muted: #a4b3c8;
-  --primary: #93c5fd;
-  --hover: #bfdbfe;
-  --on-primary: #0b1120;
-  --primary-soft: #172554;
-  --border: #27354e;
-  --line: #94a3b8;
-  --success: #6ee7b7;
-  --success-soft: #064e3b;
-  --warning: #fcd34d;
-  --warning-soft: #3b2608;
-  --danger: #fda4af;
-  --danger-soft: #3f121d;
-  --energy: #fdba74;
-  --energy-soft: #3b2008;
-  --science: #5eead4;
-  --science-soft: #0f2f30;
-  --english: #c4b5fd;
+  --page: #050507;
+  --surface: #0b0c10;
+  --surface-alt: #14161d;
+  --ink: #f4f5f7;
+  --muted: #9ea4b3;
+  --primary: #60a5fa;
+  --hover: #93c5fd;
+  --on-primary: #050507;
+  --primary-soft: #0f1b33;
+  --border: #232734;
+  --line: #646d82;
+  --success: #34d399;
+  --success-soft: #07261c;
+  --warning: #fbbf24;
+  --warning-soft: #291c05;
+  --danger: #fb7185;
+  --danger-soft: #2c0d16;
+  --energy: #fb923c;
+  --energy-soft: #2a1506;
+  --science: #2dd4bf;
+  --science-soft: #072422;
+  --english: #a78bfa;
+  --shadow: 0 1px 2px rgb(0 0 0 / 60%), 0 8px 24px rgb(0 0 0 / 35%);
+}
+.app-shell[data-theme='dark'] .topbar,
+.app-shell[data-theme='dark'] .sidebar {
+  background: #08090c;
+}
+.app-shell[data-theme='dark'] .hero {
+  background: linear-gradient(122deg, #071229, #102a6b 76%, #173788);
+  border: 1px solid #1d366d;
 }
 
 * {
@@ -2651,16 +2660,16 @@ dialog .icon-button {
 /* Compact Learning Workspace (LearnPage & TopicView) */
 .learn-page {
   display: grid;
-  gap: 12px;
-  padding: clamp(12px, 1.5vw, 18px) clamp(14px, 2vw, 24px);
+  gap: 10px;
+  padding: clamp(10px, 1.2vw, 14px) clamp(12px, 1.6vw, 20px);
 }
 .learn-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px 14px;
-  padding-bottom: 10px;
+  gap: 8px 14px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--border);
 }
 .learn-topbar-left {
@@ -2745,7 +2754,7 @@ dialog .icon-button {
 }
 .learn-stage {
   display: grid;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 .learn-topic-bar {
@@ -2753,31 +2762,38 @@ dialog .icon-button {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px 18px;
-  padding: 14px 16px;
+  gap: 10px 16px;
+  padding: 10px 14px;
 }
 .learn-topic-meta {
-  flex: 1 1 320px;
+  flex: 1 1 240px;
   min-width: 0;
   display: grid;
-  gap: 3px;
+  gap: 2px;
 }
 .learn-topic-title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.15rem;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
-.learn-topic-summary {
-  margin: 0;
+.learn-topic-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
 }
-.learn-progress-compact {
-  flex: 0 0 210px;
-  display: grid;
-  gap: 6px;
+.learn-progress-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.learn-progress-compact .button {
-  justify-self: end;
+.learn-progress-inline .progress {
+  width: 92px;
+}
+.learn-progress-count {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .learn-step-strip {
   display: grid;
@@ -2786,11 +2802,11 @@ dialog .icon-button {
 }
 .learn-step-tab {
   min-width: 0;
-  min-height: 50px;
+  min-height: 40px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 11px;
+  gap: 8px;
+  padding: 6px 10px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -2819,10 +2835,10 @@ dialog .icon-button {
   color: var(--success);
 }
 .learn-step-icon {
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   flex: none;
-  border-radius: 8px;
+  border-radius: 7px;
   background: var(--surface-alt);
   color: var(--muted);
   display: inline-flex;
@@ -2831,34 +2847,21 @@ dialog .icon-button {
 }
 .learn-step-copy {
   min-width: 0;
-  display: grid;
-  gap: 1px;
+  display: flex;
+  align-items: center;
 }
 .learn-step-copy strong {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.learn-step-copy small {
-  font-size: 0.74rem;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.learn-step-tab.is-active .learn-step-copy small {
-  color: var(--primary);
-}
-.learn-step-tab.is-done .learn-step-copy small {
-  color: var(--success);
-}
 .learn-lesson-panel {
   display: grid;
   gap: 16px;
   padding: clamp(16px, 2vw, 22px);
-  min-height: 280px;
+  min-height: 360px;
   align-content: space-between;
 }
 .learn-lesson-header h2 {
@@ -2892,7 +2895,7 @@ dialog .icon-button {
     .learn-step-tab,
     .learn-outline-toggle,
     .learn-topbar > .button,
-    .learn-progress-compact .button
+    .learn-topic-actions .button
   ):focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
@@ -2909,6 +2912,7 @@ dialog .icon-button {
   border-bottom: 1px solid var(--border);
 }
 .topic-compact-main {
+  flex: 1 1 240px;
   min-width: 0;
   display: grid;
   gap: 4px;
@@ -2921,9 +2925,6 @@ dialog .icon-button {
   font-size: 1.35rem;
   line-height: 1.25;
   overflow-wrap: anywhere;
-}
-.topic-compact-main p {
-  margin: 0;
 }
 .topic-detail-grid {
   display: grid;
@@ -2984,14 +2985,13 @@ dialog .icon-button {
     padding-bottom: 2px;
   }
   .learn-subject-tabs a,
+  .learn-step-tab,
   .learn-page .button {
     min-height: 44px;
   }
-  .learn-progress-compact {
-    flex: 1 1 100%;
-  }
-  .learn-progress-compact .button {
-    justify-self: start;
+  .learn-topic-actions {
+    width: 100%;
+    justify-content: space-between;
   }
 }
 

@@ -182,7 +182,6 @@ export function TopicView({
             </ol>
           </nav>
           <h1>{topic.name}</h1>
-          <p className="muted small">{topic.description ?? subjectName}</p>
         </div>
         <Link className="button small" to={knowledgeMapPath(subjectCode)}>
           Bản đồ kiến thức
