@@ -5,7 +5,9 @@
 
 create role question_draft_writer nologin noinherit;
 
-grant usage on schema core, private to question_draft_writer;
+-- Minimal schema usage (no table grants on `auth`; only `auth.uid()` is called).
+grant usage on schema auth, core, private to question_draft_writer;
+grant execute on function auth.uid() to question_draft_writer;
 grant execute on function private.has_role(text) to question_draft_writer;
 grant execute on function private.touch_question() to question_draft_writer;
 grant execute on function private.touch_question_answer_key() to question_draft_writer;
