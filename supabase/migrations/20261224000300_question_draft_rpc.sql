@@ -5,13 +5,55 @@
 
 create role question_draft_writer nologin noinherit;
 
--- Minimal schema usage (no table grants on `auth`; only `auth.uid()` is called).
-grant usage on schema auth, core, private to question_draft_writer;
-grant execute on function auth.uid() to question_draft_writer;
-grant execute on function private.has_role(text) to question_draft_writer;
+-- Minimal schema usage (no grants on `auth`; JWT subject is read via private.current_user_id()).
+grant usage on schema core, private to question_draft_writer;
+
+create function private.current_user_id()
+returns uuid
+language sql
+stable
+set search_path = ''
+as $$
+  select nullif(
+    coalesce(
+      nullif(pg_catalog.current_setting('request.jwt.claim.sub', true), ''),
+      (nullif(pg_catalog.current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')
+    ),
+    ''
+  )::uuid;
+$$;
+
+revoke all on function private.current_user_id() from public, anon, authenticated, service_role;
+grant execute on function private.current_user_id() to question_draft_writer;
+
+-- Keep trigger behavior identical while avoiding runtime auth schema lookup under question_draft_writer.
+create or replace function private.touch_question()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if tg_op = 'INSERT' then
+    new.created_by := coalesce(private.current_user_id(), new.created_by);
+    new.created_at := now();
+    new.updated_at := now();
+    return new;
+  end if;
+  if new.created_by is distinct from old.created_by then
+    raise exception 'question author cannot change' using errcode = '42501';
+  end if;
+  new.created_at := old.created_at;
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+revoke all on function private.touch_question() from public, anon, authenticated, service_role;
 grant execute on function private.touch_question() to question_draft_writer;
 grant execute on function private.touch_question_answer_key() to question_draft_writer;
 
+grant select (id, name) on table core.roles to question_draft_writer;
+grant select (user_id, role_id) on table core.user_roles to question_draft_writer;
 grant select (id) on table core.subjects to question_draft_writer;
 grant select (id, created_by, status, created_at, updated_at),
   insert (id, created_by, status),
@@ -33,6 +75,10 @@ grant select (question_version_id, correct_option_id, scoring_rule_version, crea
 
 -- Scoped RLS policies for the RPC owner role only. Authorization (Admin vs
 -- Teacher ownership and draft-only edits) is enforced inside the RPCs below.
+create policy question_draft_writer_roles_read on core.roles
+  for select to question_draft_writer using (true);
+create policy question_draft_writer_own_user_roles_read on core.user_roles
+  for select to question_draft_writer using (user_id = (select private.current_user_id()));
 create policy question_draft_writer_subjects_read on core.subjects
   for select to question_draft_writer using (true);
 create policy question_draft_writer_questions_all on core.questions
@@ -67,7 +113,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_uid uuid := (select auth.uid());
+  v_uid uuid := (select private.current_user_id());
   v_is_admin boolean;
   v_is_teacher boolean;
   v_question_id uuid;
@@ -85,8 +131,20 @@ begin
     raise exception 'authentication required' using errcode = '42501';
   end if;
 
-  v_is_admin := (select private.has_role('Admin'));
-  v_is_teacher := (select private.has_role('Teacher'));
+  select exists (
+    select 1
+    from core.user_roles as ur
+    join core.roles as r on r.id = ur.role_id
+    where ur.user_id = v_uid and r.name = 'Admin'
+  ) into v_is_admin;
+
+  select exists (
+    select 1
+    from core.user_roles as ur
+    join core.roles as r on r.id = ur.role_id
+    where ur.user_id = v_uid and r.name = 'Teacher'
+  ) into v_is_teacher;
+
   if not (v_is_admin or v_is_teacher) then
     raise exception 'teacher or admin role required' using errcode = '42501';
   end if;
@@ -240,7 +298,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_uid uuid := (select auth.uid());
+  v_uid uuid := (select private.current_user_id());
   v_is_admin boolean;
   v_is_teacher boolean;
 begin
@@ -248,8 +306,20 @@ begin
     raise exception 'authentication required' using errcode = '42501';
   end if;
 
-  v_is_admin := (select private.has_role('Admin'));
-  v_is_teacher := (select private.has_role('Teacher'));
+  select exists (
+    select 1
+    from core.user_roles as ur
+    join core.roles as r on r.id = ur.role_id
+    where ur.user_id = v_uid and r.name = 'Admin'
+  ) into v_is_admin;
+
+  select exists (
+    select 1
+    from core.user_roles as ur
+    join core.roles as r on r.id = ur.role_id
+    where ur.user_id = v_uid and r.name = 'Teacher'
+  ) into v_is_teacher;
+
   if not (v_is_admin or v_is_teacher) then
     raise exception 'teacher or admin role required' using errcode = '42501';
   end if;

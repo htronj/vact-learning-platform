@@ -204,11 +204,18 @@ select is_empty(
   'Another teacher cannot see Teacher One questions'
 );
 
--- 13. Another teacher cannot edit Teacher One draft (capture id cleanly via reset role).
+-- 13. Another teacher cannot edit Teacher One draft (capture id cleanly via set_config).
 reset role;
 reset request.jwt.claims;
-create temporary table q1_ref on commit drop as
-select id as q1_id from core.questions order by created_at desc, id desc limit 1;
+do $$
+begin
+  perform set_config(
+    'test.q1_id',
+    (select id::text from core.questions order by created_at desc, id desc limit 1),
+    true
+  );
+end;
+$$;
 
 set local role authenticated;
 set local request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000002501"}';
@@ -219,7 +226,7 @@ select throws_ok(
     'Hijack attempt',
     array['A', 'B'],
     1,
-    (select q1_id from q1_ref)
+    current_setting('test.q1_id')::uuid
   )$$,
   '42501',
   'cannot edit another teacher question',
@@ -233,13 +240,13 @@ set local role authenticated;
 set local request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000002502"}';
 
 select is(
-  (select count(*)::integer from api.list_authoring_questions() where question_id = (select q1_id from q1_ref)),
+  (select count(*)::integer from api.list_authoring_questions() where question_id = current_setting('test.q1_id')::uuid),
   1,
   'Admin can list authoring questions created by teachers'
 );
 
 select is(
-  (select correct_option_index from api.list_authoring_questions() limit 1),
+  (select correct_option_index from api.list_authoring_questions() where question_id = current_setting('test.q1_id')::uuid),
   3,
   'Authoring list reflects updated correct_option_index from private.question_answer_keys'
 );
@@ -247,7 +254,7 @@ select is(
 -- 16-17. Published questions cannot be edited directly via save_question_draft.
 reset role;
 reset request.jwt.claims;
-update core.questions set status = 'published' where id = (select q1_id from q1_ref);
+update core.questions set status = 'published' where id = current_setting('test.q1_id')::uuid;
 
 set local role authenticated;
 set local request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-4000-8000-000000000003"}';
@@ -258,7 +265,7 @@ select throws_ok(
     'Edit published directly',
     array['A', 'B'],
     1,
-    (select q1_id from q1_ref)
+    current_setting('test.q1_id')::uuid
   )$$,
   '55000',
   'only draft questions can be edited directly',
@@ -266,7 +273,7 @@ select throws_ok(
 );
 
 select is(
-  (select count(*)::integer from api.list_authoring_questions() where question_id = (select q1_id from q1_ref)),
+  (select count(*)::integer from api.list_authoring_questions() where question_id = current_setting('test.q1_id')::uuid),
   1,
   'Owner teacher can still read their published question in authoring list'
 );
