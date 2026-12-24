@@ -9,6 +9,7 @@ import { TopicPage } from '../features/curriculum/topic-page';
 import { LessonEditorPage } from '../features/content/lesson-editor-page';
 import { LessonListPage } from '../features/content/lesson-list-page';
 import { LessonPage } from '../features/content/lesson-page';
+import { QuestionBankPage } from '../features/question-bank/question-bank-page';
 import type { AccountIdentity } from '../features/auth/use-account-identity';
 import {
   ComingSoonPage,
@@ -101,6 +102,7 @@ export function AppRoutes({
               path="cms/lessons/:lessonId"
               element={<LessonEditorPage />}
             />
+            <Route path="questions" element={<QuestionBankPage />} />
             {teacherComingSoonItems.map((item) => (
               <Route
                 key={item.to}
@@ -142,6 +144,7 @@ export function AppRoutes({
               path="cms/lessons/:lessonId"
               element={<LessonEditorPage />}
             />
+            <Route path="questions" element={<QuestionBankPage />} />
             {adminComingSoonItems.map((item) => (
               <Route
                 key={item.to}

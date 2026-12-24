@@ -17,8 +17,6 @@ export const teacherNavGroups: readonly ShellNavGroup[] = [
         to: '/teacher/questions',
         label: 'Ngân hàng câu hỏi',
         icon: 'book',
-        comingSoonDescription:
-          'Soạn thảo, gắn chuyên đề, quản lý phiên bản và nhập hàng loạt câu hỏi theo §13 đang được xây dựng.',
       },
       {
         to: '/teacher/exams',
@@ -46,6 +44,7 @@ export const adminNavGroups: readonly ShellNavGroup[] = [
     label: 'Quản trị hệ thống',
     items: [
       { to: '/admin', label: 'Tổng quan hệ thống', icon: 'grid', end: true },
+      { to: '/admin/questions', label: 'Ngân hàng câu hỏi', icon: 'book' },
       { to: '/admin/cms', label: 'Nội dung & Bài giảng', icon: 'fileText' },
       {
         to: '/admin/users',
