@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import '../styles/global.css';
 import { registerServiceWorker } from '../pwa/register-sw';
+import { reportPwaUpdateAvailable } from '../pwa/sw-updates';
 import { AppRoutes } from './app-routes';
 
 const root = document.getElementById('root');
@@ -27,4 +28,6 @@ createRoot(root, {
   </StrictMode>,
 );
 
-void registerServiceWorker();
+void registerServiceWorker({
+  onUpdateAvailable: reportPwaUpdateAvailable,
+});
