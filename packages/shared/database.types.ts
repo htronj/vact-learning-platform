@@ -369,9 +369,49 @@ export type Database = {
         }[];
       };
       has_current_role: { Args: { role_name: string }; Returns: boolean };
+      list_authoring_questions: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          content: string;
+          correct_option_index: number;
+          created_at: string;
+          created_by: string;
+          difficulty: string;
+          estimated_seconds: number;
+          explanation: string;
+          hint: string;
+          options: Json;
+          question_id: string;
+          question_version_id: string;
+          status: string;
+          subject_id: string;
+          updated_at: string;
+          version_no: number;
+        }[];
+      };
       reorder_lessons: {
         Args: { p_lesson_ids: string[]; p_topic_id: string };
         Returns: undefined;
+      };
+      save_question_draft: {
+        Args: {
+          p_content: string;
+          p_correct_option_index: number;
+          p_difficulty?: string;
+          p_estimated_seconds?: number;
+          p_explanation?: string;
+          p_hint?: string;
+          p_options: string[];
+          p_question_id?: string;
+          p_scoring_rule_version?: string;
+          p_subject_id: string;
+        };
+        Returns: {
+          question_id: string;
+          question_version_id: string;
+          status: string;
+          version_no: number;
+        }[];
       };
       search_resources: {
         Args: {
