@@ -1632,6 +1632,7 @@ dialog :focus-visible {
   font-size: 0.875rem;
   line-height: 1.3;
   display: -webkit-box;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
@@ -2612,6 +2613,7 @@ dialog .icon-button {
   font-size: 0.92rem;
   color: var(--ink);
   display: -webkit-box;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
