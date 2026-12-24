@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { Link, NavLink, useParams } from 'react-router';
 import { Icon, type IconName } from '../../components/icon';
 import { TopicPage } from '../curriculum/topic-page';
@@ -6,10 +6,8 @@ import { knowledgeMapPath, parseTopicRoute } from '../curriculum/topic-route';
 import {
   EmptyPage,
   isDemo,
-  PageHeader,
   Progress,
   subjects,
-  Symbol,
 } from './workspace';
 
 const topics = {
@@ -102,11 +100,11 @@ const topics = {
   ],
 };
 
-const steps: { title: string; icon: IconName; action: string }[] = [
-  { title: 'Lý thuyết', icon: 'book', action: 'Đọc lý thuyết' },
-  { title: 'Bài giảng', icon: 'play', action: 'Mở bài giảng' },
-  { title: 'Bài tập', icon: 'pen', action: 'Mở bài tập' },
-  { title: 'Kiểm tra', icon: 'clipboard', action: 'Xem bài kiểm tra' },
+const steps: { title: string; icon: IconName }[] = [
+  { title: 'Lý thuyết', icon: 'book' },
+  { title: 'Bài giảng', icon: 'play' },
+  { title: 'Bài tập', icon: 'pen' },
+  { title: 'Kiểm tra', icon: 'clipboard' },
 ];
 
 export function LearnPage() {
@@ -154,57 +152,105 @@ function LearnWorkspace({
   subjectTopics: Topic[];
 }) {
   const [query, setQuery] = useState('');
-  const [step, setStep] = useState<number>();
+  const [step, setStep] = useState<number>(0);
   const [completed, setCompleted] = useState<number[]>([]);
   const [outline, setOutline] = useState(true);
+  const outlineToggleRef = useRef<HTMLButtonElement>(null);
   const matching = subjectTopics.filter((item) =>
     `${item.title} ${item.chapter}`
       .toLocaleLowerCase('vi')
       .includes(query.trim().toLocaleLowerCase('vi')),
   );
   const chapters = [...new Set(matching.map((item) => item.chapter))];
+  const activeStep = steps[step] ?? steps[0];
+  const isStepDone = completed.includes(step);
+  const nextStep = step < steps.length - 1 ? steps[step + 1] : undefined;
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let targetIndex: number | undefined;
+    if (event.key === 'ArrowRight') {
+      targetIndex = (index + 1) % steps.length;
+    } else if (event.key === 'ArrowLeft') {
+      targetIndex = (index - 1 + steps.length) % steps.length;
+    } else if (event.key === 'Home') {
+      targetIndex = 0;
+    } else if (event.key === 'End') {
+      targetIndex = steps.length - 1;
+    }
+    if (targetIndex === undefined) return;
+    event.preventDefault();
+    setStep(targetIndex);
+    document.getElementById(`learn-step-tab-${targetIndex}`)?.focus();
+  };
+
+  const handleCloseOutline = () => {
+    setOutline(false);
+    outlineToggleRef.current?.focus();
+  };
+
   return (
-    <div className="page">
-      <PageHeader
-        title="Học theo chuyên đề"
-        description="Chọn phần thi và xem lộ trình của chuyên đề."
-      >
+    <div className="page learn-page">
+      <header className="learn-topbar">
+        <div className="learn-topbar-left">
+          <button
+            ref={outlineToggleRef}
+            type="button"
+            className="button small learn-outline-toggle"
+            aria-expanded={outline}
+            aria-controls="learn-topic-outline"
+            onClick={() => setOutline((open) => !open)}
+          >
+            <Icon name="panelLeft" size={16} />
+            <span>Mục lục</span>
+          </button>
+          <h1>Học theo chuyên đề</h1>
+          <nav className="learn-subject-tabs" aria-label="Phần thi">
+            {subjects.map((item) => (
+              <NavLink key={item.id} to={`/learn/${item.id}`}>
+                <span className={`subject-dot ${item.id}`} />
+                {item.name}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
         <Link className="button small" to={knowledgeMapPath(subject.id)}>
           <Icon name="map" size={16} />
-          Bản đồ kiến thức
+          <span>Bản đồ kiến thức</span>
         </Link>
-      </PageHeader>
-      <div className="tabs" aria-label="Phần thi">
-        {subjects.map((item) => (
-          <NavLink key={item.id} to={`/learn/${item.id}`}>
-            <span className={`subject-dot ${item.id}`} />
-            {item.name}
-          </NavLink>
-        ))}
-      </div>
-      <div className={outline ? 'workspace-grid' : 'stack'}>
-        {outline && (
-          <aside className="card topic-outline">
-            <div className="between">
-              <h2>Cây chuyên đề</h2>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Ẩn mục lục"
-                onClick={() => setOutline(false)}
-              >
-                <Icon name="panelLeft" />
-              </button>
-            </div>
-            <label className="search">
-              <Icon name="search" />
-              <input
-                aria-label="Tìm chuyên đề"
-                placeholder="Tìm chuyên đề..."
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </label>
+      </header>
+
+      <div
+        className={
+          outline ? 'learn-workspace-grid' : 'learn-workspace-grid is-focused'
+        }
+      >
+        <aside
+          id="learn-topic-outline"
+          className="card topic-outline learn-outline"
+          aria-label="Cây chuyên đề"
+          hidden={!outline}
+        >
+          <div className="between">
+            <h2>Cây chuyên đề</h2>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Ẩn mục lục"
+              onClick={handleCloseOutline}
+            >
+              <Icon name="panelLeft" size={17} />
+            </button>
+          </div>
+          <label className="search">
+            <Icon name="search" size={16} />
+            <input
+              aria-label="Tìm chuyên đề"
+              placeholder="Tìm chuyên đề..."
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          <div className="learn-outline-groups">
             {chapters.map((chapter) => (
               <details
                 key={chapter}
@@ -227,94 +273,140 @@ function LearnWorkspace({
               </details>
             ))}
             {matching.length === 0 && (
-              <p className="muted">Không tìm thấy chuyên đề phù hợp.</p>
+              <p className="muted small">Không tìm thấy chuyên đề phù hợp.</p>
             )}
-          </aside>
-        )}
-        <div className="stack">
-          <section className="card">
-            <div className="between wrap">
+          </div>
+        </aside>
+
+        <div className="learn-stage">
+          <section className="card learn-topic-bar" aria-label="Thông tin chuyên đề">
+            <div className="learn-topic-meta">
               <span className="muted small">
                 {subject.name} / {topic.chapter}
               </span>
-              {!outline && (
+              <h2 className="learn-topic-title">{topic.title}</h2>
+              <p className="muted small learn-topic-summary">{topic.summary}</p>
+            </div>
+            <div className="learn-progress-compact">
+              <div className="between small">
+                <strong>Tiến độ</strong>
+                <span>{completed.length}/4 bước</span>
+              </div>
+              <Progress value={completed.length * 25} label="Tiến độ học tập" />
+              <button
+                type="button"
+                className="button small"
+                aria-pressed={!outline}
+                onClick={() => setOutline((open) => !open)}
+              >
+                <Icon name="panelLeft" size={15} />
+                <span>Chế độ tập trung</span>
+              </button>
+            </div>
+          </section>
+
+          <div
+            className="learn-step-strip"
+            role="tablist"
+            aria-label="Lộ trình chuyên đề"
+          >
+            {steps.map((item, index) => {
+              const done = completed.includes(index);
+              const selected = step === index;
+              return (
                 <button
+                  key={item.title}
+                  id={`learn-step-tab-${index}`}
                   type="button"
-                  className="button small"
-                  onClick={() => setOutline(true)}
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls="learn-step-panel"
+                  tabIndex={selected ? 0 : -1}
+                  className={
+                    selected
+                      ? done
+                        ? 'learn-step-tab is-active is-done'
+                        : 'learn-step-tab is-active'
+                      : done
+                        ? 'learn-step-tab is-done'
+                        : 'learn-step-tab'
+                  }
+                  onClick={() => setStep(index)}
+                  onKeyDown={(event) => handleTabKeyDown(event, index)}
                 >
-                  Hiện mục lục
-                </button>
-              )}
-            </div>
-            <h2 className="section-title">{topic.title}</h2>
-            <p className="muted">{topic.summary}</p>
-            <div className="between small">
-              <strong>Tiến độ học tập</strong>
-              <span>{completed.length}/4 bước</span>
-            </div>
-            <Progress value={completed.length * 25} label="Tiến độ học tập" />
-          </section>
-          <section className="card">
-            <h2>Lộ trình chuyên đề</h2>
-            <div className="step-list">
-              {steps.map((item, index) => (
-                <div className="step" key={item.title}>
-                  <Symbol
-                    icon={completed.includes(index) ? 'check' : item.icon}
-                    tone={completed.includes(index) ? 'success' : 'primary'}
-                  />
-                  <div>
+                  <span className="learn-step-icon" aria-hidden="true">
+                    <Icon name={done ? 'check' : item.icon} size={16} />
+                  </span>
+                  <span className="learn-step-copy">
                     <strong>{item.title}</strong>
-                    <p className="muted small">
-                      {completed.includes(index)
-                        ? 'Đã hoàn thành'
-                        : 'Chưa hoàn thành'}
-                    </p>
-                  </div>
-                  <button
-                    className="button small soft"
-                    type="button"
-                    aria-pressed={step === index}
-                    onClick={() => setStep(index)}
-                  >
-                    {item.action}
-                  </button>
-                </div>
-              ))}
-            </div>
-          </section>
-          {step !== undefined && (
-            <section className="card">
+                    <small>{done ? 'Đã xong' : 'Chưa xong'}</small>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <section
+            id="learn-step-panel"
+            role="tabpanel"
+            aria-labelledby={`learn-step-tab-${step}`}
+            className="card learn-lesson-panel"
+          >
+            <div className="between wrap learn-lesson-header">
               <h2>
-                {steps[step].title} · {topic.title}
+                {activeStep.title} · {topic.title}
               </h2>
+              <span className={isStepDone ? 'badge success' : 'badge muted'}>
+                {isStepDone ? 'Đã hoàn thành' : 'Chưa hoàn thành'}
+              </span>
+            </div>
+
+            <div className="learn-lesson-body">
               {step === 0 ? (
-                <>
-                  <p>{topic.theory}</p>
-                  <button
-                    type="button"
-                    className="button soft"
-                    disabled={completed.includes(step)}
-                    onClick={() => setCompleted([...completed, step])}
-                  >
-                    Đánh dấu đã đọc
-                  </button>
-                </>
+                <p>{topic.theory}</p>
               ) : step === 1 ? (
                 <p className="muted">Chưa có video cho chuyên đề này.</p>
               ) : (
-                <>
-                  <p className="muted">
-                    Chưa có bộ câu hỏi riêng cho chuyên đề này.
-                  </p>
-                  <Link className="text-link" to="/exam">
-                    Xem các đề luyện tập <Icon name="arrowRight" />
-                  </Link>
-                </>
+                <p className="muted">
+                  Chưa có bộ câu hỏi riêng cho chuyên đề này.
+                </p>
               )}
-            </section>
-          )}
+            </div>
+
+            <div className="learn-lesson-footer">
+              {step === 0 ? (
+                <button
+                  type="button"
+                  className={isStepDone ? 'button soft' : 'button primary'}
+                  disabled={isStepDone}
+                  onClick={() =>
+                    setCompleted((current) =>
+                      current.includes(step) ? current : [...current, step],
+                    )
+                  }
+                >
+                  <Icon name="check" size={16} />
+                  <span>{isStepDone ? 'Đã hoàn thành' : 'Đánh dấu đã đọc'}</span>
+                </button>
+              ) : step >= 2 ? (
+                <Link className="button soft" to="/exam">
+                  <span>Xem các đề luyện tập</span>
+                  <Icon name="arrowRight" size={16} />
+                </Link>
+              ) : null}
+
+              {nextStep && (
+                <button
+                  type="button"
+                  className="button learn-next-step"
+                  onClick={() => setStep(step + 1)}
+                >
+                  <span>Sang {nextStep.title}</span>
+                  <Icon name="arrowRight" size={16} />
+                </button>
+              )}
+            </div>
+          </section>
         </div>
       </div>
     </div>
