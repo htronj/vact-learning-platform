@@ -165,46 +165,54 @@ export function TopicView({
 
   const { topic, children, breadcrumb } = state.data;
   return (
-    <div className="page" data-topic-id={topicId}>
-      <nav aria-label="Đường dẫn chuyên đề">
-        <ol className="breadcrumb">
-          <li>
-            <Link to={`/learn/${subjectCode}`}>{subjectName}</Link>
-          </li>
-          {breadcrumb.map((item) => (
-            <li key={item.id}>
-              <Link to={topicPath(subjectCode, item.id)}>{item.name}</Link>
-            </li>
-          ))}
-          <li aria-current="page">{topic.name}</li>
-        </ol>
-      </nav>
-      <PageHeader
-        title={topic.name}
-        description={topic.description ?? subjectName}
-      >
+    <div className="page learn-page" data-topic-id={topicId}>
+      <header className="topic-compact-header">
+        <div className="topic-compact-main">
+          <nav aria-label="Đường dẫn chuyên đề">
+            <ol className="breadcrumb">
+              <li>
+                <Link to={`/learn/${subjectCode}`}>{subjectName}</Link>
+              </li>
+              {breadcrumb.map((item) => (
+                <li key={item.id}>
+                  <Link to={topicPath(subjectCode, item.id)}>{item.name}</Link>
+                </li>
+              ))}
+              <li aria-current="page">{topic.name}</li>
+            </ol>
+          </nav>
+          <h1>{topic.name}</h1>
+          <p className="muted small">{topic.description ?? subjectName}</p>
+        </div>
         <Link className="button small" to={knowledgeMapPath(subjectCode)}>
           Bản đồ kiến thức
         </Link>
-      </PageHeader>
-      {prerequisites}
-      {lessons}
-      {resources}
-      <section className="card" aria-labelledby="topic-children-heading">
-        <h2 id="topic-children-heading">Chuyên đề con</h2>
-        {children.length === 0 ? (
-          <p className="muted">Chuyên đề này chưa có chuyên đề con.</p>
-        ) : (
-          <ul>
-            {children.map((child) => (
-              <li key={child.id}>
-                <Link to={topicPath(subjectCode, child.id)}>{child.name}</Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        {backLink}
-      </section>
+      </header>
+
+      <div className="topic-detail-grid">
+        <div className="topic-detail-main stack">{lessons}</div>
+        <aside className="topic-detail-aside stack">
+          {prerequisites}
+          {resources}
+          <section className="card" aria-labelledby="topic-children-heading">
+            <h2 id="topic-children-heading">Chuyên đề con</h2>
+            {children.length === 0 ? (
+              <p className="muted small">Chuyên đề này chưa có chuyên đề con.</p>
+            ) : (
+              <ul>
+                {children.map((child) => (
+                  <li key={child.id}>
+                    <Link to={topicPath(subjectCode, child.id)}>
+                      {child.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {backLink}
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }
