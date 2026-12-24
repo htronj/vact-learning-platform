@@ -8,6 +8,8 @@ import {
   type AccountIdentity,
 } from '../features/auth/use-account-identity';
 import { isDemo } from '../features/workspace/workspace';
+import { useNetworkStatus } from '../pwa/network-status';
+import { OfflineStatusBanner } from '../pwa/offline-status-banner';
 import {
   getWorkspaceSwitcherGroup,
   type ShellArea,
@@ -130,6 +132,7 @@ export function RoleShell({
   const [collapsed, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const account = useAccount();
+  const network = useNetworkStatus();
   const roleText = account?.roles?.map((role) => roleLabels[role]).join(', ');
   const [dark, setDark] = useState(
     () =>
@@ -247,7 +250,24 @@ export function RoleShell({
           className="main-content"
           tabIndex={-1}
         >
-          <ErrorBoundary resetKey={pathname} fallback={SectionError}>
+          <OfflineStatusBanner
+            online={network.online}
+            justReconnected={network.justReconnected}
+            checking={network.checking}
+            checkFailed={network.checkFailed}
+            focusMode={focusMode}
+            onRetry={() => {
+              void network.checkConnection();
+            }}
+            onReload={() => window.location.reload()}
+            onDismissReconnected={network.dismissReconnected}
+          />
+          <ErrorBoundary
+            resetKey={pathname}
+            fallback={(props) => (
+              <SectionError {...props} offline={!network.online} />
+            )}
+          >
             <Suspense fallback={<p role="status">Đang tải…</p>}>
               <Outlet
                 context={

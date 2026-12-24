@@ -181,6 +181,9 @@ async function handlePublicStatic(request) {
   }
 }
 
+const OFFLINE_FALLBACK_HTML =
+  '<!doctype html><html lang="vi"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>V-ACT · Mất kết nối mạng</title><style>:root{color-scheme:light dark;font-family:system-ui,-apple-system,sans-serif}body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:20px;background:#f6f8fb;color:#0f172a}main{max-width:440px;width:100%;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:24px;display:grid;gap:12px}h1{margin:0;font-size:1.25rem}p{margin:0;line-height:1.55;color:#475569}button{min-height:44px;padding:10px 16px;border:0;border-radius:10px;background:#1d4ed8;color:#fff;font:600 14px inherit;cursor:pointer}@media(prefers-color-scheme:dark){body{background:#0b1120;color:#f1f5f9}main{background:#111b2e;border-color:#27354e}p{color:#a4b3c8}button{background:#93c5fd;color:#0b1120}}</style></head><body><main><h1>V-ACT · Đang mất kết nối mạng</h1><p>Không thể tải trang lúc này. Dữ liệu học tập, đề thi và tài liệu riêng tư không lưu trong bộ nhớ đệm để bảo mật.</p><button type="button" onclick="location.reload()">Thử tải lại</button></main></body></html>';
+
 async function handleNavigationShell(request) {
   try {
     return await fetch(request);
@@ -188,13 +191,13 @@ async function handleNavigationShell(request) {
     const cache = await caches.open(CACHE_NAME);
     const shell = await cache.match(PUBLIC_SHELL_URL);
     if (shell) return shell;
-    return new Response(
-      'Không có kết nối mạng. Vui lòng kiểm tra kết nối và tải lại trang.',
-      {
-        status: 503,
-        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    return new Response(OFFLINE_FALLBACK_HTML, {
+      status: 503,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
       },
-    );
+    });
   }
 }
 
