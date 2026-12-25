@@ -8,15 +8,15 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select plan(16);
 
--- 1. Least-privilege grants for question_draft_writer on topic tables.
+-- 1. Least-privilege column grants for question_draft_writer on topic tables.
 select ok(
-  has_table_privilege('question_draft_writer', 'core.question_topics', 'SELECT')
-    and has_table_privilege('question_draft_writer', 'core.question_topics', 'INSERT')
-    and not has_table_privilege('question_draft_writer', 'core.question_topics', 'UPDATE')
+  has_column_privilege('question_draft_writer', 'core.question_topics', 'weight', 'SELECT')
+    and has_column_privilege('question_draft_writer', 'core.question_topics', 'weight', 'INSERT')
+    and not has_column_privilege('question_draft_writer', 'core.question_topics', 'weight', 'UPDATE')
     and not has_table_privilege('question_draft_writer', 'core.question_topics', 'DELETE')
-    and has_table_privilege('question_draft_writer', 'core.topics', 'SELECT')
+    and has_column_privilege('question_draft_writer', 'core.topics', 'subject_id', 'SELECT')
     and not has_table_privilege('question_draft_writer', 'core.topics', 'INSERT')
-    and not has_table_privilege('question_draft_writer', 'core.topics', 'UPDATE')
+    and not has_column_privilege('question_draft_writer', 'core.topics', 'subject_id', 'UPDATE')
     and not has_table_privilege('question_draft_writer', 'core.topics', 'DELETE'),
   'question_draft_writer has minimal SELECT/INSERT on question_topics and SELECT on topics'
 );
@@ -30,7 +30,7 @@ begin
   );
   perform set_config(
     'test.vi_subject_id',
-    (select id::text from core.subjects where code = 'vietnamese'),
+    (select id::text from core.subjects where code = 'vi'),
     true
   );
 end;
