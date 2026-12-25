@@ -2738,6 +2738,44 @@ dialog .icon-button {
   outline: 2px solid var(--danger);
   outline-offset: 2px;
 }
+.question-import-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.question-import-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 680px;
+  font-size: 0.9rem;
+}
+.question-import-table th,
+.question-import-table td {
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+.question-import-table th {
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.question-import-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.question-import-code {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  color: var(--ink);
+  white-space: nowrap;
+}
 .question-options-fieldset {
   margin: 0;
   padding: 14px;

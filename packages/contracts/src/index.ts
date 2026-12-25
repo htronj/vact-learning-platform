@@ -49,6 +49,16 @@ export {
 export { previewExamplesResponseSchema } from './schemas/preview-examples';
 export { problemDetailsSchema } from './schemas/problem-details';
 export {
+  buildQuestionImportTemplateCsv,
+  escapeCsvCell,
+  QUESTION_IMPORT_COLUMNS,
+  QUESTION_IMPORT_SAMPLE_ROWS,
+  QUESTION_IMPORT_TEMPLATE_FILENAME,
+  questionImportColumnKeySchema,
+  type QuestionImportColumnKey,
+  type QuestionImportColumnSpec,
+} from './schemas/question-import';
+export {
   publishQuestionResponseSchema,
   QUESTION_PUBLISH_ERRORS,
   questionPublishErrorCodeSchema,
