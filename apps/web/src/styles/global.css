@@ -2486,6 +2486,9 @@ dialog .icon-button {
 .question-readonly-banner {
   border-color: var(--warning);
   background: var(--warning-soft);
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
 }
 .question-error-summary {
   padding: 12px 14px;
@@ -2666,6 +2669,52 @@ dialog .icon-button {
   .question-add-option {
     width: 100%;
     justify-content: center;
+  }
+}
+
+/* T024.3 question version history & side-by-side comparison */
+.question-version-history {
+  gap: 14px;
+}
+.question-version-history .button {
+  min-height: 44px;
+}
+.question-compare-label {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.question-version-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.question-version-row {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  display: grid;
+  gap: 6px;
+}
+.question-version-compare-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.question-version-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 960px) {
+  .question-version-compare-controls,
+  .question-version-compare-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

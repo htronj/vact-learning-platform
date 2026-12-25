@@ -32,11 +32,13 @@ export type QuestionDraftFormProps = {
   status?: QuestionStatus;
   readOnly?: boolean;
   saving?: boolean;
+  creatingVersion?: boolean;
   saveError?: string | null;
   saveSuccess?: string | null;
   initialErrors?: QuestionDraftErrors;
   onChange: (next: QuestionDraftState) => void;
   onSubmit: (body: SaveQuestionDraftBody) => void;
+  onCreateVersion?: () => void;
   onReset?: () => void;
 };
 
@@ -55,11 +57,13 @@ export function QuestionDraftForm({
   status = 'draft',
   readOnly = false,
   saving = false,
+  creatingVersion = false,
   saveError = null,
   saveSuccess = null,
   initialErrors,
   onChange,
   onSubmit,
+  onCreateVersion,
   onReset,
 }: QuestionDraftFormProps) {
   const [errors, setErrors] = useState<QuestionDraftErrors>(
@@ -158,12 +162,30 @@ export function QuestionDraftForm({
 
         {readOnly && (
           <div className="question-readonly-banner small" role="status">
-            <Icon name="alert" size={16} />
-            <span>
-              Câu hỏi này đang ở trạng thái{' '}
-              <strong>{statusLabels[status]}</strong> nên không thể sửa trực
-              tiếp. Thay đổi cho câu đã xuất bản sẽ được tạo qua phiên bản mới.
-            </span>
+            <div className="row">
+              <Icon name="alert" size={16} />
+              <span>
+                Câu hỏi này đang ở trạng thái{' '}
+                <strong>{statusLabels[status]}</strong> nên không thể sửa trực
+                tiếp. Thay đổi cho câu đã xuất bản sẽ được tạo qua phiên bản
+                mới.
+              </span>
+            </div>
+            {status === 'published' && onCreateVersion && (
+              <button
+                type="button"
+                className="button primary small"
+                disabled={creatingVersion}
+                onClick={onCreateVersion}
+              >
+                <Icon name="pen" size={15} />
+                <span>
+                  {creatingVersion
+                    ? 'Đang tạo bản nháp mới…'
+                    : 'Sửa (Tạo bản nháp phiên bản mới)'}
+                </span>
+              </button>
+            )}
           </div>
         )}
 
@@ -542,7 +564,7 @@ export function QuestionDraftForm({
             <button
               type="button"
               className="button"
-              disabled={saving}
+              disabled={saving || creatingVersion}
               onClick={() => {
                 setHasSubmitted(false);
                 setErrors(emptyErrors);

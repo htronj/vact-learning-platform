@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../components/icon';
 import { PageHeader } from '../workspace/workspace';
 import {
+  createQuestionVersion,
   fetchAuthoringQuestions,
   fetchQuestionSubjects,
+  fetchQuestionVersions,
   questionKeys,
   questionSaveErrorMessage,
   saveQuestionDraft,
@@ -17,6 +19,7 @@ import {
   type QuestionDraftState,
 } from './question-draft-state';
 import { difficultyLabels, statusLabels } from './question-preview-types';
+import { QuestionVersionHistory } from './question-version-history';
 
 /**
  * Teacher/Admin question bank workspace (T023.4): lists authored questions and
@@ -44,8 +47,22 @@ export function QuestionBankPage() {
     queryFn: ({ signal }) => fetchAuthoringQuestions(signal),
   });
 
+  const selectedQuestionId = selectedQuestion?.questionId ?? '';
+  const versionsQuery = useQuery({
+    queryKey: questionKeys.versions(selectedQuestionId),
+    queryFn: ({ signal }) => fetchQuestionVersions(selectedQuestionId, signal),
+    enabled: Boolean(selectedQuestionId),
+  });
+
   const subjects = subjectsQuery.data?.items ?? [];
   const questions = questionsQuery.data?.items ?? [];
+  const versions = [...(versionsQuery.data?.items ?? [])].sort(
+    (a, b) => b.versionNo - a.versionNo,
+  );
+  const latestVersion = versions[0];
+  const activeVersionNo = latestVersion?.versionNo ?? selectedQuestion?.versionNo;
+  const activeVersionStatus =
+    latestVersion?.versionStatus ?? selectedQuestion?.status ?? 'draft';
   const defaultSubjectId = subjects[0]?.id ?? '';
 
   // Preselect the first subject once after initial load without preventing the
@@ -94,8 +111,40 @@ export function QuestionBankPage() {
     },
   });
 
+  const createVersionMutation = useMutation({
+    mutationFn: (questionId: string) => createQuestionVersion(questionId),
+    onMutate: () => {
+      setSaveMessage(null);
+      setSaveError(null);
+    },
+    onSuccess: async (created) => {
+      setSaveError(null);
+      setSaveMessage(
+        `Đã tạo bản nháp mới v${created.versionNo} từ phiên bản đã xuất bản.`,
+      );
+      await queryClient.invalidateQueries({ queryKey: questionKeys.all });
+      const refreshed = queryClient.getQueryData<{
+        items: AuthoringQuestion[];
+      }>(questionKeys.list());
+      const matched = refreshed?.items.find(
+        (item) => item.questionId === created.questionId,
+      );
+      if (matched) {
+        setSelectedQuestion(matched);
+        setDraftState(draftStateFromQuestion(matched));
+        setFormKey((key) => key + 1);
+      }
+    },
+    onError: (error) => {
+      setSaveMessage(null);
+      setSaveError(questionSaveErrorMessage(error));
+    },
+  });
+
+  const isMutating = saveMutation.isPending || createVersionMutation.isPending;
+
   const handleSelectQuestion = (question: AuthoringQuestion) => {
-    if (saveMutation.isPending) return;
+    if (isMutating) return;
     setSelectedQuestion(question);
     setDraftState(draftStateFromQuestion(question));
     setFormKey((key) => key + 1);
@@ -104,7 +153,7 @@ export function QuestionBankPage() {
   };
 
   const handleStartNew = () => {
-    if (saveMutation.isPending) return;
+    if (isMutating) return;
     setSelectedQuestion(null);
     setDraftState(createEmptyDraftState(defaultSubjectId));
     setFormKey((key) => key + 1);
@@ -134,7 +183,7 @@ export function QuestionBankPage() {
           type="button"
           className="button primary"
           onClick={handleStartNew}
-          disabled={saveMutation.isPending}
+          disabled={isMutating}
         >
           Tạo câu hỏi mới
         </button>
@@ -220,7 +269,7 @@ export function QuestionBankPage() {
                         : 'question-authoring-row'
                     }
                     aria-current={isSelected ? 'true' : undefined}
-                    disabled={saveMutation.isPending}
+                    disabled={isMutating}
                     onClick={() => handleSelectQuestion(item)}
                   >
                     <div className="question-authoring-row-meta">
@@ -253,18 +302,43 @@ export function QuestionBankPage() {
         state={draftState}
         subjects={subjects}
         questionId={selectedQuestion?.questionId}
-        versionNo={selectedQuestion?.versionNo}
-        status={selectedQuestion?.status ?? 'draft'}
+        versionNo={activeVersionNo}
+        status={activeVersionStatus}
         readOnly={
-          selectedQuestion !== null && selectedQuestion.status !== 'draft'
+          selectedQuestion !== null &&
+          (!versionsQuery.isSuccess || activeVersionStatus !== 'draft')
         }
         saving={saveMutation.isPending}
+        creatingVersion={createVersionMutation.isPending}
         saveError={saveError}
         saveSuccess={saveMessage}
         onChange={setDraftState}
         onSubmit={handleSubmit}
+        onCreateVersion={
+          selectedQuestion &&
+          versionsQuery.isSuccess &&
+          activeVersionStatus === 'published' &&
+          !isMutating
+            ? () => createVersionMutation.mutate(selectedQuestion.questionId)
+            : undefined
+        }
         onReset={handleStartNew}
       />
+
+      {selectedQuestion && (
+        <QuestionVersionHistory
+          key={selectedQuestion.questionId}
+          versions={versions}
+          subjects={subjects}
+          loading={versionsQuery.isPending}
+          error={
+            versionsQuery.isError
+              ? 'Không tải được lịch sử phiên bản câu hỏi.'
+              : null
+          }
+          onRetry={() => void versionsQuery.refetch()}
+        />
+      )}
     </div>
   );
 }
