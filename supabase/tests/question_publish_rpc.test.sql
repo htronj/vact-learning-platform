@@ -116,6 +116,7 @@ begin
     2
   );
   perform set_config('test.q_admin', v_row.question_id::text, true);
+  perform set_config('test.q_admin_v1', v_row.question_version_id::text, true);
 
   select * into v_row
   from api.save_question_draft(
@@ -131,6 +132,20 @@ $$;
 -- Mutate test fixtures as postgres to simulate corrupt/archived drafts.
 reset role;
 reset request.jwt.claims;
+
+insert into core.topics (id, subject_id, name, sort_order)
+values (
+  '00000000-0000-4000-8000-000000002909',
+  current_setting('test.math_subject_id')::uuid,
+  'T29.1 Math Topic',
+  99
+);
+
+insert into core.question_topics (question_version_id, topic_id, weight, is_primary)
+values
+  (current_setting('test.q_valid_v1')::uuid, '00000000-0000-4000-8000-000000002909', 1.0000, true),
+  (current_setting('test.q_admin_v1')::uuid, '00000000-0000-4000-8000-000000002909', 1.0000, true);
+
 delete from private.question_answer_keys
 where question_version_id = current_setting('test.q_no_key_v1')::uuid;
 
