@@ -73,12 +73,26 @@ values
   ('00000000-0000-4000-8000-000000002401', '00000000-0000-4000-8000-000000000003'),
   ('00000000-0000-4000-8000-000000002402', '00000000-0000-4000-8000-000000000003');
 
+-- Insert Q1 v2 as draft first to seed its option before archiving it so
+-- uq_question_versions_one_draft and the immutability trigger are both satisfied.
+insert into core.question_versions (id, question_id, version_no, version_status, subject_id, content)
+select '00000000-0000-4000-8000-000000002412'::uuid, '00000000-0000-4000-8000-000000002401'::uuid, 2, 'draft', s.id, 'Q1 v2'
+from core.subjects as s
+where s.code = 'math';
+
+insert into core.question_options (id, question_version_id, content, sort_order)
+values
+  ('00000000-0000-4000-8000-000000002423', '00000000-0000-4000-8000-000000002412', 'Q1 v2 A', 1);
+
+update core.question_versions
+set version_status = 'archived'
+where id = '00000000-0000-4000-8000-000000002412';
+
 insert into core.question_versions (id, question_id, version_no, version_status, subject_id, content)
 select v.id, v.question_id, v.version_no, v.version_status, s.id, v.content
 from core.subjects as s
 cross join (values
-  ('00000000-0000-4000-8000-000000002411'::uuid, '00000000-0000-4000-8000-000000002401'::uuid, 1, 'published', 'Q1 v1'),
-  ('00000000-0000-4000-8000-000000002412'::uuid, '00000000-0000-4000-8000-000000002401'::uuid, 2, 'draft', 'Q1 v2'),
+  ('00000000-0000-4000-8000-000000002411'::uuid, '00000000-0000-4000-8000-000000002401'::uuid, 1, 'draft', 'Q1 v1'),
   ('00000000-0000-4000-8000-000000002413'::uuid, '00000000-0000-4000-8000-000000002402'::uuid, 1, 'draft', 'Q2 v1')
 ) as v (id, question_id, version_no, version_status, content)
 where s.code = 'math';
@@ -87,7 +101,6 @@ insert into core.question_options (id, question_version_id, content, sort_order)
 values
   ('00000000-0000-4000-8000-000000002421', '00000000-0000-4000-8000-000000002411', 'Q1 v1 A', 1),
   ('00000000-0000-4000-8000-000000002422', '00000000-0000-4000-8000-000000002411', 'Q1 v1 B', 2),
-  ('00000000-0000-4000-8000-000000002423', '00000000-0000-4000-8000-000000002412', 'Q1 v2 A', 1),
   ('00000000-0000-4000-8000-000000002424', '00000000-0000-4000-8000-000000002413', 'Q2 v1 A', 1);
 
 -- 7-8. Happy path insert with default scoring_rule_version and database timestamps.
@@ -127,15 +140,15 @@ select throws_ok(
 
 select throws_ok(
   $$insert into private.question_answer_keys (question_version_id, correct_option_id)
-    values ('00000000-0000-4000-8000-000000002412', '00000000-0000-4000-8000-000000002421')$$,
+    values ('00000000-0000-4000-8000-000000002413', '00000000-0000-4000-8000-000000002423')$$,
   '23503',
   null,
-  'Composite FK rejects attaching an option from another version of the same question'
+  'Composite FK rejects attaching an option from another version of another question'
 );
 
 select throws_ok(
   $$insert into private.question_answer_keys (question_version_id, correct_option_id, scoring_rule_version)
-    values ('00000000-0000-4000-8000-000000002412', '00000000-0000-4000-8000-000000002423', '   ')$$,
+    values ('00000000-0000-4000-8000-000000002413', '00000000-0000-4000-8000-000000002424', '   ')$$,
   '23514',
   null,
   'Answer key rejects blank scoring_rule_version'
