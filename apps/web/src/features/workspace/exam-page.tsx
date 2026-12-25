@@ -50,25 +50,30 @@ export function ExamHub() {
   if (!isDemo)
     return <EmptyPage title="Luyện đề">Chưa có đề được công bố.</EmptyPage>;
   return (
-    <div className="page stack">
-      <PageHeader
-        title="Sảnh luyện đề"
-        description="Luyện đề thi thử hoặc ôn tập theo từng phần."
-      />
-      <div className="tabs">
-        {tabs.map((item) => (
-          <button
-            type="button"
-            key={item.key}
-            aria-pressed={tab === item.key}
-            onClick={() =>
-              setParams(item.key === 'full' ? {} : { tab: item.key })
-            }
+    <div className="page learn-page">
+      <header className="learn-topbar">
+        <div className="learn-topbar-left">
+          <h1>Sảnh luyện đề</h1>
+          <div
+            className="learn-subject-tabs"
+            role="group"
+            aria-label="Chế độ luyện đề"
           >
-            {item.title}
-          </button>
-        ))}
-      </div>
+            {tabs.map((item) => (
+              <button
+                type="button"
+                key={item.key}
+                aria-pressed={tab === item.key}
+                onClick={() =>
+                  setParams(item.key === 'full' ? {} : { tab: item.key })
+                }
+              >
+                {item.title}
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
       {tab === 'full' && (
         <section className="card hero">
           <span className="badge hero-badge">Đề đang làm dở</span>

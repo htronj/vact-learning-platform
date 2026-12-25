@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Link, NavLink, useParams } from 'react-router';
 import { Icon } from '../../components/icon';
 import { useAccount } from '../auth/account-context';
-import { EmptyPage, isDemo, PageHeader, subjects } from '../workspace/workspace';
+import { EmptyPage, isDemo, subjects } from '../workspace/workspace';
 import {
   curriculumSubjectsQueryOptions,
   knowledgeMapFailureKind,
@@ -120,25 +120,27 @@ export function KnowledgeMapPage({
       (Boolean(matchedSubject) && mapQuery.isPending));
 
   return (
-    <div className="page" aria-busy={isLoading}>
-      <PageHeader
-        title={`Bản đồ kiến thức · ${subjectMeta.name}`}
-        description="Xem các chuyên đề nền tiên quyết và tiến độ học tập của bạn theo từng chuyên đề."
-      >
+    <div className="page learn-page" aria-busy={isLoading}>
+      <header className="learn-topbar">
+        <div className="learn-topbar-left">
+          <h1>Bản đồ kiến thức · {subjectMeta.name}</h1>
+          <nav
+            className="learn-subject-tabs"
+            aria-label="Phần thi bản đồ kiến thức"
+          >
+            {subjects.map((item) => (
+              <NavLink key={item.id} to={knowledgeMapPath(item.id)}>
+                <span className={`subject-dot ${item.id}`} />
+                {item.name}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
         <Link className="button small" to={`/learn/${validCode}`}>
           <Icon name="arrowLeft" size={16} />
-          Về học theo chuyên đề
+          <span>Về học theo chuyên đề</span>
         </Link>
-      </PageHeader>
-
-      <nav className="tabs" aria-label="Phần thi bản đồ kiến thức">
-        {subjects.map((item) => (
-          <NavLink key={item.id} to={knowledgeMapPath(item.id)}>
-            <span className={`subject-dot ${item.id}`} />
-            {item.name}
-          </NavLink>
-        ))}
-      </nav>
+      </header>
 
       {isLoading ? (
         <section className="card">

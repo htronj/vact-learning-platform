@@ -362,13 +362,13 @@ small {
   flex: 1;
 }
 .sidebar {
-  flex: 0 0 248px;
-  padding: 15px 12px;
+  flex: 0 0 204px;
+  padding: 10px 8px;
   background: var(--surface);
   border-right: 1px solid var(--border);
 }
 .sidebar.collapsed {
-  flex-basis: 72px;
+  flex-basis: 58px;
 }
 .sidebar.collapsed .nav-group p,
 .sidebar.collapsed .nav-item span {
@@ -378,11 +378,11 @@ small {
   justify-content: center;
 }
 .nav-group {
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 .nav-group p {
   color: var(--muted);
-  padding: 4px 10px;
+  padding: 3px 8px;
   font-weight: 700;
   font-size: 0.7rem;
   text-transform: uppercase;
@@ -397,11 +397,12 @@ small {
   border: 0;
   border-radius: 9px;
   width: 100%;
-  min-height: 42px;
-  gap: 9px;
-  padding: 7px 10px;
+  min-height: 36px;
+  gap: 8px;
+  padding: 6px 8px;
   text-align: left;
   text-decoration: none;
+  font-size: 0.875rem;
   font-weight: 550;
 }
 .nav-item:hover {
@@ -424,14 +425,14 @@ small {
 }
 .subject-nav {
   display: grid;
-  padding: 3px 0 4px 24px;
+  padding: 2px 0 3px 18px;
 }
 .subject-nav a {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 36px;
-  padding: 6px 8px;
+  min-height: 32px;
+  padding: 4px 8px;
   border-radius: 6px;
   color: var(--muted);
   text-decoration: none;
@@ -955,19 +956,30 @@ textarea {
 .exam-page {
   max-width: 1700px;
   margin: auto;
-  padding: 15px 22px 25px;
+  padding: 10px 14px 20px;
 }
 .exam-header {
-  padding-bottom: 14px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--border);
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 .exam-header h1 {
-  font-size: 1.15rem;
+  font-size: 1.02rem;
+  line-height: 1.25;
+}
+.exam-title-inline {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  min-width: 0;
+}
+.exam-mode-meta {
+  white-space: nowrap;
 }
 .exam-grid {
   display: grid;
-  gap: 14px;
+  gap: 12px;
   grid-template-columns: minmax(0, 1fr) minmax(230px, 0.29fr);
   align-items: start;
 }
@@ -1103,7 +1115,7 @@ dialog :focus-visible {
 
 @media (max-width: 1100px) {
   .sidebar {
-    flex-basis: 200px;
+    flex-basis: 188px;
   }
   .dashboard-top,
   .resource-grid {
@@ -2691,7 +2703,8 @@ dialog .icon-button {
   flex-wrap: wrap;
   gap: 6px;
 }
-.learn-subject-tabs a {
+.learn-subject-tabs a,
+.learn-subject-tabs button {
   min-height: 36px;
   display: inline-flex;
   align-items: center;
@@ -2705,12 +2718,15 @@ dialog .icon-button {
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
 }
-.learn-subject-tabs a:hover {
+.learn-subject-tabs a:hover,
+.learn-subject-tabs button:hover {
   border-color: var(--line);
   background: var(--surface-alt);
 }
-.learn-subject-tabs a[aria-current='page'] {
+.learn-subject-tabs a[aria-current='page'],
+.learn-subject-tabs button[aria-pressed='true'] {
   color: var(--primary);
   background: var(--primary-soft);
   border-color: var(--primary);
@@ -2762,19 +2778,27 @@ dialog .icon-button {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px 16px;
-  padding: 10px 14px;
+  gap: 8px 14px;
+  padding: 8px 12px;
 }
 .learn-topic-meta {
-  flex: 1 1 240px;
+  flex: 1 1 260px;
   min-width: 0;
-  display: grid;
-  gap: 2px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+.learn-topic-crumb {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .learn-topic-title {
   margin: 0;
-  font-size: 1.15rem;
-  line-height: 1.25;
+  font-size: 1.05rem;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 .learn-topic-actions {
@@ -2892,9 +2916,11 @@ dialog .icon-button {
 }
 :is(
     .learn-subject-tabs a,
+    .learn-subject-tabs button,
     .learn-step-tab,
     .learn-outline-toggle,
     .learn-topbar > .button,
+    .learn-topbar > select,
     .learn-topic-actions .button
   ):focus-visible {
   outline: 2px solid var(--primary);
@@ -2978,13 +3004,19 @@ dialog .icon-button {
     display: flex;
     align-items: center;
   }
+  .learn-topbar h1 {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .learn-subject-tabs {
     width: 100%;
     flex-wrap: nowrap;
     overflow-x: auto;
-    padding-bottom: 2px;
+    padding: 4px;
   }
   .learn-subject-tabs a,
+  .learn-subject-tabs button,
+  .learn-topbar > select,
   .learn-step-tab,
   .learn-page .button {
     min-height: 44px;

@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 import { Icon } from '../../components/icon';
 import { ResourceLibraryPage } from '../content/resource-library-page';
 import { libraryDocuments } from './prototype-data';
-import { isDemo, Modal, PageHeader, Symbol } from './workspace';
+import { isDemo, Modal, Symbol } from './workspace';
 
 type Resource = (typeof libraryDocuments)[number];
 
@@ -33,11 +33,13 @@ function DemoLibraryPage() {
         .includes(query.trim().toLocaleLowerCase('vi')),
   );
   return (
-    <div className="page">
-      <PageHeader
-        title="Thư viện tài liệu"
-        description="Tìm công thức, tài liệu tóm tắt và chuyên đề ôn tập."
-      />
+    <div className="page learn-page">
+      <header className="learn-topbar">
+        <div className="learn-topbar-left">
+          <h1>Thư viện tài liệu</h1>
+          <span className="muted small">{visible.length} tài liệu</span>
+        </div>
+      </header>
       <div className="resource-grid">
         <section className="card stack">
           <label className="search">
@@ -74,7 +76,6 @@ function DemoLibraryPage() {
               <option>Tóm tắt</option>
             </select>
           </div>
-          <p className="muted small">{visible.length} tài liệu</p>
           {visible.map((document) => (
             <button
               type="button"
