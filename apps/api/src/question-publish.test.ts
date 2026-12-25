@@ -314,3 +314,215 @@ describe('T029.3 question publish stable business errors (API)', () => {
     expect(serialized).not.toContain('scoringRuleVersion');
   });
 });
+
+describe('T029.5 publish validation and double-publish flows (API)', () => {
+  let key: Awaited<ReturnType<typeof generateKeyPair>>;
+  let jwks: { keys: unknown[] };
+  let project: string;
+
+  beforeAll(async () => {
+    key = await generateKeyPair('ES256');
+    jwks = {
+      keys: [
+        {
+          ...(await exportJWK(key.publicKey)),
+          kid: 'test-key-publish-matrix',
+          alg: 'ES256',
+          use: 'sig',
+        },
+      ],
+    };
+  });
+
+  beforeEach(() => {
+    project = `https://pubm-${crypto.randomUUID()}.supabase.co`;
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  async function signTeacherToken() {
+    return new SignJWT({ sub: teacherId, role: 'authenticated' })
+      .setProtectedHeader({ alg: 'ES256', kid: 'test-key-publish-matrix' })
+      .setIssuer(`${project}/auth/v1`)
+      .setAudience('authenticated')
+      .setIssuedAt()
+      .setExpirationTime('5m')
+      .sign(key.privateKey);
+  }
+
+  function mockSequence(responses: Response[]) {
+    let callIndex = 0;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url =
+        typeof input === 'string'
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url;
+
+      if (url.endsWith('/auth/v1/.well-known/jwks.json')) {
+        return Response.json(jwks);
+      }
+      if (url.endsWith('/rest/v1/rpc/has_current_role')) {
+        const parsed = JSON.parse(String(init?.body ?? '{}')) as {
+          role_name?: string;
+        };
+        return Response.json(parsed.role_name === 'Teacher');
+      }
+      if (url.endsWith('/rest/v1/rpc/publish_question')) {
+        const res = responses[callIndex];
+        callIndex += 1;
+        if (!res) {
+          return new Response('unexpected extra call', { status: 500 });
+        }
+        return res.clone();
+      }
+      return new Response('unexpected', { status: 500 });
+    });
+    return { getCallCount: () => callIndex };
+  }
+
+  function expectNoAnswerFields(raw: unknown) {
+    expect(raw).not.toHaveProperty('correctOptionIndex');
+    expect(raw).not.toHaveProperty('scoringRuleVersion');
+    expect(raw).not.toHaveProperty('correct_option_id');
+    expect(raw).not.toHaveProperty('correct_option_index');
+    expect(raw).not.toHaveProperty('scoring_rule_version');
+  }
+
+  function postPublish(token: string) {
+    return app.request(
+      `/api/v1/admin/questions/${questionId}/publish`,
+      { method: 'POST', headers: { Authorization: `Bearer ${token}` } },
+      {
+        SUPABASE_URL: project,
+        SUPABASE_PUBLISHABLE_KEY: 'publishable-test-key',
+      },
+    );
+  }
+
+  it('publishes a valid question without leaking answer data', async () => {
+    const rpc = mockSequence([
+      Response.json([
+        {
+          question_id: questionId,
+          question_version_id: versionId,
+          version_no: 1,
+          version_status: 'published',
+          question_status: 'published',
+        },
+      ]),
+    ]);
+    const token = await signTeacherToken();
+
+    const res = await postPublish(token);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    const raw = await res.json();
+    expect(publishQuestionResponseSchema.parse(raw)).toEqual({
+      questionId,
+      questionVersionId: versionId,
+      versionNo: 1,
+      versionStatus: 'published',
+      questionStatus: 'published',
+    });
+    expectNoAnswerFields(raw);
+    expect(rpc.getCallCount()).toBe(1);
+  });
+
+  it('returns 422 Problem Details for missing answer key', async () => {
+    const sqlMessage = 'question version is missing answer key';
+    const rpc = mockSequence([
+      Response.json({ code: '55000', message: sqlMessage }, { status: 400 }),
+    ]);
+    const token = await signTeacherToken();
+
+    const res = await postPublish(token);
+    expect(res.status).toBe(422);
+    expect(res.headers.get('Content-Type')).toContain(
+      'application/problem+json',
+    );
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    const body = problemDetailsSchema.parse(await res.json());
+    expect(body.status).toBe(422);
+    expect(body.code).toBe('QUESTION_ANSWER_KEY_MISSING');
+    expect(body.title).toBe(
+      QUESTION_PUBLISH_ERRORS.QUESTION_ANSWER_KEY_MISSING.title,
+    );
+    expect(body.title).not.toContain(sqlMessage);
+    expect(body.requestId).toBeTruthy();
+    expect(rpc.getCallCount()).toBe(1);
+  });
+
+  it('returns 422 Problem Details for invalid topic weight sum', async () => {
+    const sqlMessage = 'question topic weights must sum to 1';
+    const rpc = mockSequence([
+      Response.json({ code: '55000', message: sqlMessage }, { status: 400 }),
+    ]);
+    const token = await signTeacherToken();
+
+    const res = await postPublish(token);
+    expect(res.status).toBe(422);
+    expect(res.headers.get('Content-Type')).toContain(
+      'application/problem+json',
+    );
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    const body = problemDetailsSchema.parse(await res.json());
+    expect(body.status).toBe(422);
+    expect(body.code).toBe('QUESTION_TOPIC_WEIGHT_INVALID');
+    expect(body.title).toBe(
+      QUESTION_PUBLISH_ERRORS.QUESTION_TOPIC_WEIGHT_INVALID.title,
+    );
+    expect(body.title).not.toContain(sqlMessage);
+    expect(body.requestId).toBeTruthy();
+    expect(rpc.getCallCount()).toBe(1);
+  });
+
+  it('returns 200 on first publish and 409 QUESTION_NO_DRAFT_VERSION on second publish', async () => {
+    const sqlMessage = 'no draft version to publish';
+    const rpc = mockSequence([
+      Response.json([
+        {
+          question_id: questionId,
+          question_version_id: versionId,
+          version_no: 1,
+          version_status: 'published',
+          question_status: 'published',
+        },
+      ]),
+      Response.json({ code: '55000', message: sqlMessage }, { status: 400 }),
+    ]);
+    const token = await signTeacherToken();
+
+    const first = await postPublish(token);
+    expect(first.status).toBe(200);
+    expect(first.headers.get('Cache-Control')).toBe('no-store');
+    const firstRaw = await first.json();
+    expect(publishQuestionResponseSchema.parse(firstRaw)).toEqual({
+      questionId,
+      questionVersionId: versionId,
+      versionNo: 1,
+      versionStatus: 'published',
+      questionStatus: 'published',
+    });
+    expectNoAnswerFields(firstRaw);
+
+    const second = await postPublish(token);
+    expect(second.status).toBe(409);
+    expect(second.headers.get('Content-Type')).toContain(
+      'application/problem+json',
+    );
+    expect(second.headers.get('Cache-Control')).toBe('no-store');
+    const body = problemDetailsSchema.parse(await second.json());
+    expect(body.status).toBe(409);
+    expect(body.code).toBe('QUESTION_NO_DRAFT_VERSION');
+    expect(body.title).toBe(
+      QUESTION_PUBLISH_ERRORS.QUESTION_NO_DRAFT_VERSION.title,
+    );
+    expect(body.title).not.toContain(sqlMessage);
+    expect(body.requestId).toBeTruthy();
+    expect(rpc.getCallCount()).toBe(2);
+  });
+});
