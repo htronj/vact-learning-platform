@@ -72,6 +72,23 @@ export {
   type SaveQuestionDraftResponse,
 } from './schemas/questions';
 export {
+  createQuestionGroupVersionResponseSchema,
+  questionGroupIdParamsSchema,
+  questionGroupSummarySchema,
+  questionGroupVersionSchema,
+  questionGroupVersionsResponseSchema,
+  questionGroupsResponseSchema,
+  saveQuestionGroupDraftBodySchema,
+  saveQuestionGroupDraftResponseSchema,
+  type CreateQuestionGroupVersionResponse,
+  type QuestionGroupSummary,
+  type QuestionGroupVersion,
+  type QuestionGroupVersionsResponse,
+  type QuestionGroupsResponse,
+  type SaveQuestionGroupDraftBody,
+  type SaveQuestionGroupDraftResponse,
+} from './schemas/question-groups';
+export {
   knowledgeMapEdgeSchema,
   knowledgeMapNodeSchema,
   knowledgeMapResponseSchema,

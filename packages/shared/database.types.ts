@@ -332,6 +332,15 @@ export type Database = {
       };
     };
     Functions: {
+      create_question_group_version: {
+        Args: { p_group_id: string };
+        Returns: {
+          group_id: string;
+          group_version_id: string;
+          version_no: number;
+          version_status: string;
+        }[];
+      };
       create_question_version: {
         Args: { p_question_id: string };
         Returns: {
@@ -398,6 +407,34 @@ export type Database = {
           version_no: number;
         }[];
       };
+      list_question_group_versions: {
+        Args: { p_group_id: string };
+        Returns: {
+          content: string;
+          created_at: string;
+          group_version_id: string;
+          question_count: number;
+          title: string;
+          version_no: number;
+          version_status: string;
+        }[];
+      };
+      list_question_groups: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          content: string;
+          created_at: string;
+          created_by: string;
+          group_id: string;
+          group_version_id: string;
+          question_count: number;
+          status: string;
+          title: string;
+          updated_at: string;
+          version_no: number;
+          version_status: string;
+        }[];
+      };
       list_question_versions: {
         Args: { p_question_id: string };
         Returns: {
@@ -437,6 +474,16 @@ export type Database = {
           question_version_id: string;
           status: string;
           version_no: number;
+        }[];
+      };
+      save_question_group_draft: {
+        Args: { p_content: string; p_group_id?: string; p_title?: string };
+        Returns: {
+          group_id: string;
+          group_version_id: string;
+          status: string;
+          version_no: number;
+          version_status: string;
         }[];
       };
       search_resources: {
