@@ -673,6 +673,78 @@ export type Database = {
         };
         Relationships: [];
       };
+      question_group_versions: {
+        Row: {
+          content: string;
+          created_at: string;
+          group_id: string;
+          id: string;
+          title: string | null;
+          version_no: number;
+          version_status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          content: string;
+          created_at?: string;
+          group_id: string;
+          id?: string;
+          title?: string | null;
+          version_no?: number;
+          version_status?: string;
+        };
+        Update: {
+          content?: string;
+          created_at?: string;
+          group_id?: string;
+          id?: string;
+          title?: string | null;
+          version_no?: number;
+          version_status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'question_group_versions_group_id_fkey';
+            columns: ['group_id'];
+            isOneToOne: false;
+            referencedRelation: 'question_groups';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      question_groups: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          id: string;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'question_groups_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
       question_options: {
         Row: {
           content: string;
@@ -748,6 +820,13 @@ export type Database = {
           version_status?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'question_versions_group_version_id_fkey';
+            columns: ['group_version_id'];
+            isOneToOne: false;
+            referencedRelation: 'question_group_versions';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'question_versions_question_id_fkey';
             columns: ['question_id'];
