@@ -89,6 +89,12 @@ export {
   type SaveQuestionGroupDraftResponse,
 } from './schemas/question-groups';
 export {
+  questionTopicAssignmentSchema,
+  questionTopicAssignmentsSchema,
+  type QuestionTopicAssignment,
+  type QuestionTopicAssignments,
+} from './schemas/question-topics';
+export {
   knowledgeMapEdgeSchema,
   knowledgeMapNodeSchema,
   knowledgeMapResponseSchema,
