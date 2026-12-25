@@ -3231,6 +3231,55 @@ dialog .icon-button {
   }
 }
 
+/* T026.1 weighted multi-topic selector */
+.question-topics-editor {
+  margin: 0;
+  min-width: 0;
+}
+.question-topics-legend {
+  padding: 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.question-topics-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.question-topics-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px auto auto;
+  gap: 10px;
+  align-items: end;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.question-topics-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.question-topics-primary input[type='radio'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+}
+@media (max-width: 640px) {
+  .question-topics-row {
+    grid-template-columns: minmax(0, 1fr) 100px;
+  }
+  .question-topics-primary,
+  .question-topics-editor .button.small {
+    min-height: 44px;
+  }
+}
+
 /* T025.3 shared stimulus group authoring */
 .question-group-workspace {
   display: grid;
