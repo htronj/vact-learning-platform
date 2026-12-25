@@ -822,6 +822,43 @@ export type Database = {
           },
         ];
       };
+      question_topics: {
+        Row: {
+          is_primary: boolean;
+          question_version_id: string;
+          topic_id: string;
+          weight: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          is_primary?: boolean;
+          question_version_id: string;
+          topic_id: string;
+          weight: number;
+        };
+        Update: {
+          is_primary?: boolean;
+          question_version_id?: string;
+          topic_id?: string;
+          weight?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'question_topics_question_version_id_fkey';
+            columns: ['question_version_id'];
+            isOneToOne: false;
+            referencedRelation: 'question_versions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'question_topics_topic_id_fkey';
+            columns: ['topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       question_versions: {
         Row: {
           content: string;
