@@ -822,6 +822,37 @@ export type Database = {
           },
         ];
       };
+      question_tags: {
+        Row: {
+          question_version_id: string;
+          tag_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          question_version_id: string;
+          tag_id: string;
+        };
+        Update: {
+          question_version_id?: string;
+          tag_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'question_tags_question_version_id_fkey';
+            columns: ['question_version_id'];
+            isOneToOne: false;
+            referencedRelation: 'question_versions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'question_tags_tag_id_fkey';
+            columns: ['tag_id'];
+            isOneToOne: false;
+            referencedRelation: 'tags';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       question_topics: {
         Row: {
           is_primary: boolean;
@@ -1115,6 +1146,25 @@ export type Database = {
           id?: string;
           name?: string;
           sort_order?: number;
+        };
+        Relationships: [];
+      };
+      tags: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
         };
         Relationships: [];
       };
