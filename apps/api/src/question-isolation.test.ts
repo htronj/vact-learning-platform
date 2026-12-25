@@ -101,7 +101,9 @@ describe('T023.5 Question Bank Student isolation (API)', () => {
       }
       if (
         url.includes('/rest/v1/rpc/save_question_draft') ||
-        url.includes('/rest/v1/rpc/list_authoring_questions')
+        url.includes('/rest/v1/rpc/list_authoring_questions') ||
+        url.includes('/rest/v1/rpc/create_question_version') ||
+        url.includes('/rest/v1/rpc/list_question_versions')
       ) {
         return Response.json({ message: 'should never be called' }, { status: 500 });
       }
@@ -151,6 +153,19 @@ describe('T023.5 Question Bank Student isolation (API)', () => {
           body: JSON.stringify(validPayload),
         },
       },
+      {
+        label: 'GET /api/v1/admin/questions/:id/versions',
+        path: `/api/v1/admin/questions/${teacherQuestionId}/versions`,
+        init: { headers: { Authorization: `Bearer ${token}` } },
+      },
+      {
+        label: 'POST /api/v1/admin/questions/:id/versions',
+        path: `/api/v1/admin/questions/${teacherQuestionId}/versions`,
+        init: {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      },
     ];
 
     for (const req of requests) {
@@ -189,6 +204,16 @@ describe('T023.5 Question Bank Student isolation (API)', () => {
         path: `/api/v1/admin/questions/${teacherQuestionId}`,
         method: 'PUT',
         body: JSON.stringify(validPayload),
+      },
+      {
+        label: 'GET versions',
+        path: `/api/v1/admin/questions/${teacherQuestionId}/versions`,
+        method: 'GET',
+      },
+      {
+        label: 'POST version',
+        path: `/api/v1/admin/questions/${teacherQuestionId}/versions`,
+        method: 'POST',
       },
     ];
 

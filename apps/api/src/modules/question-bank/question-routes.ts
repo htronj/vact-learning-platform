@@ -1,8 +1,10 @@
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import {
   authoringQuestionsResponseSchema,
+  createQuestionVersionResponseSchema,
   problemDetailsSchema,
   questionIdParamsSchema,
+  questionVersionsResponseSchema,
   saveQuestionDraftBodySchema,
   saveQuestionDraftResponseSchema,
 } from '@vact/contracts';
@@ -261,6 +263,131 @@ questionRoutes.openapi(
       const result = await store.updateDraft(id, c.req.valid('json'));
       if (result.kind !== 'ok') return mapUpdateFailure(c, result.kind);
       return c.json(result.data, 200);
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      return unavailable(c);
+    }
+  },
+);
+
+function mapListVersionsFailure(c: QuestionContext, kind: QuestionFailure) {
+  switch (kind) {
+    case 'forbidden':
+      return problem(c, 403, 'FORBIDDEN', 'Insufficient permissions');
+    case 'missing':
+      return problem(c, 404, 'QUESTION_NOT_FOUND', 'Question not found');
+    case 'invalid':
+      return invalidQuestion(c);
+    default:
+      return unavailable(c);
+  }
+}
+
+function mapCreateVersionFailure(c: QuestionContext, kind: QuestionFailure) {
+  switch (kind) {
+    case 'forbidden':
+      return problem(c, 403, 'FORBIDDEN', 'Insufficient permissions');
+    case 'missing':
+      return problem(c, 404, 'QUESTION_NOT_FOUND', 'Question not found');
+    case 'invalid':
+      return invalidQuestion(c);
+    case 'not_draft':
+      return problem(
+        c,
+        409,
+        'QUESTION_VERSION_CONFLICT',
+        'Question cannot spawn a new draft version in its current state',
+      );
+    default:
+      return unavailable(c);
+  }
+}
+
+questionRoutes.openapi(
+  createRoute({
+    method: 'get',
+    path: '/api/v1/admin/questions/{id}/versions',
+    summary: 'List all versions of one question for Admin or owner Teacher',
+    middleware: authoringAuth,
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: questionIdParamsSchema,
+    },
+    responses: {
+      200: {
+        description: 'Question version history ordered newest first',
+        content: {
+          'application/json': { schema: questionVersionsResponseSchema },
+        },
+      },
+      404: {
+        description: 'Question not found',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      ...commonErrors,
+    },
+  }),
+  async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const store = getStore(c);
+    if (!store) return unavailable(c);
+
+    try {
+      const { id } = c.req.valid('param');
+      const result = await store.listVersions(id);
+      if (result.kind !== 'ok') return mapListVersionsFailure(c, result.kind);
+      return c.json(result.data, 200);
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      return unavailable(c);
+    }
+  },
+);
+
+questionRoutes.openapi(
+  createRoute({
+    method: 'post',
+    path: '/api/v1/admin/questions/{id}/versions',
+    summary: 'Clone the latest published question version into a new draft version',
+    middleware: authoringAuth,
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: questionIdParamsSchema,
+    },
+    responses: {
+      201: {
+        description: 'Created draft question version summary',
+        content: {
+          'application/json': { schema: createQuestionVersionResponseSchema },
+        },
+      },
+      404: {
+        description: 'Question not found',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      409: {
+        description: 'A draft version already exists or no published version exists',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      ...commonErrors,
+    },
+  }),
+  async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const store = getStore(c);
+    if (!store) return unavailable(c);
+
+    try {
+      const { id } = c.req.valid('param');
+      const result = await store.createVersion(id);
+      if (result.kind !== 'ok') return mapCreateVersionFailure(c, result.kind);
+      return c.json(result.data, 201);
     } catch (error) {
       if (error instanceof HTTPException) throw error;
       return unavailable(c);

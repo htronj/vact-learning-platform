@@ -73,14 +73,14 @@ values
   ('00000000-0000-4000-8000-000000002401', '00000000-0000-4000-8000-000000000003'),
   ('00000000-0000-4000-8000-000000002402', '00000000-0000-4000-8000-000000000003');
 
-insert into core.question_versions (id, question_id, version_no, subject_id, content)
-select v.id, v.question_id, v.version_no, s.id, v.content
+insert into core.question_versions (id, question_id, version_no, version_status, subject_id, content)
+select v.id, v.question_id, v.version_no, v.version_status, s.id, v.content
 from core.subjects as s
 cross join (values
-  ('00000000-0000-4000-8000-000000002411'::uuid, '00000000-0000-4000-8000-000000002401'::uuid, 1, 'Q1 v1'),
-  ('00000000-0000-4000-8000-000000002412'::uuid, '00000000-0000-4000-8000-000000002401'::uuid, 2, 'Q1 v2'),
-  ('00000000-0000-4000-8000-000000002413'::uuid, '00000000-0000-4000-8000-000000002402'::uuid, 1, 'Q2 v1')
-) as v (id, question_id, version_no, content)
+  ('00000000-0000-4000-8000-000000002411'::uuid, '00000000-0000-4000-8000-000000002401'::uuid, 1, 'published', 'Q1 v1'),
+  ('00000000-0000-4000-8000-000000002412'::uuid, '00000000-0000-4000-8000-000000002401'::uuid, 2, 'draft', 'Q1 v2'),
+  ('00000000-0000-4000-8000-000000002413'::uuid, '00000000-0000-4000-8000-000000002402'::uuid, 1, 'draft', 'Q2 v1')
+) as v (id, question_id, version_no, version_status, content)
 where s.code = 'math';
 
 insert into core.question_options (id, question_version_id, content, sort_order)

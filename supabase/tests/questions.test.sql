@@ -154,12 +154,13 @@ select throws_ok(
 
 -- 16. Happy path: create one question version with 4 options via SQL.
 insert into core.question_versions (
-  id, question_id, version_no, subject_id, content, difficulty, explanation, hint, estimated_seconds
+  id, question_id, version_no, version_status, subject_id, content, difficulty, explanation, hint, estimated_seconds
 )
 select
   '00000000-0000-4000-8000-000000002311'::uuid,
   '00000000-0000-4000-8000-000000002301'::uuid,
   1,
+  'published',
   s.id,
   'Tính giá trị của $2 + 2$.',
   'easy',

@@ -332,6 +332,15 @@ export type Database = {
       };
     };
     Functions: {
+      create_question_version: {
+        Args: { p_question_id: string };
+        Returns: {
+          question_id: string;
+          question_version_id: string;
+          version_no: number;
+          version_status: string;
+        }[];
+      };
       finish_resource_upload: {
         Args: {
           p_accepted: boolean;
@@ -387,6 +396,23 @@ export type Database = {
           subject_id: string;
           updated_at: string;
           version_no: number;
+        }[];
+      };
+      list_question_versions: {
+        Args: { p_question_id: string };
+        Returns: {
+          content: string;
+          correct_option_index: number;
+          created_at: string;
+          difficulty: string;
+          estimated_seconds: number;
+          explanation: string;
+          hint: string;
+          options: Json;
+          question_version_id: string;
+          subject_id: string;
+          version_no: number;
+          version_status: string;
         }[];
       };
       reorder_lessons: {
@@ -690,6 +716,7 @@ export type Database = {
           question_id: string;
           subject_id: string;
           version_no: number;
+          version_status: string;
         };
         ComputedFields: never;
         Insert: {
@@ -704,6 +731,7 @@ export type Database = {
           question_id: string;
           subject_id: string;
           version_no?: number;
+          version_status?: string;
         };
         Update: {
           content?: string;
@@ -717,6 +745,7 @@ export type Database = {
           question_id?: string;
           subject_id?: string;
           version_no?: number;
+          version_status?: string;
         };
         Relationships: [
           {

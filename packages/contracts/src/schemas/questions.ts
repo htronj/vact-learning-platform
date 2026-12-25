@@ -72,3 +72,36 @@ export const authoringQuestionsResponseSchema = z.object({
 export type AuthoringQuestionsResponse = z.infer<
   typeof authoringQuestionsResponseSchema
 >;
+
+export const createQuestionVersionResponseSchema = z.object({
+  questionId: z.string().uuid(),
+  questionVersionId: z.string().uuid(),
+  versionNo: z.number().int().positive(),
+  versionStatus: questionStatusSchema,
+});
+export type CreateQuestionVersionResponse = z.infer<
+  typeof createQuestionVersionResponseSchema
+>;
+
+export const questionVersionSchema = z.object({
+  questionVersionId: z.string().uuid(),
+  versionNo: z.number().int().positive(),
+  versionStatus: questionStatusSchema,
+  subjectId: z.string().uuid(),
+  content: z.string().min(1),
+  difficulty: questionDifficultySchema.nullable(),
+  explanation: z.string().nullable(),
+  hint: z.string().nullable(),
+  estimatedSeconds: z.number().int().positive().nullable(),
+  createdAt: z.string(),
+  options: z.array(authoringQuestionOptionSchema),
+  correctOptionIndex: z.number().int().positive().nullable(),
+});
+export type QuestionVersion = z.infer<typeof questionVersionSchema>;
+
+export const questionVersionsResponseSchema = z.object({
+  items: z.array(questionVersionSchema),
+});
+export type QuestionVersionsResponse = z.infer<
+  typeof questionVersionsResponseSchema
+>;
