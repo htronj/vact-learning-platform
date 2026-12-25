@@ -366,13 +366,13 @@ export function ExamRoomShell({
             <Icon name="arrowLeft" size={16} />
             Thoát
           </Link>
-          <div>
+          <div className="exam-title-inline">
             <h1>{attempt.title}</h1>
-            <p className="muted small">
+            <span className="muted small exam-mode-meta">
               {attempt.mode === 'exam' ? 'Chế độ phòng thi' : 'Chế độ luyện tập'}
               {attempt.isSample ? ' · Đề mẫu' : ''} · {attempt.questions.length}{' '}
               câu
-            </p>
+            </span>
           </div>
         </div>
         <div className="row wrap">

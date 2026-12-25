@@ -270,8 +270,8 @@ function LearnWorkspace({
         <div className="learn-stage">
           <section className="card learn-topic-bar" aria-label="Thông tin chuyên đề">
             <div className="learn-topic-meta">
-              <span className="muted small">
-                {subject.name} / {topic.chapter}
+              <span className="muted small learn-topic-crumb">
+                {subject.name} / {topic.chapter} /
               </span>
               <h2 className="learn-topic-title">{topic.title}</h2>
             </div>

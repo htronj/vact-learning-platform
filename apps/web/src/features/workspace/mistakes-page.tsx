@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { mistakes } from './prototype-data';
-import { EmptyPage, isDemo, Modal, PageHeader, Symbol } from './workspace';
+import { EmptyPage, isDemo, Modal, Symbol } from './workspace';
 
 export function MistakesPage() {
   const [subject, setSubject] = useState('');
@@ -14,13 +14,12 @@ export function MistakesPage() {
       <EmptyPage title="Sổ tay lỗi sai">Chưa có dữ liệu ôn tập.</EmptyPage>
     );
   return (
-    <div className="page stack">
-      <PageHeader
-        title="Sổ tay lỗi sai"
-        description="Ôn lại những câu bạn chưa làm đúng."
-      />
-      <div className="card row wrap">
-        <span className="badge primary">{entries.length} câu cần ôn</span>
+    <div className="page learn-page">
+      <header className="learn-topbar">
+        <div className="learn-topbar-left">
+          <h1>Sổ tay lỗi sai</h1>
+          <span className="badge primary">{entries.length} câu cần ôn</span>
+        </div>
         <select
           value={subject}
           aria-label="Lọc lỗi sai theo phần"
@@ -31,7 +30,7 @@ export function MistakesPage() {
             <option key={value}>{value}</option>
           ))}
         </select>
-      </div>
+      </header>
       {entries.map((item) => (
         <article className="card mistake" key={item.id}>
           <Symbol icon="alert" tone="danger" />
