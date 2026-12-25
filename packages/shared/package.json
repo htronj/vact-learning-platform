@@ -5,6 +5,10 @@
   "exports": {
     ".": {
       "types": "./database.types.ts"
-    }
+    },
+    "./shuffle": "./src/shuffle.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
   }
 }
