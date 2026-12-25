@@ -133,6 +133,8 @@ export function questionGroupErrorMessage(error: unknown): string {
       'Dữ liệu nhóm câu hỏi chưa hợp lệ. Kiểm tra lại nội dung, bảng số liệu và đường dẫn hình.',
     conflict:
       'Không thể lưu do xung đột trạng thái nhóm dữ kiện. Tải lại danh sách rồi thử lại.',
+    unprocessable:
+      'Dữ liệu nhóm dữ kiện chưa đáp ứng điều kiện kiểm tra nghiệp vụ.',
     forbidden: 'Bạn không có quyền tạo hoặc chỉnh sửa nhóm dữ kiện này.',
     'not-found': 'Không tìm thấy nhóm dữ kiện cần cập nhật.',
     unauthorized:

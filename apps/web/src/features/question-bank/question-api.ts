@@ -1,9 +1,12 @@
 import {
   authoringQuestionsResponseSchema,
   createQuestionVersionResponseSchema,
+  publishQuestionResponseSchema,
+  QUESTION_PUBLISH_ERRORS,
   questionVersionsResponseSchema,
   saveQuestionDraftResponseSchema,
   subjectsResponseSchema,
+  type QuestionPublishErrorCode,
   type SaveQuestionDraftBody,
 } from '@vact/contracts';
 import type { z } from 'zod';
@@ -15,6 +18,7 @@ export type QuestionApiFailure =
   | 'not-found'
   | 'invalid'
   | 'conflict'
+  | 'unprocessable'
   | 'unavailable';
 
 export class QuestionRequestError extends Error {
@@ -37,6 +41,7 @@ const statusKinds: Record<number, QuestionApiFailure> = {
   403: 'forbidden',
   404: 'not-found',
   409: 'conflict',
+  422: 'unprocessable',
 };
 
 async function request<T>(
@@ -140,6 +145,48 @@ export const createQuestionVersion = (
     { method: 'POST', getToken },
   );
 
+export const publishQuestion = (questionId: string, getToken?: TokenReader) =>
+  request(
+    `/api/v1/admin/questions/${encodeURIComponent(questionId)}/publish`,
+    publishQuestionResponseSchema,
+    { method: 'POST', getToken },
+  );
+
+export function isQuestionPublishErrorCode(
+  value: string | undefined,
+): value is QuestionPublishErrorCode {
+  return (
+    typeof value === 'string' &&
+    Object.prototype.hasOwnProperty.call(QUESTION_PUBLISH_ERRORS, value)
+  );
+}
+
+export function questionPublishErrorInfo(error: unknown): {
+  code?: string;
+  message: string;
+} {
+  const kind = questionFailureKind(error);
+  const code = error instanceof QuestionRequestError ? error.code : undefined;
+
+  if (isQuestionPublishErrorCode(code)) {
+    return { code, message: QUESTION_PUBLISH_ERRORS[code].title };
+  }
+
+  const messages: Record<QuestionApiFailure, string> = {
+    invalid: 'Yêu cầu xuất bản chưa hợp lệ. Vui lòng thử lại.',
+    conflict:
+      'Không thể xuất bản ở trạng thái hiện tại. Hãy tải lại danh sách câu hỏi.',
+    unprocessable:
+      'Câu hỏi chưa đủ điều kiện xuất bản. Vui lòng kiểm tra đáp án và chuyên đề.',
+    forbidden: 'Bạn không có quyền xuất bản câu hỏi này.',
+    'not-found': 'Không tìm thấy câu hỏi cần xuất bản.',
+    unauthorized:
+      'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại rồi xuất bản.',
+    unavailable: 'Không thể xuất bản do lỗi kết nối. Vui lòng thử lại sau.',
+  };
+  return { message: messages[kind] };
+}
+
 export function questionSaveErrorMessage(error: unknown): string {
   const kind = questionFailureKind(error);
   const code = error instanceof QuestionRequestError ? error.code : undefined;
@@ -157,6 +204,7 @@ export function questionSaveErrorMessage(error: unknown): string {
   const messages: Record<QuestionApiFailure, string> = {
     invalid: 'Dữ liệu câu hỏi chưa hợp lệ. Vui lòng kiểm tra lại các trường.',
     conflict: 'Không thể lưu do xung đột trạng thái câu hỏi. Tải lại danh sách rồi thử lại.',
+    unprocessable: 'Dữ liệu câu hỏi chưa đáp ứng điều kiện kiểm tra nghiệp vụ.',
     forbidden: 'Bạn không có quyền tạo hoặc chỉnh sửa câu hỏi này.',
     'not-found': 'Không tìm thấy câu hỏi cần cập nhật.',
     unauthorized: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại rồi lưu.',

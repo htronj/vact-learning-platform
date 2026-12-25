@@ -2654,6 +2654,90 @@ dialog .icon-button {
   color: var(--success);
   background: var(--success-soft);
 }
+.question-publish-unsaved-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--warning);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 0.9rem;
+}
+.question-publish-unsaved-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.question-publish-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.question-publish-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+.question-publish-check svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.question-publish-check-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.question-publish-check-body p {
+  margin: 0;
+}
+.question-publish-check.is-ready svg {
+  color: var(--success);
+}
+.question-publish-check.is-missing {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+.question-publish-check.is-missing svg {
+  color: var(--danger);
+}
+.question-publish-check.is-pending svg {
+  color: var(--warning);
+}
+.question-publish-state-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.question-publish-state-tag.is-ready {
+  color: var(--success);
+  background: var(--success-soft);
+}
+.question-publish-state-tag.is-missing {
+  color: var(--danger);
+  background: var(--surface);
+  border: 1px solid var(--danger);
+}
+.question-publish-state-tag.is-pending {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+.question-publish-panel [role='alert']:focus-visible {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+}
 .question-options-fieldset {
   margin: 0;
   padding: 14px;
