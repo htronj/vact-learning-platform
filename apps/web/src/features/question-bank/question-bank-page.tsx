@@ -18,6 +18,7 @@ import {
   draftStateFromQuestion,
   type QuestionDraftState,
 } from './question-draft-state';
+import { QuestionGroupPanel } from './question-group-panel';
 import { difficultyLabels, statusLabels } from './question-preview-types';
 import { QuestionVersionHistory } from './question-version-history';
 
@@ -27,6 +28,9 @@ import { QuestionVersionHistory } from './question-version-history';
  */
 export function QuestionBankPage() {
   const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState<'questions' | 'groups'>(
+    'questions',
+  );
   const [selectedQuestion, setSelectedQuestion] =
     useState<AuthoringQuestion | null>(null);
   const [draftState, setDraftState] = useState<QuestionDraftState>(() =>
@@ -179,15 +183,43 @@ export function QuestionBankPage() {
         title="Ngân hàng câu hỏi"
         description="Soạn thảo câu hỏi nháp với đáp án tách biệt, công thức LaTeX và bản xem trước đồng nhất phòng thi."
       >
+        {activeTab === 'questions' && (
+          <button
+            type="button"
+            className="button primary"
+            onClick={handleStartNew}
+            disabled={isMutating}
+          >
+            Tạo câu hỏi mới
+          </button>
+        )}
+      </PageHeader>
+
+      <div
+        className="tabs"
+        role="group"
+        aria-label="Khu vực soạn thảo ngân hàng câu hỏi"
+      >
         <button
           type="button"
-          className="button primary"
-          onClick={handleStartNew}
-          disabled={isMutating}
+          aria-pressed={activeTab === 'questions'}
+          onClick={() => setActiveTab('questions')}
         >
-          Tạo câu hỏi mới
+          Câu hỏi đơn ({questions.length})
         </button>
-      </PageHeader>
+        <button
+          type="button"
+          aria-pressed={activeTab === 'groups'}
+          onClick={() => setActiveTab('groups')}
+        >
+          Nhóm dữ kiện chung
+        </button>
+      </div>
+
+      {activeTab === 'groups' ? (
+        <QuestionGroupPanel questions={questions} />
+      ) : (
+        <>
 
       {subjectsQuery.isError && (
         <div className="card question-save-banner is-error" role="alert">
@@ -338,6 +370,8 @@ export function QuestionBankPage() {
           }
           onRetry={() => void versionsQuery.refetch()}
         />
+      )}
+        </>
       )}
     </div>
   );
