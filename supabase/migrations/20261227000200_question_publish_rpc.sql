@@ -97,12 +97,13 @@ begin
     raise exception 'question content is required' using errcode = '55000';
   end if;
 
-  -- Lock options belonging to this draft version in deterministic order.
+  -- Share-lock options belonging to this draft version in deterministic order
+  -- (requires only SELECT privilege; parent question/version already FOR UPDATE).
   perform 1
   from core.question_options as qo
   where qo.question_version_id = v_version_id
   order by qo.id
-  for update;
+  for share;
 
   select count(*)::integer
     into v_option_count
@@ -113,11 +114,11 @@ begin
     raise exception 'question must have at least 2 options' using errcode = '55000';
   end if;
 
-  -- Lock answer key rows for this version before verifying uniqueness and ownership.
+  -- Share-lock answer key rows for this version before verifying uniqueness and ownership.
   perform 1
   from private.question_answer_keys as ak
   where ak.question_version_id = v_version_id
-  for update;
+  for share;
 
   select count(*)::integer
     into v_key_count
