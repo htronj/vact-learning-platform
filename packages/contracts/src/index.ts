@@ -72,6 +72,14 @@ export {
   type SaveQuestionDraftResponse,
 } from './schemas/questions';
 export {
+  questionFilterSchema,
+  questionTagNameSchema,
+  questionTagsListSchema,
+  type QuestionFilter,
+  type QuestionTagName,
+  type QuestionTagsList,
+} from './schemas/question-tags';
+export {
   createQuestionGroupVersionResponseSchema,
   questionGroupIdParamsSchema,
   questionGroupSummarySchema,
