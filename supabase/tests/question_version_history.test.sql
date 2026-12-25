@@ -76,15 +76,15 @@ $$;
 -- (Assessment tables are introduced in later tasks; this models the Word §31 snapshot contract).
 create temporary table temp_exam_questions (
   exam_id uuid not null,
-  question_version_id uuid not null references core.question_versions (id),
+  question_version_id uuid not null,
   points integer not null
 ) on commit drop;
 
 create temporary table temp_attempt_answers (
   attempt_label text not null primary key,
   exam_id uuid not null,
-  question_version_id uuid not null references core.question_versions (id),
-  selected_option_id uuid references core.question_options (id)
+  question_version_id uuid not null,
+  selected_option_id uuid
 ) on commit drop;
 
 insert into temp_exam_questions (exam_id, question_version_id, points)
