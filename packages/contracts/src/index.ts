@@ -72,6 +72,20 @@ export {
   type SaveQuestionDraftResponse,
 } from './schemas/questions';
 export {
+  canRevealSolution,
+  projectQuestionForAudience,
+  releasePolicySchema,
+  releasedSolutionSchema,
+  solutionViewContextSchema,
+  studentQuestionDtoSchema,
+  type InternalQuestionRecord,
+  type ProjectedQuestionPayload,
+  type ReleasePolicy,
+  type ReleasedSolution,
+  type SolutionViewContext,
+  type StudentQuestionDto,
+} from './schemas/solution-release';
+export {
   questionFilterSchema,
   questionTagNameSchema,
   questionTagsListSchema,
