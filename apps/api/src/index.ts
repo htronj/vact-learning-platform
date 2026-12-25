@@ -23,6 +23,7 @@ import { resourceAccessRoutes } from './modules/content/resource-access-routes';
 import { resourceRoutes } from './modules/content/resource-routes';
 import { resourceSearchRoutes } from './modules/content/resource-search-routes';
 import { topicRoutes } from './modules/curriculum/topic-routes';
+import { questionGroupRoutes } from './modules/question-bank/question-group-routes';
 import { questionRoutes } from './modules/question-bank/question-routes';
 import { readSubjects } from './modules/curriculum/read-subjects';
 import { readCurrentUser } from './modules/identity/read-current-user';
@@ -273,6 +274,7 @@ app.route('/', learnerLessonRoutes);
 app.route('/', resourceRoutes);
 app.route('/', resourceAccessRoutes);
 app.route('/', resourceSearchRoutes);
+app.route('/', questionGroupRoutes);
 app.route('/', questionRoutes);
 app.route('/', topicRoutes);
 
