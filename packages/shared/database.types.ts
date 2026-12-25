@@ -452,6 +452,16 @@ export type Database = {
           version_status: string;
         }[];
       };
+      publish_question: {
+        Args: { p_question_id: string };
+        Returns: {
+          question_id: string;
+          question_status: string;
+          question_version_id: string;
+          version_no: number;
+          version_status: string;
+        }[];
+      };
       reorder_lessons: {
         Args: { p_lesson_ids: string[]; p_topic_id: string };
         Returns: undefined;
