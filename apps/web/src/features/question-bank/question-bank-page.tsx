@@ -8,7 +8,9 @@ import {
   fetchAuthoringQuestions,
   fetchQuestionSubjects,
   fetchQuestionVersions,
+  publishQuestion,
   questionKeys,
+  questionPublishErrorInfo,
   questionSaveErrorMessage,
   saveQuestionDraft,
 } from './question-api';
@@ -20,7 +22,54 @@ import {
 } from './question-draft-state';
 import { QuestionGroupPanel } from './question-group-panel';
 import { difficultyLabels, statusLabels } from './question-preview-types';
+import { QuestionPublishPanel } from './question-publish-panel';
 import { QuestionVersionHistory } from './question-version-history';
+
+type DraftComparisonSource = Pick<
+  AuthoringQuestion,
+  | 'subjectId'
+  | 'difficulty'
+  | 'estimatedSeconds'
+  | 'content'
+  | 'options'
+  | 'correctOptionIndex'
+  | 'hint'
+  | 'explanation'
+>;
+
+function hasDraftChanges(
+  current: QuestionDraftState,
+  source: DraftComparisonSource,
+): boolean {
+  const orderedOptions = [...source.options].sort(
+    (a, b) => a.sortOrder - b.sortOrder,
+  );
+  const expectedDifficulty = source.difficulty ?? '';
+  const expectedSecondsText =
+    source.estimatedSeconds !== null ? String(source.estimatedSeconds) : '';
+  const expectedCorrect =
+    source.correctOptionIndex !== null &&
+    source.correctOptionIndex >= 1 &&
+    source.correctOptionIndex <= orderedOptions.length
+      ? source.correctOptionIndex
+      : 1;
+
+  if (
+    current.subjectId !== source.subjectId ||
+    current.difficulty !== expectedDifficulty ||
+    current.estimatedSecondsText !== expectedSecondsText ||
+    current.content !== source.content ||
+    current.correctOptionIndex !== expectedCorrect ||
+    current.hint !== (source.hint ?? '') ||
+    current.explanation !== (source.explanation ?? '') ||
+    current.options.length !== orderedOptions.length
+  ) {
+    return true;
+  }
+  return current.options.some(
+    (opt, idx) => opt.content !== orderedOptions[idx]?.content,
+  );
+}
 
 /**
  * Teacher/Admin question bank workspace (T023.4): lists authored questions and
@@ -39,6 +88,11 @@ export function QuestionBankPage() {
   const [formKey, setFormKey] = useState(0);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [publishMessage, setPublishMessage] = useState<string | null>(null);
+  const [publishError, setPublishError] = useState<{
+    code?: string;
+    message: string;
+  } | null>(null);
   const initializedSubjectRef = useRef(false);
 
   const subjectsQuery = useQuery({
@@ -120,6 +174,8 @@ export function QuestionBankPage() {
     onMutate: () => {
       setSaveMessage(null);
       setSaveError(null);
+      setPublishMessage(null);
+      setPublishError(null);
     },
     onSuccess: async (created) => {
       setSaveError(null);
@@ -145,7 +201,55 @@ export function QuestionBankPage() {
     },
   });
 
-  const isMutating = saveMutation.isPending || createVersionMutation.isPending;
+  const publishMutation = useMutation({
+    mutationFn: (questionId: string) => publishQuestion(questionId),
+    onMutate: () => {
+      setSaveMessage(null);
+      setSaveError(null);
+      setPublishMessage(null);
+      setPublishError(null);
+    },
+    onSuccess: async (published) => {
+      setPublishError(null);
+      setPublishMessage(
+        `Đã xuất bản thành công phiên bản v${published.versionNo}.`,
+      );
+      await queryClient.invalidateQueries({ queryKey: questionKeys.all });
+      const refreshed = queryClient.getQueryData<{
+        items: AuthoringQuestion[];
+      }>(questionKeys.list());
+      const matched = refreshed?.items.find(
+        (item) => item.questionId === published.questionId,
+      );
+      if (matched && matched.status === published.questionStatus) {
+        setSelectedQuestion(matched);
+        setDraftState(draftStateFromQuestion(matched));
+        setFormKey((key) => key + 1);
+      } else {
+        // Fallback to the confirmed server response if background refetch failed
+        // or returned stale data so the UI immediately locks the published version.
+        setSelectedQuestion((current) =>
+          current && current.questionId === published.questionId
+            ? {
+                ...current,
+                questionVersionId: published.questionVersionId,
+                versionNo: published.versionNo,
+                status: published.questionStatus,
+              }
+            : current,
+        );
+      }
+    },
+    onError: (error) => {
+      setPublishMessage(null);
+      setPublishError(questionPublishErrorInfo(error));
+    },
+  });
+
+  const isMutating =
+    saveMutation.isPending ||
+    createVersionMutation.isPending ||
+    publishMutation.isPending;
 
   const handleSelectQuestion = (question: AuthoringQuestion) => {
     if (isMutating) return;
@@ -154,6 +258,8 @@ export function QuestionBankPage() {
     setFormKey((key) => key + 1);
     setSaveError(null);
     setSaveMessage(null);
+    setPublishError(null);
+    setPublishMessage(null);
   };
 
   const handleStartNew = () => {
@@ -163,11 +269,15 @@ export function QuestionBankPage() {
     setFormKey((key) => key + 1);
     setSaveError(null);
     setSaveMessage(null);
+    setPublishError(null);
+    setPublishMessage(null);
   };
 
   const handleSubmit = (body: SaveQuestionDraftBody) => {
     setSaveMessage(null);
     setSaveError(null);
+    setPublishMessage(null);
+    setPublishError(null);
     saveMutation.mutate({
       questionId: selectedQuestion?.questionId,
       body,
@@ -356,6 +466,55 @@ export function QuestionBankPage() {
         }
         onReset={handleStartNew}
       />
+
+      {selectedQuestion &&
+        (() => {
+          // Use one authoritative snapshot so a null field on latestVersion
+          // never falls back to a stale field on selectedQuestion.
+          const activeSource = latestVersion ?? selectedQuestion;
+          const orderedOptions = [...activeSource.options].sort(
+            (a, b) => a.sortOrder - b.sortOrder,
+          );
+          const activeOptionCount = orderedOptions.filter(
+            (opt) => opt.content.trim().length > 0,
+          ).length;
+          const correctIndex = activeSource.correctOptionIndex;
+          const hasValidAnswerKey =
+            correctIndex !== null &&
+            Number.isInteger(correctIndex) &&
+            correctIndex >= 1 &&
+            correctIndex <= orderedOptions.length &&
+            (orderedOptions[correctIndex - 1]?.content.trim().length ?? 0) > 0;
+          const publishDisabledReason = versionsQuery.isError
+            ? 'Không tải được lịch sử phiên bản nên tạm khóa nút Xuất bản. Hãy thử tải lại bên dưới.'
+            : !versionsQuery.isSuccess
+              ? 'Đang tải lịch sử phiên bản để xác nhận trạng thái mới nhất…'
+              : isMutating
+                ? 'Đang xử lý yêu cầu trước đó, vui lòng chờ.'
+                : undefined;
+          return (
+            <QuestionPublishPanel
+              questionId={selectedQuestion.questionId}
+              versionNo={activeVersionNo ?? selectedQuestion.versionNo}
+              status={activeVersionStatus}
+              content={activeSource.content}
+              optionCount={activeOptionCount}
+              hasValidAnswerKey={hasValidAnswerKey}
+              hasUnsavedChanges={
+                activeVersionStatus === 'draft' &&
+                hasDraftChanges(draftState, activeSource)
+              }
+              publishing={publishMutation.isPending}
+              disabled={isMutating || !versionsQuery.isSuccess}
+              disabledReason={publishDisabledReason}
+              publishError={publishError}
+              publishSuccess={publishMessage}
+              onPublish={() =>
+                publishMutation.mutate(selectedQuestion.questionId)
+              }
+            />
+          );
+        })()}
 
       {selectedQuestion && (
         <QuestionVersionHistory
