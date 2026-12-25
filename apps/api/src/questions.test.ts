@@ -1,6 +1,8 @@
 import {
   authoringQuestionsResponseSchema,
+  createQuestionVersionResponseSchema,
   problemDetailsSchema,
+  questionVersionsResponseSchema,
   saveQuestionDraftResponseSchema,
 } from '@vact/contracts';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
@@ -87,6 +89,56 @@ describe('T023.3 question draft authoring API', () => {
             created_by: teacherId,
             created_at: stamp,
             updated_at: stamp,
+            options: validPayload.options.map((content, idx) => ({
+              id: `00000000-0000-4000-8000-00000000232${idx + 1}`,
+              content,
+              sortOrder: idx + 1,
+            })),
+            correct_option_index: 3,
+          },
+        ]);
+      }
+      if (fn === 'create_question_version') {
+        return Response.json([
+          {
+            question_id: questionId,
+            question_version_id: '00000000-0000-4000-8000-000000002312',
+            version_no: 2,
+            version_status: 'draft',
+          },
+        ]);
+      }
+      if (fn === 'list_question_versions') {
+        return Response.json([
+          {
+            question_version_id: '00000000-0000-4000-8000-000000002312',
+            version_no: 2,
+            version_status: 'draft',
+            subject_id: subjectId,
+            content: 'V2 content',
+            difficulty: 'medium',
+            explanation: null,
+            hint: null,
+            estimated_seconds: 60,
+            created_at: stamp,
+            options: validPayload.options.map((content, idx) => ({
+              id: `00000000-0000-4000-8000-00000000233${idx + 1}`,
+              content,
+              sortOrder: idx + 1,
+            })),
+            correct_option_index: 2,
+          },
+          {
+            question_version_id: versionId,
+            version_no: 1,
+            version_status: 'published',
+            subject_id: subjectId,
+            content: validPayload.content,
+            difficulty: 'easy',
+            explanation: validPayload.explanation,
+            hint: validPayload.hint,
+            estimated_seconds: 45,
+            created_at: stamp,
             options: validPayload.options.map((content, idx) => ({
               id: `00000000-0000-4000-8000-00000000232${idx + 1}`,
               content,
@@ -352,6 +404,65 @@ describe('T023.3 question draft authoring API', () => {
     expect(badSubject.status).toBe(409);
     expect(problemDetailsSchema.parse(await badSubject.json()).code).toBe(
       'QUESTION_SUBJECT_CONFLICT',
+    );
+  });
+
+  it('creates and lists question versions for Teacher and maps version conflicts to 409', async () => {
+    const calls: Array<{ fn: string; body: Record<string, unknown> }> = [];
+    mockSupabase('Teacher', calls);
+    const token = await tokenFor(teacherId);
+
+    const createRes = await app.request(
+      `/api/v1/admin/questions/${questionId}/versions`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      },
+      env(),
+    );
+    expect(createRes.status).toBe(201);
+    expect(createRes.headers.get('cache-control')).toBe('no-store');
+    expect(createQuestionVersionResponseSchema.parse(await createRes.json())).toEqual({
+      questionId,
+      questionVersionId: '00000000-0000-4000-8000-000000002312',
+      versionNo: 2,
+      versionStatus: 'draft',
+    });
+    expect(calls[0]).toEqual({
+      fn: 'create_question_version',
+      body: { p_question_id: questionId },
+    });
+
+    const listRes = await app.request(
+      `/api/v1/admin/questions/${questionId}/versions`,
+      { headers: { Authorization: `Bearer ${token}` } },
+      env(),
+    );
+    expect(listRes.status).toBe(200);
+    expect(listRes.headers.get('cache-control')).toBe('no-store');
+    const versions = questionVersionsResponseSchema.parse(await listRes.json());
+    expect(versions.items).toHaveLength(2);
+    expect(versions.items[0]?.versionNo).toBe(2);
+    expect(versions.items[0]?.versionStatus).toBe('draft');
+    expect(versions.items[1]?.versionNo).toBe(1);
+    expect(versions.items[1]?.versionStatus).toBe('published');
+
+    rpcBehavior = () =>
+      Response.json(
+        { code: '55000', message: 'a draft version already exists for this question' },
+        { status: 400 },
+      );
+    const conflictRes = await app.request(
+      `/api/v1/admin/questions/${questionId}/versions`,
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      },
+      env(),
+    );
+    expect(conflictRes.status).toBe(409);
+    expect(problemDetailsSchema.parse(await conflictRes.json()).code).toBe(
+      'QUESTION_VERSION_CONFLICT',
     );
   });
 });

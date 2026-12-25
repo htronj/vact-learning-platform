@@ -5,6 +5,9 @@ import {
   questionStatusSchema,
   type AuthoringQuestion,
   type AuthoringQuestionsResponse,
+  type CreateQuestionVersionResponse,
+  type QuestionVersion,
+  type QuestionVersionsResponse,
   type SaveQuestionDraftBody,
   type SaveQuestionDraftResponse,
 } from '@vact/contracts';
@@ -66,6 +69,54 @@ const authoringRowSchema = z
     }),
   );
 
+const createVersionRowSchema = z
+  .object({
+    question_id: z.string().uuid(),
+    question_version_id: z.string().uuid(),
+    version_no: z.number().int().positive(),
+    version_status: questionStatusSchema,
+  })
+  .transform(
+    (row): CreateQuestionVersionResponse => ({
+      questionId: row.question_id,
+      questionVersionId: row.question_version_id,
+      versionNo: row.version_no,
+      versionStatus: row.version_status,
+    }),
+  );
+
+const questionVersionRowSchema = z
+  .object({
+    question_version_id: z.string().uuid(),
+    version_no: z.number().int().positive(),
+    version_status: questionStatusSchema,
+    subject_id: z.string().uuid(),
+    content: z.string().min(1),
+    difficulty: questionDifficultySchema.nullable(),
+    explanation: z.string().nullable(),
+    hint: z.string().nullable(),
+    estimated_seconds: z.number().int().positive().nullable(),
+    created_at: z.string(),
+    options: z.array(authoringQuestionOptionSchema),
+    correct_option_index: z.number().int().positive().nullable(),
+  })
+  .transform(
+    (row): QuestionVersion => ({
+      questionVersionId: row.question_version_id,
+      versionNo: row.version_no,
+      versionStatus: row.version_status,
+      subjectId: row.subject_id,
+      content: row.content,
+      difficulty: row.difficulty,
+      explanation: row.explanation,
+      hint: row.hint,
+      estimatedSeconds: row.estimated_seconds,
+      createdAt: row.created_at,
+      options: row.options,
+      correctOptionIndex: row.correct_option_index,
+    }),
+  );
+
 export type QuestionFailure =
   | 'forbidden'
   | 'missing'
@@ -83,6 +134,7 @@ function mapRpcError(error: PostgrestError): QuestionFailure {
     case 'P0002':
       return 'missing';
     case '55000':
+    case '23505':
       return 'not_draft';
     case '23503':
       return 'subject_conflict';
@@ -156,6 +208,31 @@ export function createQuestionStore(
     },
     updateDraft(questionId: string, input: SaveQuestionDraftBody) {
       return saveDraft(input, questionId);
+    },
+    async listVersions(
+      questionId: string,
+    ): Promise<QuestionResult<QuestionVersionsResponse>> {
+      const { data, error } = await client.rpc('list_question_versions', {
+        p_question_id: questionId,
+      });
+      if (error) return { kind: mapRpcError(error) };
+      const parsed = z.array(questionVersionRowSchema).safeParse(data);
+      return parsed.success
+        ? { kind: 'ok', data: { items: parsed.data } }
+        : { kind: 'unavailable' };
+    },
+    async createVersion(
+      questionId: string,
+    ): Promise<QuestionResult<CreateQuestionVersionResponse>> {
+      const { data, error } = await client.rpc('create_question_version', {
+        p_question_id: questionId,
+      });
+      if (error) return { kind: mapRpcError(error) };
+      const first = Array.isArray(data) ? data[0] : data;
+      const parsed = createVersionRowSchema.safeParse(first);
+      return parsed.success
+        ? { kind: 'ok', data: parsed.data }
+        : { kind: 'unavailable' };
     },
   };
 }
