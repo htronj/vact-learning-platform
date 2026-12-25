@@ -3,9 +3,12 @@ import {
   authoringQuestionOptionSchema,
   questionDifficultySchema,
   questionStatusSchema,
+  resolveQuestionPublishError,
   type AuthoringQuestion,
   type AuthoringQuestionsResponse,
   type CreateQuestionVersionResponse,
+  type PublishQuestionResponse,
+  type QuestionPublishErrorCode,
   type QuestionVersion,
   type QuestionVersionsResponse,
   type SaveQuestionDraftBody,
@@ -117,6 +120,24 @@ const questionVersionRowSchema = z
     }),
   );
 
+const publishQuestionRowSchema = z
+  .object({
+    question_id: z.string().uuid(),
+    question_version_id: z.string().uuid(),
+    version_no: z.number().int().positive(),
+    version_status: questionStatusSchema,
+    question_status: questionStatusSchema,
+  })
+  .transform(
+    (row): PublishQuestionResponse => ({
+      questionId: row.question_id,
+      questionVersionId: row.question_version_id,
+      versionNo: row.version_no,
+      versionStatus: row.version_status,
+      questionStatus: row.question_status,
+    }),
+  );
+
 export type QuestionFailure =
   | 'forbidden'
   | 'missing'
@@ -124,6 +145,12 @@ export type QuestionFailure =
   | 'not_draft'
   | 'subject_conflict'
   | 'unavailable';
+
+export type QuestionPublishResult =
+  | { kind: 'ok'; data: PublishQuestionResponse }
+  | { kind: 'publish_error'; code: QuestionPublishErrorCode }
+  | { kind: 'invalid' }
+  | { kind: 'unavailable' };
 
 type QuestionResult<T> = { kind: 'ok'; data: T } | { kind: QuestionFailure };
 
@@ -230,6 +257,32 @@ export function createQuestionStore(
       if (error) return { kind: mapRpcError(error) };
       const first = Array.isArray(data) ? data[0] : data;
       const parsed = createVersionRowSchema.safeParse(first);
+      return parsed.success
+        ? { kind: 'ok', data: parsed.data }
+        : { kind: 'unavailable' };
+    },
+    async publishQuestion(questionId: string): Promise<QuestionPublishResult> {
+      const { data, error } = await client.rpc('publish_question', {
+        p_question_id: questionId,
+      });
+      if (error) {
+        if (
+          error.code === '22023' ||
+          error.code === '23514' ||
+          error.code === '23502'
+        ) {
+          return { kind: 'invalid' };
+        }
+        const businessCode = resolveQuestionPublishError(
+          error.code,
+          error.message,
+        );
+        return businessCode
+          ? { kind: 'publish_error', code: businessCode }
+          : { kind: 'unavailable' };
+      }
+      const first = Array.isArray(data) ? data[0] : data;
+      const parsed = publishQuestionRowSchema.safeParse(first);
       return parsed.success
         ? { kind: 'ok', data: parsed.data }
         : { kind: 'unavailable' };

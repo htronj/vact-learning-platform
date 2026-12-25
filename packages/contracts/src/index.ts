@@ -49,6 +49,15 @@ export {
 export { previewExamplesResponseSchema } from './schemas/preview-examples';
 export { problemDetailsSchema } from './schemas/problem-details';
 export {
+  publishQuestionResponseSchema,
+  QUESTION_PUBLISH_ERRORS,
+  questionPublishErrorCodeSchema,
+  resolveQuestionPublishError,
+  type PublishQuestionResponse,
+  type QuestionPublishErrorCode,
+  type QuestionPublishErrorStatus,
+} from './schemas/question-publish';
+export {
   authoringQuestionOptionSchema,
   authoringQuestionSchema,
   authoringQuestionsResponseSchema,

@@ -3,6 +3,8 @@ import {
   authoringQuestionsResponseSchema,
   createQuestionVersionResponseSchema,
   problemDetailsSchema,
+  publishQuestionResponseSchema,
+  QUESTION_PUBLISH_ERRORS,
   questionIdParamsSchema,
   questionVersionsResponseSchema,
   saveQuestionDraftBodySchema,
@@ -22,7 +24,7 @@ type QuestionEnv = {
 };
 type QuestionContext = Context<QuestionEnv>;
 
-const problem = <Status extends 400 | 403 | 404 | 409 | 503>(
+const problem = <Status extends 400 | 403 | 404 | 409 | 422 | 503>(
   c: QuestionContext,
   status: Status,
   code: string,
@@ -388,6 +390,67 @@ questionRoutes.openapi(
       const result = await store.createVersion(id);
       if (result.kind !== 'ok') return mapCreateVersionFailure(c, result.kind);
       return c.json(result.data, 201);
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      return unavailable(c);
+    }
+  },
+);
+
+questionRoutes.openapi(
+  createRoute({
+    method: 'post',
+    path: '/api/v1/admin/questions/{id}/publish',
+    summary:
+      'Publish the latest draft version of a question atomically with stable error codes',
+    middleware: authoringAuth,
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: questionIdParamsSchema,
+    },
+    responses: {
+      200: {
+        description: 'Published question version summary',
+        content: {
+          'application/json': { schema: publishQuestionResponseSchema },
+        },
+      },
+      404: {
+        description: 'Question not found',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      409: {
+        description: 'Question state conflicts with publish',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      422: {
+        description: 'Question integrity rule failed (options, answer key, scoring rule, or topic weights)',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      ...commonErrors,
+    },
+  }),
+  async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const store = getStore(c);
+    if (!store) return unavailable(c);
+
+    try {
+      const { id } = c.req.valid('param');
+      const result = await store.publishQuestion(id);
+      if (result.kind === 'ok') return c.json(result.data, 200);
+      if (result.kind === 'invalid') return invalidQuestion(c);
+      if (result.kind === 'publish_error') {
+        const entry = QUESTION_PUBLISH_ERRORS[result.code];
+        return problem(c, entry.status, result.code, entry.title);
+      }
+      return unavailable(c);
     } catch (error) {
       if (error instanceof HTTPException) throw error;
       return unavailable(c);
