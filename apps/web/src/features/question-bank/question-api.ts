@@ -1,5 +1,7 @@
 import {
   authoringQuestionsResponseSchema,
+  createQuestionVersionResponseSchema,
+  questionVersionsResponseSchema,
   saveQuestionDraftResponseSchema,
   subjectsResponseSchema,
   type SaveQuestionDraftBody,
@@ -85,6 +87,8 @@ async function request<T>(
 export const questionKeys = {
   all: ['authoring-questions'] as const,
   list: () => ['authoring-questions', 'list'] as const,
+  versions: (questionId: string) =>
+    ['authoring-questions', 'versions', questionId] as const,
   subjects: () => ['question-bank', 'subjects'] as const,
 };
 
@@ -115,6 +119,27 @@ export const fetchQuestionSubjects = (
   getToken?: TokenReader,
 ) => request('/api/v1/subjects', subjectsResponseSchema, { signal, getToken });
 
+export const fetchQuestionVersions = (
+  questionId: string,
+  signal?: AbortSignal,
+  getToken?: TokenReader,
+) =>
+  request(
+    `/api/v1/admin/questions/${encodeURIComponent(questionId)}/versions`,
+    questionVersionsResponseSchema,
+    { signal, getToken },
+  );
+
+export const createQuestionVersion = (
+  questionId: string,
+  getToken?: TokenReader,
+) =>
+  request(
+    `/api/v1/admin/questions/${encodeURIComponent(questionId)}/versions`,
+    createQuestionVersionResponseSchema,
+    { method: 'POST', getToken },
+  );
+
 export function questionSaveErrorMessage(error: unknown): string {
   const kind = questionFailureKind(error);
   const code = error instanceof QuestionRequestError ? error.code : undefined;
@@ -124,6 +149,9 @@ export function questionSaveErrorMessage(error: unknown): string {
   }
   if (code === 'QUESTION_SUBJECT_CONFLICT') {
     return 'Môn học đã chọn không tồn tại. Vui lòng chọn môn học khác.';
+  }
+  if (code === 'QUESTION_VERSION_CONFLICT') {
+    return 'Câu hỏi đang có bản nháp mở hoặc chưa xuất bản nên không thể tạo phiên bản mới.';
   }
 
   const messages: Record<QuestionApiFailure, string> = {
