@@ -160,7 +160,7 @@ select
   '00000000-0000-4000-8000-000000002311'::uuid,
   '00000000-0000-4000-8000-000000002301'::uuid,
   1,
-  'published',
+  'draft',
   s.id,
   'Tính giá trị của $2 + 2$.',
   'easy',
@@ -195,16 +195,16 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$insert into core.question_versions (question_id, version_no, subject_id, content)
-    values ('00000000-0000-4000-8000-000000002301', 2, '00000000-0000-4000-8000-000000009999', 'Bad subject')$$,
+  $$insert into core.question_versions (question_id, version_no, version_status, subject_id, content)
+    values ('00000000-0000-4000-8000-000000002301', 2, 'archived', '00000000-0000-4000-8000-000000009999', 'Bad subject')$$,
   '23503',
   null,
   'question_versions requires an existing subject_id'
 );
 
 select throws_ok(
-  $$insert into core.question_versions (question_id, version_no, subject_id, content)
-    select '00000000-0000-4000-8000-000000002301', 2, s.id, '   '
+  $$insert into core.question_versions (question_id, version_no, version_status, subject_id, content)
+    select '00000000-0000-4000-8000-000000002301', 2, 'archived', s.id, '   '
     from core.subjects as s where s.code = 'math'$$,
   '23514',
   null,
@@ -212,8 +212,8 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$insert into core.question_versions (question_id, version_no, subject_id, content, difficulty)
-    select '00000000-0000-4000-8000-000000002301', 2, s.id, 'Q', 'extreme'
+  $$insert into core.question_versions (question_id, version_no, version_status, subject_id, content, difficulty)
+    select '00000000-0000-4000-8000-000000002301', 2, 'archived', s.id, 'Q', 'extreme'
     from core.subjects as s where s.code = 'math'$$,
   '23514',
   null,
@@ -221,8 +221,8 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$insert into core.question_versions (question_id, version_no, subject_id, content)
-    select '00000000-0000-4000-8000-000000002301', 0, s.id, 'Q'
+  $$insert into core.question_versions (question_id, version_no, version_status, subject_id, content)
+    select '00000000-0000-4000-8000-000000002301', 0, 'archived', s.id, 'Q'
     from core.subjects as s where s.code = 'math'$$,
   '23514',
   null,
@@ -230,8 +230,8 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$insert into core.question_versions (question_id, version_no, subject_id, content)
-    select '00000000-0000-4000-8000-000000002301', 1, s.id, 'Duplicate version'
+  $$insert into core.question_versions (question_id, version_no, version_status, subject_id, content)
+    select '00000000-0000-4000-8000-000000002301', 1, 'archived', s.id, 'Duplicate version'
     from core.subjects as s where s.code = 'math'$$,
   '23505',
   null,
@@ -239,8 +239,8 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$insert into core.question_versions (question_id, version_no, subject_id, content, estimated_seconds)
-    select '00000000-0000-4000-8000-000000002301', 2, s.id, 'Q', 0
+  $$insert into core.question_versions (question_id, version_no, version_status, subject_id, content, estimated_seconds)
+    select '00000000-0000-4000-8000-000000002301', 2, 'archived', s.id, 'Q', 0
     from core.subjects as s where s.code = 'math'$$,
   '23514',
   null,
