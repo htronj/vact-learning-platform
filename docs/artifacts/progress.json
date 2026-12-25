@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "vact-task-progress",
-  "updatedAt": "2026-12-25T16:59:14Z",
+  "updatedAt": "2026-12-25T17:06:21Z",
   "items": {
     "T001": {
       "status": "done",
@@ -784,6 +784,13 @@
       "mergedAt": "2026-12-25T16:40:35Z",
       "mergeSha": "176793e55450efc44950b0e9187a9344e3173b7d"
     },
+    "T025": {
+      "status": "done",
+      "pr": 90,
+      "mergedAt": "2026-12-25T17:06:21Z",
+      "mergeSha": "331a5862dfba78b36658a7ffe9b87d2f8b549d15",
+      "rollup": true
+    },
     "T025.1": {
       "status": "done",
       "pr": 87,
@@ -795,6 +802,12 @@
       "pr": 89,
       "mergedAt": "2026-12-25T16:59:14Z",
       "mergeSha": "4f31d5cff6bf17144cfba6fe3aa7882ede4e2f42"
+    },
+    "T025.3": {
+      "status": "done",
+      "pr": 90,
+      "mergedAt": "2026-12-25T17:06:21Z",
+      "mergeSha": "331a5862dfba78b36658a7ffe9b87d2f8b549d15"
     },
     "T025.4": {
       "status": "done",
