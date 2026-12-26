@@ -206,6 +206,10 @@ export function useAttemptAutosave({
     (revision: number) => queueRef.current?.syncRevision(revision),
     [],
   );
+  const resetToServerState = useCallback(
+    (revision: number) => queueRef.current?.resetToServerState(revision),
+    [],
+  );
 
   return {
     snapshot,
@@ -213,5 +217,6 @@ export function useAttemptAutosave({
     flushNow,
     retryNow,
     syncRevision,
+    resetToServerState,
   };
 }

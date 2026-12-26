@@ -67,6 +67,7 @@ export function useAccountIdentity(): AccountIdentity | null | undefined {
             queryClient.removeQueries({
               queryKey: ['curriculum-subjects', progressOwner],
             });
+            queryClient.removeQueries({ queryKey: ['attempt'] });
           }
           progressOwner = user?.id;
           accessToken.current = authSession?.access_token ?? '';
@@ -75,6 +76,7 @@ export function useAccountIdentity(): AccountIdentity | null | undefined {
             // Signed-in content must not outlive the session.
             queryClient.removeQueries({ queryKey: ['topic'] });
             for (const key of [
+              'attempt',
               'authoring-lessons',
               'subjects',
               'subject-topics',

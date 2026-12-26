@@ -408,6 +408,21 @@ export function createAttemptAutosaveQueue({
         emit();
       }
     },
+    /** Discards queued local edits and resets the queue to an authoritative server revision. */
+    resetToServerState: (revision: number) => {
+      if (disposed || !Number.isFinite(revision)) return;
+      pendingMap.clear();
+      failedBatchMutationId = null;
+      clearDebounce();
+      clearRetryTimer();
+      acknowledgedRevision = sanitizeRevision(revision);
+      retryCount = 0;
+      lastErrorCode = null;
+      if (!lockedExpired) {
+        status = 'idle';
+      }
+      emit();
+    },
     notifyOnline,
     retryNow,
     flushNow,
