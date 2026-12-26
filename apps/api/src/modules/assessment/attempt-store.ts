@@ -8,6 +8,7 @@ import {
   type AttemptMode,
   type StartAttemptBody,
   type StartAttemptResponse,
+  type StudentAttemptPayload,
 } from '@vact/contracts';
 import type { Database } from '@vact/shared';
 import { z } from 'zod';
@@ -21,6 +22,11 @@ export type AttemptFailure = AttemptErrorCode | 'invalid' | 'unavailable';
 
 export type AttemptResult<T> =
   { ok: true; data: T } | { ok: false; kind: AttemptFailure };
+
+const numericPositiveSchema = z
+  .union([z.number(), z.string().regex(/^\d+(\.\d+)?$/)])
+  .transform(Number)
+  .pipe(z.number().finite().positive());
 
 const numericNonNegativeSchema = z
   .union([z.number(), z.string().regex(/^\d+(\.\d+)?$/)])
@@ -78,6 +84,87 @@ const startAttemptRowSchema = z
     revision: row.revision,
     questionCount: row.question_count,
     isReplay: row.is_replay,
+  }));
+
+const studentAttemptOptionRowSchema = z
+  .object({
+    id: z.string().uuid(),
+    content: z.string(),
+  })
+  .strict();
+
+const studentAttemptQuestionRowSchema = z
+  .object({
+    attempt_question_id: z.string().uuid(),
+    sort_order: z.number().int().positive(),
+    points: numericPositiveSchema,
+    subject_code: z.string().min(1),
+    subject_name: z.string().min(1),
+    content: z.string(),
+    difficulty: z.string().nullable(),
+    estimated_seconds: z.number().int().positive().nullable(),
+    group_version_id: z.string().uuid().nullable(),
+    group_title: z.string().nullable(),
+    group_content: z.string().nullable(),
+    options: z.array(studentAttemptOptionRowSchema),
+    selected_option_id: z.string().uuid().nullable(),
+    is_marked: z.boolean(),
+    time_spent_seconds: z.number().int().min(0),
+    answered_at: z.string().datetime({ offset: true }).nullable(),
+  })
+  .strict();
+
+const studentAttemptPayloadRowSchema = z
+  .object({
+    attempt_id: z.string().uuid(),
+    exam_id: z.string().uuid().nullable(),
+    exam_title: z.string().nullable(),
+    exam_version_id: z.string().uuid().nullable(),
+    mode: attemptModeSchema,
+    status: attemptStatusSchema,
+    started_at: z.string().datetime({ offset: true }),
+    expires_at: z.string().datetime({ offset: true }).nullable(),
+    server_now: z.string().datetime({ offset: true }),
+    max_score: numericNonNegativeSchema,
+    revision: z.number().int().min(0),
+    question_count: z.number().int().min(0),
+    questions: z.array(studentAttemptQuestionRowSchema),
+  })
+  .strict()
+  .transform((row): StudentAttemptPayload => ({
+    attemptId: row.attempt_id,
+    examId: row.exam_id,
+    examTitle: row.exam_title,
+    examVersionId: row.exam_version_id,
+    mode: row.mode,
+    status: row.status,
+    startedAt: row.started_at,
+    expiresAt: row.expires_at,
+    serverNow: row.server_now,
+    maxScore: row.max_score,
+    revision: row.revision,
+    questionCount: row.question_count,
+    questions: row.questions.map((question) => ({
+      attemptQuestionId: question.attempt_question_id,
+      sortOrder: question.sort_order,
+      points: question.points,
+      subjectCode: question.subject_code,
+      subjectName: question.subject_name,
+      content: question.content,
+      difficulty: question.difficulty,
+      estimatedSeconds: question.estimated_seconds,
+      groupVersionId: question.group_version_id,
+      groupTitle: question.group_title,
+      groupContent: question.group_content,
+      options: question.options.map((option) => ({
+        id: option.id,
+        content: option.content,
+      })),
+      selectedOptionId: question.selected_option_id,
+      isMarked: question.is_marked,
+      timeSpentSeconds: question.time_spent_seconds,
+      answeredAt: question.answered_at,
+    })),
   }));
 
 export function isAttemptErrorCode(
@@ -169,9 +256,6 @@ export function createAttemptStore(
         if (seedFailure === 'unavailable' && idempotencyKey === null) {
           return { ok: false, kind: 'unavailable' };
         }
-        // For P0002 / 42501 (and unavailable when an Idempotency-Key is sent),
-        // delegate directly to start_attempt so it remains the single source
-        // of truth for 403/404 anti-enumeration and idempotent replay (200/409).
       }
 
       const { data, error } = await client.rpc('start_attempt', {
@@ -195,6 +279,24 @@ export function createAttemptStore(
 
       const row = Array.isArray(data) ? data[0] : data;
       const parsed = startAttemptRowSchema.safeParse(row);
+      if (!parsed.success) {
+        return { ok: false, kind: 'unavailable' };
+      }
+      return { ok: true, data: parsed.data };
+    },
+
+    async getAttemptPayload(
+      attemptId: string,
+    ): Promise<AttemptResult<StudentAttemptPayload>> {
+      const { data, error } = await client.rpc('get_attempt_payload', {
+        p_attempt_id: attemptId,
+      });
+
+      if (error) {
+        return { ok: false, kind: resolveAttemptRpcError(error) };
+      }
+
+      const parsed = studentAttemptPayloadRowSchema.safeParse(data);
       if (!parsed.success) {
         return { ok: false, kind: 'unavailable' };
       }

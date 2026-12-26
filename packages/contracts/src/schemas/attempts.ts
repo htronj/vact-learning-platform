@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+export const attemptIdParamsSchema = z.object({
+  attemptId: z.string().uuid(),
+});
+
 export const attemptModeSchema = z.enum([
   'EXAM',
   'TOPIC_PRACTICE',
@@ -50,14 +54,69 @@ export const startAttemptResponseSchema = z
   .strict();
 export type StartAttemptResponse = z.infer<typeof startAttemptResponseSchema>;
 
+export const studentAttemptOptionSchema = z
+  .object({
+    id: z.string().uuid(),
+    content: z.string(),
+  })
+  .strict();
+export type StudentAttemptOption = z.infer<typeof studentAttemptOptionSchema>;
+
+export const studentAttemptQuestionSchema = z
+  .object({
+    attemptQuestionId: z.string().uuid(),
+    sortOrder: z.number().int().positive(),
+    points: z.number().positive(),
+    subjectCode: z.string().min(1),
+    subjectName: z.string().min(1),
+    content: z.string(),
+    difficulty: z.string().nullable(),
+    estimatedSeconds: z.number().int().positive().nullable(),
+    groupVersionId: z.string().uuid().nullable(),
+    groupTitle: z.string().nullable(),
+    groupContent: z.string().nullable(),
+    options: z.array(studentAttemptOptionSchema),
+    selectedOptionId: z.string().uuid().nullable(),
+    isMarked: z.boolean(),
+    timeSpentSeconds: z.number().int().min(0),
+    answeredAt: z.string().datetime({ offset: true }).nullable(),
+  })
+  .strict();
+export type StudentAttemptQuestion = z.infer<
+  typeof studentAttemptQuestionSchema
+>;
+
+export const studentAttemptPayloadSchema = z
+  .object({
+    attemptId: z.string().uuid(),
+    examId: z.string().uuid().nullable(),
+    examTitle: z.string().nullable(),
+    examVersionId: z.string().uuid().nullable(),
+    mode: attemptModeSchema,
+    status: attemptStatusSchema,
+    startedAt: z.string().datetime({ offset: true }),
+    expiresAt: z.string().datetime({ offset: true }).nullable(),
+    serverNow: z.string().datetime({ offset: true }),
+    maxScore: z.number().min(0),
+    revision: z.number().int().min(0),
+    questionCount: z.number().int().min(0),
+    questions: z.array(studentAttemptQuestionSchema),
+  })
+  .strict();
+export type StudentAttemptPayload = z.infer<typeof studentAttemptPayloadSchema>;
+
 export const ATTEMPT_ERRORS = {
   ATTEMPT_FORBIDDEN: {
     status: 403,
-    title: 'Bạn không có quyền bắt đầu lượt làm bài này.',
+    title: 'Bạn không có quyền truy cập lượt làm bài này.',
   },
   ATTEMPT_EXAM_NOT_FOUND: {
     status: 404,
     title: 'Không tìm thấy đề thi đã xuất bản.',
+  },
+  ATTEMPT_NOT_FOUND: {
+    status: 404,
+    title: 'Không tìm thấy lượt làm bài.',
   },
   ATTEMPT_IDEMPOTENCY_CONFLICT: {
     status: 409,
@@ -82,6 +141,11 @@ const ATTEMPT_RPC_STATE_MESSAGES: Record<string, AttemptErrorCode> = {
   'exam contains unpublished question group version': 'ATTEMPT_EXAM_NOT_READY',
 };
 
+const ATTEMPT_RPC_NOT_FOUND_MESSAGES: Record<string, AttemptErrorCode> = {
+  'attempt not found': 'ATTEMPT_NOT_FOUND',
+  'exam not found': 'ATTEMPT_EXAM_NOT_FOUND',
+};
+
 export function resolveAttemptRpcError(error: {
   code?: string;
   message?: string;
@@ -93,7 +157,9 @@ export function resolveAttemptRpcError(error: {
     case '42501':
       return 'ATTEMPT_FORBIDDEN';
     case 'P0002':
-      return 'ATTEMPT_EXAM_NOT_FOUND';
+      return (
+        ATTEMPT_RPC_NOT_FOUND_MESSAGES[normalized] ?? 'ATTEMPT_EXAM_NOT_FOUND'
+      );
     case '22023':
     case '22P02':
     case '22003':

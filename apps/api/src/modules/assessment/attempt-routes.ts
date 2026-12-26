@@ -1,10 +1,12 @@
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import {
   ATTEMPT_ERRORS,
+  attemptIdParamsSchema,
   problemDetailsSchema,
   startAttemptBodySchema,
   startAttemptHeadersSchema,
   startAttemptResponseSchema,
+  studentAttemptPayloadSchema,
 } from '@vact/contracts';
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -72,6 +74,24 @@ function mapStartAttemptFailure(c: AttemptContext, kind: AttemptFailure) {
       case 409:
         return problem(c, 409, kind, spec.title);
     }
+  }
+  return unavailable(c);
+}
+
+function mapGetAttemptFailure(c: AttemptContext, kind: AttemptFailure) {
+  if (kind === 'invalid') {
+    return invalidAttempt(c);
+  }
+  if (kind === 'ATTEMPT_FORBIDDEN') {
+    return problem(c, 403, kind, ATTEMPT_ERRORS[kind].title);
+  }
+  if (kind === 'ATTEMPT_NOT_FOUND' || kind === 'ATTEMPT_EXAM_NOT_FOUND') {
+    return problem(
+      c,
+      404,
+      'ATTEMPT_NOT_FOUND',
+      ATTEMPT_ERRORS.ATTEMPT_NOT_FOUND.title,
+    );
   }
   return unavailable(c);
 }
@@ -187,6 +207,74 @@ attemptRoutes.openapi(
         return mapStartAttemptFailure(c, result.kind);
       }
       return c.json(result.data, result.data.isReplay ? 200 : 201);
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      return unavailable(c);
+    }
+  },
+);
+
+attemptRoutes.openapi(
+  createRoute({
+    method: 'get',
+    path: '/api/v1/attempts/{attemptId}',
+    summary:
+      'Read learner-safe attempt payload with zero answer keys, explanations, hints, or grading flags',
+    middleware: [requireBearer] as const,
+    security: [{ bearerAuth: [] }],
+    request: { params: attemptIdParamsSchema },
+    responses: {
+      200: {
+        description: 'Student-safe attempt payload ordered by snapshot order',
+        content: {
+          'application/json': { schema: studentAttemptPayloadSchema },
+        },
+      },
+      400: {
+        description: 'Invalid attempt ID',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      401: {
+        description: 'Missing or invalid access token',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      403: {
+        description: 'Caller does not have an assigned role',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      404: {
+        description:
+          'Attempt not found (also returned for another user attempt)',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      503: {
+        description: 'Attempts temporarily unavailable',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+    },
+  }),
+  async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const store = createAttemptStore(c.env, c.var.accessToken);
+    if (!store) return unavailable(c);
+
+    try {
+      const { attemptId } = c.req.valid('param');
+      const result = await store.getAttemptPayload(attemptId);
+      if (!result.ok) {
+        return mapGetAttemptFailure(c, result.kind);
+      }
+      return c.json(result.data, 200);
     } catch (error) {
       if (error instanceof HTTPException) throw error;
       return unavailable(c);
