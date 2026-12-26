@@ -2,7 +2,11 @@ import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import {
   createExamVersionResponseSchema,
   EXAM_PUBLISH_ERRORS,
+  examDetailQuerySchema,
+  examDetailResponseSchema,
   examIdParamsSchema,
+  listExamsQuerySchema,
+  listExamsResponseSchema,
   problemDetailsSchema,
   publishExamResponseSchema,
 } from '@vact/contracts';
@@ -44,6 +48,25 @@ function unavailable(c: ExamContext) {
     requestId: c.var.requestId,
   });
   return problem(c, 503, 'EXAMS_UNAVAILABLE', 'Exams temporarily unavailable');
+}
+
+function mapListExamsFailure(c: ExamContext, kind: ExamFailure) {
+  if (kind === 'invalid') return invalidExam(c);
+  if (kind === 'EXAM_FORBIDDEN') {
+    return problem(c, 403, kind, EXAM_PUBLISH_ERRORS[kind].title);
+  }
+  return unavailable(c);
+}
+
+function mapReadFailure(c: ExamContext, kind: ExamFailure) {
+  if (kind === 'invalid') return invalidExam(c);
+  if (kind === 'EXAM_FORBIDDEN') {
+    return problem(c, 403, kind, EXAM_PUBLISH_ERRORS[kind].title);
+  }
+  if (kind === 'EXAM_NOT_FOUND') {
+    return problem(c, 404, kind, EXAM_PUBLISH_ERRORS[kind].title);
+  }
+  return unavailable(c);
 }
 
 function mapPublishFailure(c: ExamContext, kind: ExamFailure) {
@@ -100,6 +123,134 @@ examRoutes.onError((error, c) => {
   }
   throw error;
 });
+
+examRoutes.openapi(
+  createRoute({
+    method: 'get',
+    path: '/api/v1/exams',
+    summary: 'List exams visible to the signed-in caller',
+    middleware: [requireBearer] as const,
+    security: [{ bearerAuth: [] }],
+    request: { query: listExamsQuerySchema },
+    responses: {
+      200: {
+        description: 'Paginated exam list scoped to caller permissions',
+        content: {
+          'application/json': { schema: listExamsResponseSchema },
+        },
+      },
+      400: {
+        description: 'Invalid query parameters',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      401: {
+        description: 'Missing or invalid access token',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      403: {
+        description: 'Insufficient permissions',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      503: {
+        description: 'Exams temporarily unavailable',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+    },
+  }),
+  async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const store = createExamStore(c.env, c.var.accessToken);
+    if (!store) return unavailable(c);
+
+    try {
+      const query = c.req.valid('query');
+      const result = await store.listExams(query);
+      if (!result.ok) return mapListExamsFailure(c, result.kind);
+      return c.json(result.data, 200);
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      return unavailable(c);
+    }
+  },
+);
+
+examRoutes.openapi(
+  createRoute({
+    method: 'get',
+    path: '/api/v1/exams/{examId}',
+    summary:
+      'Get exam detail without answer keys, explanations, hints, or scoring rules',
+    middleware: [requireBearer] as const,
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: examIdParamsSchema,
+      query: examDetailQuerySchema,
+    },
+    responses: {
+      200: {
+        description: 'Safe exam detail DTO scoped to caller permissions',
+        content: {
+          'application/json': { schema: examDetailResponseSchema },
+        },
+      },
+      400: {
+        description: 'Invalid exam ID or version ID',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      401: {
+        description: 'Missing or invalid access token',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      403: {
+        description: 'Teacher cannot view another teacher draft exam',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      404: {
+        description:
+          'Exam or version not found (also returned to Students for drafts)',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      503: {
+        description: 'Exams temporarily unavailable',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+    },
+  }),
+  async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const store = createExamStore(c.env, c.var.accessToken);
+    if (!store) return unavailable(c);
+
+    try {
+      const { examId } = c.req.valid('param');
+      const { versionId } = c.req.valid('query');
+      const result = await store.getExamDetail(examId, versionId);
+      if (!result.ok) return mapReadFailure(c, result.kind);
+      return c.json(result.data, 200);
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      return unavailable(c);
+    }
+  },
+);
 
 examRoutes.openapi(
   createRoute({

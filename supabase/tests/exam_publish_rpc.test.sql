@@ -59,7 +59,7 @@ select ok(
     and not has_function_privilege('service_role', 'api.publish_exam(uuid)', 'EXECUTE')
     and not has_function_privilege('anon', 'api.create_exam_version(uuid)', 'EXECUTE')
     and not has_function_privilege('service_role', 'api.create_exam_version(uuid)', 'EXECUTE'),
-  'exam_author_writer has minimal grants with zero auth/answer-key/DELETE/subjects access'
+  'exam_author_writer has minimal grants with zero auth/answer-key/DELETE/table-wide subjects access'
 );
 
 do $$
