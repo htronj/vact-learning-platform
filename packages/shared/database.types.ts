@@ -332,6 +332,16 @@ export type Database = {
       };
     };
     Functions: {
+      create_exam_version: {
+        Args: { p_exam_id: string };
+        Returns: {
+          exam_id: string;
+          exam_version_id: string;
+          source_version_id: string;
+          version_no: number;
+          version_status: string;
+        }[];
+      };
       create_question_group_version: {
         Args: { p_group_id: string };
         Returns: {
@@ -465,6 +475,20 @@ export type Database = {
           options: Json;
           question_version_id: string;
           subject_id: string;
+          version_no: number;
+          version_status: string;
+        }[];
+      };
+      publish_exam: {
+        Args: { p_exam_id: string };
+        Returns: {
+          exam_id: string;
+          exam_status: string;
+          exam_version_id: string;
+          published_at: string;
+          question_count: number;
+          section_count: number;
+          total_points: number;
           version_no: number;
           version_status: string;
         }[];
