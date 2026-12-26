@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { questionDifficultySchema, type QuestionDifficulty } from './questions';
 
 export const questionImportColumnKeySchema = z.enum([
   'ma_cau',
@@ -223,4 +224,397 @@ export function buildQuestionImportTemplateCsv(options?: {
   );
   const csv = [header, ...bodyRows].join('\r\n');
   return includeBom ? `\uFEFF${csv}` : csv;
+}
+
+export const questionImportSubjectCodeSchema = z.enum([
+  'vi',
+  'en',
+  'math',
+  'sci',
+]);
+export type QuestionImportSubjectCode = z.infer<
+  typeof questionImportSubjectCodeSchema
+>;
+
+export const QUESTION_IMPORT_SUBJECT_LABELS: Record<
+  QuestionImportSubjectCode,
+  string
+> = {
+  vi: 'Tiếng Việt',
+  en: 'Tiếng Anh',
+  math: 'Toán học',
+  sci: 'Tư duy khoa học',
+};
+
+const MAX_IMPORT_CODE_LENGTH = 64;
+const MAX_IMPORT_TOPIC_LENGTH = 200;
+const MAX_IMPORT_CONTENT_LENGTH = 20000;
+const MAX_IMPORT_OPTION_LENGTH = 4000;
+const MAX_IMPORT_GROUP_LENGTH = 120;
+
+export const questionImportDraftRowSchema = z
+  .object({
+    externalCode: z.string().trim().max(MAX_IMPORT_CODE_LENGTH).nullable(),
+    subjectCode: questionImportSubjectCodeSchema,
+    topicLabel: z.string().trim().min(1).max(MAX_IMPORT_TOPIC_LENGTH),
+    difficulty: questionDifficultySchema.nullable(),
+    content: z.string().trim().min(1).max(MAX_IMPORT_CONTENT_LENGTH),
+    options: z
+      .array(z.string().trim().min(1).max(MAX_IMPORT_OPTION_LENGTH))
+      .min(2)
+      .max(4),
+    correctOptionIndex: z.number().int().min(1).max(4),
+    explanation: z.string().trim().max(MAX_IMPORT_CONTENT_LENGTH).nullable(),
+    groupCode: z.string().trim().max(MAX_IMPORT_GROUP_LENGTH).nullable(),
+  })
+  .strict()
+  .refine((value) => value.correctOptionIndex <= value.options.length, {
+    message: 'Đáp án đúng phải trỏ tới một phương án đã nhập.',
+    path: ['correctOptionIndex'],
+  });
+export type QuestionImportDraftRow = z.infer<
+  typeof questionImportDraftRowSchema
+>;
+
+export type QuestionImportRowIssue = {
+  field: QuestionImportColumnKey | 'row';
+  message: string;
+};
+
+export type QuestionImportParsedRow = {
+  rowNumber: number;
+  raw: Record<QuestionImportColumnKey, string>;
+  status: 'valid' | 'invalid';
+  draft: QuestionImportDraftRow | null;
+  issues: QuestionImportRowIssue[];
+};
+
+const OPTION_KEYS = [
+  'phuong_an_a',
+  'phuong_an_b',
+  'phuong_an_c',
+  'phuong_an_d',
+] as const;
+const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
+
+export function normalizeImportText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const SUBJECT_ALIASES: Record<string, QuestionImportSubjectCode> = {
+  vi: 'vi',
+  tv: 'vi',
+  'tieng viet': 'vi',
+  en: 'en',
+  ta: 'en',
+  'tieng anh': 'en',
+  english: 'en',
+  math: 'math',
+  toan: 'math',
+  'toan hoc': 'math',
+  sci: 'sci',
+  science: 'sci',
+  'tu duy khoa hoc': 'sci',
+  'khoa hoc': 'sci',
+};
+
+const DIFFICULTY_ALIASES: Record<string, QuestionDifficulty> = {
+  easy: 'easy',
+  de: 'easy',
+  medium: 'medium',
+  'trung binh': 'medium',
+  tb: 'medium',
+  hard: 'hard',
+  kho: 'hard',
+};
+
+const ANSWER_INDEX_BY_TOKEN: Record<string, number> = {
+  a: 1,
+  '1': 1,
+  b: 2,
+  '2': 2,
+  c: 3,
+  '3': 3,
+  d: 4,
+  '4': 4,
+};
+
+function normalizeRawCells(
+  cells: Partial<Record<QuestionImportColumnKey, string>>,
+): Record<QuestionImportColumnKey, string> {
+  return {
+    ma_cau: String(cells.ma_cau ?? '').trim(),
+    phan: String(cells.phan ?? '').trim(),
+    chuyen_de: String(cells.chuyen_de ?? '').trim(),
+    do_kho: String(cells.do_kho ?? '').trim(),
+    noi_dung: String(cells.noi_dung ?? '').trim(),
+    phuong_an_a: String(cells.phuong_an_a ?? '').trim(),
+    phuong_an_b: String(cells.phuong_an_b ?? '').trim(),
+    phuong_an_c: String(cells.phuong_an_c ?? '').trim(),
+    phuong_an_d: String(cells.phuong_an_d ?? '').trim(),
+    dap_an: String(cells.dap_an ?? '').trim(),
+    loi_giai: String(cells.loi_giai ?? '').trim(),
+    nhom: String(cells.nhom ?? '').trim(),
+  };
+}
+
+const rawRowValidationSchema = z
+  .object({
+    ma_cau: z.string(),
+    phan: z.string(),
+    chuyen_de: z.string(),
+    do_kho: z.string(),
+    noi_dung: z.string(),
+    phuong_an_a: z.string(),
+    phuong_an_b: z.string(),
+    phuong_an_c: z.string(),
+    phuong_an_d: z.string(),
+    dap_an: z.string(),
+    loi_giai: z.string(),
+    nhom: z.string(),
+  })
+  .superRefine((raw, ctx) => {
+    if (raw.ma_cau.length > MAX_IMPORT_CODE_LENGTH) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ma_cau'],
+        message: `Mã câu tối đa ${MAX_IMPORT_CODE_LENGTH} ký tự.`,
+      });
+    }
+
+    const normalizedSubject = normalizeImportText(raw.phan);
+    if (!normalizedSubject) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['phan'],
+        message: 'Thiếu phần thi (vi, en, math hoặc sci).',
+      });
+    } else if (
+      !Object.prototype.hasOwnProperty.call(SUBJECT_ALIASES, normalizedSubject)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['phan'],
+        message: `Phần thi "${raw.phan}" không hợp lệ. Chỉ chấp nhận vi, en, math hoặc sci.`,
+      });
+    }
+
+    if (!raw.chuyen_de) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['chuyen_de'],
+        message: 'Thiếu chuyên đề.',
+      });
+    } else if (raw.chuyen_de.length > MAX_IMPORT_TOPIC_LENGTH) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['chuyen_de'],
+        message: `Chuyên đề tối đa ${MAX_IMPORT_TOPIC_LENGTH} ký tự.`,
+      });
+    }
+
+    if (raw.do_kho) {
+      const normalizedDifficulty = normalizeImportText(raw.do_kho);
+      if (
+        !Object.prototype.hasOwnProperty.call(
+          DIFFICULTY_ALIASES,
+          normalizedDifficulty,
+        )
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['do_kho'],
+          message: `Độ khó "${raw.do_kho}" không hợp lệ. Dùng easy (dễ), medium (trung bình) hoặc hard (khó).`,
+        });
+      }
+    }
+
+    if (!raw.noi_dung) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['noi_dung'],
+        message: 'Thiếu nội dung câu hỏi.',
+      });
+    } else if (raw.noi_dung.length > MAX_IMPORT_CONTENT_LENGTH) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['noi_dung'],
+        message: `Nội dung câu hỏi tối đa ${MAX_IMPORT_CONTENT_LENGTH} ký tự.`,
+      });
+    }
+
+    if (!raw.phuong_an_a) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['phuong_an_a'],
+        message: 'Thiếu phương án A.',
+      });
+    }
+    if (!raw.phuong_an_b) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['phuong_an_b'],
+        message: 'Thiếu phương án B.',
+      });
+    }
+    if (!raw.phuong_an_c && raw.phuong_an_d) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['phuong_an_c'],
+        message: 'Không được bỏ trống phương án C khi đã nhập phương án D.',
+      });
+    }
+
+    OPTION_KEYS.forEach((key, idx) => {
+      if (raw[key].length > MAX_IMPORT_OPTION_LENGTH) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: `Phương án ${OPTION_LETTERS[idx]} tối đa ${MAX_IMPORT_OPTION_LENGTH} ký tự.`,
+        });
+      }
+    });
+
+    const contiguousOptions: string[] = [];
+    for (const key of OPTION_KEYS) {
+      if (!raw[key]) break;
+      contiguousOptions.push(raw[key]);
+    }
+
+    const answerToken = raw.dap_an.toLowerCase();
+    if (!answerToken) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['dap_an'],
+        message: 'Thiếu đáp án đúng (A–D hoặc 1–4).',
+      });
+    } else if (
+      !Object.prototype.hasOwnProperty.call(ANSWER_INDEX_BY_TOKEN, answerToken)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['dap_an'],
+        message: `Đáp án "${raw.dap_an}" không hợp lệ. Chỉ chấp nhận A–D hoặc 1–4.`,
+      });
+    } else {
+      const answerIndex = ANSWER_INDEX_BY_TOKEN[answerToken]!;
+      if (
+        contiguousOptions.length >= 2 &&
+        answerIndex > contiguousOptions.length &&
+        !(!raw.phuong_an_c && raw.phuong_an_d)
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['dap_an'],
+          message: `Đáp án ${OPTION_LETTERS[answerIndex - 1]} không hợp lệ vì câu hỏi chỉ có ${contiguousOptions.length} phương án.`,
+        });
+      }
+    }
+
+    if (raw.loi_giai.length > MAX_IMPORT_CONTENT_LENGTH) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['loi_giai'],
+        message: `Lời giải tối đa ${MAX_IMPORT_CONTENT_LENGTH} ký tự.`,
+      });
+    }
+
+    if (raw.nhom.length > MAX_IMPORT_GROUP_LENGTH) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['nhom'],
+        message: `Mã nhóm tối đa ${MAX_IMPORT_GROUP_LENGTH} ký tự.`,
+      });
+    }
+  });
+
+/**
+ * Validates and normalizes one raw import row (shared by CSV, .xlsx, and .docx)
+ * using Zod and returns Vietnamese field-level error details.
+ */
+export function validateQuestionImportRow(
+  rowNumber: number,
+  cells: Partial<Record<QuestionImportColumnKey, string>>,
+): QuestionImportParsedRow {
+  const raw = normalizeRawCells(cells);
+  const checked = rawRowValidationSchema.safeParse(raw);
+
+  if (!checked.success) {
+    const issues: QuestionImportRowIssue[] = checked.error.issues.map(
+      (issue) => {
+        const key = issue.path[0];
+        const parsedKey = questionImportColumnKeySchema.safeParse(key);
+        return {
+          field: parsedKey.success ? parsedKey.data : 'row',
+          message: issue.message,
+        };
+      },
+    );
+    return {
+      rowNumber,
+      raw,
+      status: 'invalid',
+      draft: null,
+      issues,
+    };
+  }
+
+  const options = OPTION_KEYS.map((key) => raw[key]).filter(
+    (value) => value.length > 0,
+  );
+  const subjectCode = SUBJECT_ALIASES[normalizeImportText(raw.phan)]!;
+  const difficulty = raw.do_kho
+    ? (DIFFICULTY_ALIASES[normalizeImportText(raw.do_kho)] ?? null)
+    : null;
+  const correctOptionIndex = ANSWER_INDEX_BY_TOKEN[raw.dap_an.toLowerCase()]!;
+
+  const draftCheck = questionImportDraftRowSchema.safeParse({
+    externalCode: raw.ma_cau || null,
+    subjectCode,
+    topicLabel: raw.chuyen_de,
+    difficulty,
+    content: raw.noi_dung,
+    options,
+    correctOptionIndex,
+    explanation: raw.loi_giai || null,
+    groupCode: raw.nhom || null,
+  });
+
+  if (!draftCheck.success) {
+    return {
+      rowNumber,
+      raw,
+      status: 'invalid',
+      draft: null,
+      issues: draftCheck.error.issues.map((issue) => ({
+        field: issue.path[0] === 'correctOptionIndex' ? 'dap_an' : 'row',
+        message: issue.message,
+      })),
+    };
+  }
+
+  return {
+    rowNumber,
+    raw,
+    status: 'valid',
+    draft: draftCheck.data,
+    issues: [],
+  };
+}
+
+export function validateQuestionImportRows(
+  rawRows: ReadonlyArray<{
+    rowNumber: number;
+    cells: Partial<Record<QuestionImportColumnKey, string>>;
+  }>,
+): QuestionImportParsedRow[] {
+  return rawRows.map(({ rowNumber, cells }) =>
+    validateQuestionImportRow(rowNumber, cells),
+  );
 }
