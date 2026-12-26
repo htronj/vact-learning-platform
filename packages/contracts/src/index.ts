@@ -11,6 +11,22 @@ export {
   type Topic,
   type UpdateTopic,
 } from './schemas/admin-topics';
+export {
+  createExamVersionResponseSchema,
+  EXAM_PUBLISH_ERRORS,
+  examIdParamsSchema,
+  examScoringMethodSchema,
+  examStatusSchema,
+  examTypeSchema,
+  publishExamResponseSchema,
+  resolveExamRpcError,
+  type CreateExamVersionResponse,
+  type ExamPublishErrorCode,
+  type ExamScoringMethod,
+  type ExamStatus,
+  type ExamType,
+  type PublishExamResponse,
+} from './schemas/exams';
 export { healthResponseSchema } from './schemas/health';
 export {
   authoringLessonsQuerySchema,
