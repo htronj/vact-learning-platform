@@ -378,6 +378,10 @@ export type Database = {
           user_id: string;
         }[];
       };
+      get_exam_detail: {
+        Args: { p_exam_id: string; p_version_id?: string };
+        Returns: Json;
+      };
       get_pending_resource_upload: {
         Args: { p_resource_id: string };
         Returns: {
@@ -432,6 +436,29 @@ export type Database = {
           subject_id: string;
           updated_at: string;
           version_no: number;
+        }[];
+      };
+      list_exams: {
+        Args: { p_limit?: number; p_offset?: number; p_status?: string };
+        Returns: {
+          created_at: string;
+          created_by: string;
+          description: string;
+          duration_minutes: number;
+          exam_id: string;
+          exam_type: string;
+          published_at: string;
+          question_count: number;
+          scoring_method: string;
+          section_count: number;
+          status: string;
+          title: string;
+          total_count: number;
+          total_points: number;
+          updated_at: string;
+          version_id: string;
+          version_no: number;
+          version_status: string;
         }[];
       };
       list_question_group_versions: {
