@@ -13,6 +13,11 @@ import {
 } from './question-api';
 import { parseQuestionImportCsv } from './question-import-csv';
 import {
+  buildQuestionImportTemplateDocx,
+  parseQuestionImportDocx,
+  QUESTION_IMPORT_DOCX_TEMPLATE_FILENAME,
+} from './question-import-docx';
+import {
   buildQuestionImportTemplateXlsx,
   parseQuestionImportXlsx,
   QUESTION_IMPORT_XLSX_TEMPLATE_FILENAME,
@@ -33,12 +38,14 @@ describe('T028.1 & T028.3 QuestionImportPanel', () => {
 
     expect(html).toContain('Tải file mẫu CSV (.csv)');
     expect(html).toContain('Tải file mẫu Excel (.xlsx)');
+    expect(html).toContain('Tải file mẫu Word (.docx)');
     expect(html).toContain('type="file"');
     expect(html).toContain(
-      'accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"',
+      'accept=".csv,.xlsx,.docx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.wordprocessingml.document"',
     );
     expect(html).toContain(QUESTION_IMPORT_TEMPLATE_FILENAME);
     expect(html).toContain(QUESTION_IMPORT_XLSX_TEMPLATE_FILENAME);
+    expect(html).toContain(QUESTION_IMPORT_DOCX_TEMPLATE_FILENAME);
     expect(html).toContain('role="region"');
     expect(html).toContain('tabindex="0"');
 
@@ -125,7 +132,8 @@ describe('T028.1 & T028.3 QuestionImportPanel', () => {
     const fileErrHtml = renderToStaticMarkup(
       <QuestionImportPanel
         initialPreview={{
-          fileName: 'qua-lon.csv',
+          fileName: 'qua-lon.docx',
+          sourceFormat: 'docx',
           result: {
             headerErrors: [],
             syntaxErrors: [],
@@ -134,12 +142,33 @@ describe('T028.1 & T028.3 QuestionImportPanel', () => {
             validCount: 0,
             invalidCount: 0,
           },
-          fileError: 'Tệp vượt quá giới hạn 2 MB.',
+          fileError: 'Tệp "qua-lon.docx" vượt quá giới hạn 5 MB.',
         }}
       />,
     );
     expect(fileErrHtml).toContain('role="alert"');
-    expect(fileErrHtml).toContain('vượt quá giới hạn 2 MB');
+    expect(fileErrHtml).toContain('vượt quá giới hạn 5 MB');
+
+    const corruptDocxHtml = renderToStaticMarkup(
+      <QuestionImportPanel
+        initialPreview={{
+          fileName: 'hong.docx',
+          sourceFormat: 'docx',
+          result: {
+            headerErrors: [],
+            syntaxErrors: [],
+            unknownHeaders: [],
+            rows: [],
+            validCount: 0,
+            invalidCount: 0,
+          },
+          fileError:
+            'Không thể đọc tệp Word "hong.docx". Hãy kiểm tra tệp đúng định dạng .docx và không đặt mật khẩu.',
+        }}
+      />,
+    );
+    expect(corruptDocxHtml).toContain('role="alert"');
+    expect(corruptDocxHtml).toContain('đúng định dạng .docx');
   });
 
   afterEach(() => {
@@ -319,5 +348,68 @@ describe('T028.1 & T028.3 QuestionImportPanel', () => {
       sourceFormat: string;
     };
     expect(parsedBody.sourceFormat).toBe('xlsx');
+  });
+
+  it('previews 5 valid DOCX template questions and forwards sourceFormat docx', async () => {
+    const docxBytes = buildQuestionImportTemplateDocx();
+    const copy = new Uint8Array(docxBytes.byteLength);
+    copy.set(docxBytes);
+    const docxResult = await parseQuestionImportDocx(copy.buffer);
+    const docxHtml = renderToStaticMarkup(
+      <QuestionImportPanel
+        initialPreview={{
+          fileName: QUESTION_IMPORT_DOCX_TEMPLATE_FILENAME,
+          sourceFormat: 'docx',
+          result: docxResult,
+        }}
+      />,
+    );
+    expect(docxHtml).toContain(QUESTION_IMPORT_DOCX_TEMPLATE_FILENAME);
+    expect(docxHtml).toContain('hợp lệ hoàn toàn');
+    expect(docxHtml).toContain('Nhập bản nháp (5 câu)');
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      Response.json(
+        {
+          jobId: '00000000-0000-4000-8000-000000002871',
+          replayed: false,
+          totalRows: 1,
+          createdCount: 1,
+          skippedCount: 0,
+          createdQuestionIds: ['00000000-0000-4000-8000-000000002872'],
+          skippedRowNumbers: [],
+        },
+        { status: 201 },
+      ),
+    );
+
+    await importQuestionDrafts(
+      {
+        idempotencyKey: 'import-docx-key',
+        fileName: QUESTION_IMPORT_DOCX_TEMPLATE_FILENAME,
+        sourceFormat: 'docx',
+        items: [
+          {
+            rowNumber: 1,
+            externalCode: 'VI-001',
+            subjectCode: 'vi',
+            topicLabel: 'Đọc hiểu văn bản',
+            difficulty: 'easy',
+            content: 'Câu hỏi mẫu từ Word.',
+            options: ['A', 'B'],
+            correctOptionIndex: 1,
+            explanation: null,
+            groupCode: 'NHOM-TV-01',
+          },
+        ],
+      },
+      async () => 'teacher-token',
+    );
+
+    const requestInit = fetchMock.mock.calls[0]?.[1];
+    const parsedBody = JSON.parse(String(requestInit?.body)) as {
+      sourceFormat: string;
+    };
+    expect(parsedBody.sourceFormat).toBe('docx');
   });
 });
