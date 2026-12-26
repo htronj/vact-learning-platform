@@ -51,12 +51,22 @@ export { problemDetailsSchema } from './schemas/problem-details';
 export {
   buildQuestionImportTemplateCsv,
   escapeCsvCell,
+  normalizeImportText,
   QUESTION_IMPORT_COLUMNS,
   QUESTION_IMPORT_SAMPLE_ROWS,
+  QUESTION_IMPORT_SUBJECT_LABELS,
   QUESTION_IMPORT_TEMPLATE_FILENAME,
   questionImportColumnKeySchema,
+  questionImportDraftRowSchema,
+  questionImportSubjectCodeSchema,
+  validateQuestionImportRow,
+  validateQuestionImportRows,
   type QuestionImportColumnKey,
   type QuestionImportColumnSpec,
+  type QuestionImportDraftRow,
+  type QuestionImportParsedRow,
+  type QuestionImportRowIssue,
+  type QuestionImportSubjectCode,
 } from './schemas/question-import';
 export {
   publishQuestionResponseSchema,
