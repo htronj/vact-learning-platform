@@ -539,6 +539,21 @@ export type Database = {
         Args: { p_lesson_ids: string[]; p_topic_id: string };
         Returns: undefined;
       };
+      save_attempt_answers: {
+        Args: {
+          p_attempt_id: string;
+          p_expected_revision: number;
+          p_items: Json;
+        };
+        Returns: {
+          attempt_id: string;
+          outcome: string;
+          revision: number;
+          saved_count: number;
+          server_now: string;
+          status: string;
+        }[];
+      };
       save_question_draft: {
         Args: {
           p_content: string;
