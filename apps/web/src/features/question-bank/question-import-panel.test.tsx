@@ -5,7 +5,12 @@ import {
   QUESTION_IMPORT_TEMPLATE_FILENAME,
 } from '@vact/contracts';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  importQuestionDrafts,
+  questionImportErrorMessage,
+  QuestionRequestError,
+} from './question-api';
 import { parseQuestionImportCsv } from './question-import-csv';
 import { QuestionImportPanel } from './question-import-panel';
 
@@ -126,5 +131,121 @@ describe('T028.1 & T028.3 QuestionImportPanel', () => {
     );
     expect(fileErrHtml).toContain('role="alert"');
     expect(fileErrHtml).toContain('vượt quá giới hạn 2 MB');
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('lists detected duplicates with pre-checked skip checkboxes and excludes them from import count', () => {
+    const csv = [
+      'phan,chuyen_de,noi_dung,phuong_an_a,phuong_an_b,dap_an',
+      'math,Đại số,"Tính   $1 + 1$?",1,2,B',
+      'math,Đại số,"tính $1 + 1$?",1,2,B',
+      'math,Đại số,"Tính $1 + 2$?",2,3,B',
+    ].join('\n');
+    const result = parseQuestionImportCsv(csv);
+
+    const html = renderToStaticMarkup(
+      <QuestionImportPanel initialPreview={{ fileName: 'dup.csv', result }} />,
+    );
+
+    expect(html).toContain('Phát hiện 1 câu có nội dung trùng lặp chuẩn hóa');
+    expect(html).toContain('Bỏ qua dòng 3');
+    expect(html).toContain('trùng nội dung chuẩn hóa với dòng 2 trong tệp');
+    expect(html).toContain('checked=""');
+    expect(html).toContain('Sẽ bỏ qua');
+    expect(html).toContain('Nhập bản nháp (2 câu)');
+    expect(html).toContain('Đạt kiểm tra định dạng');
+  });
+
+  it('flags duplicates against existing questions, handles all-skipped state, and warns when existing list failed', () => {
+    const csv = [
+      'phan,chuyen_de,noi_dung,phuong_an_a,phuong_an_b,dap_an',
+      'math,Đại số,"Câu đã có",1,2,A',
+    ].join('\n');
+    const result = parseQuestionImportCsv(csv);
+
+    const existingHtml = renderToStaticMarkup(
+      <QuestionImportPanel
+        initialPreview={{ fileName: 'existing.csv', result }}
+        existingQuestions={[
+          {
+            questionId: '00000000-0000-4000-8000-000000002859',
+            subjectCode: 'math',
+            content: '  câu   đã   có  ',
+          },
+        ]}
+      />,
+    );
+    expect(existingHtml).toContain('trùng với câu hỏi đã có trong ngân hàng');
+    expect(existingHtml).toContain('mọi câu đều đang được chọn bỏ qua');
+    expect(existingHtml).toContain('Nhập bản nháp (0 câu)');
+    expect(existingHtml).toContain('disabled=""');
+
+    const errorListHtml = renderToStaticMarkup(
+      <QuestionImportPanel
+        initialPreview={{ fileName: 'warn.csv', result }}
+        existingQuestionsStatus="error"
+      />,
+    );
+    expect(errorListHtml).toContain('Chưa tải được ngân hàng câu hỏi hiện có');
+
+    expect(
+      questionImportErrorMessage(new QuestionRequestError('forbidden')),
+    ).toContain('không có quyền');
+    expect(
+      questionImportErrorMessage(new QuestionRequestError('invalid')),
+    ).toContain('chưa hợp lệ');
+  });
+
+  it('posts validated items to /api/v1/admin/questions/import with bearer token', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      Response.json(
+        {
+          jobId: '00000000-0000-4000-8000-000000002851',
+          replayed: false,
+          totalRows: 1,
+          createdCount: 1,
+          skippedCount: 0,
+          createdQuestionIds: ['00000000-0000-4000-8000-000000002852'],
+          skippedRowNumbers: [],
+        },
+        { status: 201 },
+      ),
+    );
+
+    const body = {
+      idempotencyKey: 'import-test-key',
+      fileName: 'valid.csv',
+      sourceFormat: 'csv' as const,
+      items: [
+        {
+          rowNumber: 2,
+          externalCode: null,
+          subjectCode: 'math' as const,
+          topicLabel: 'Đại số',
+          difficulty: 'easy' as const,
+          content: 'Tính $1 + 1$.',
+          options: ['1', '2'],
+          correctOptionIndex: 2,
+          explanation: null,
+          groupCode: null,
+        },
+      ],
+    };
+
+    const res = await importQuestionDrafts(body, async () => 'teacher-token');
+    expect(res.createdCount).toBe(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/admin/questions/import',
+      expect.objectContaining({
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer teacher-token',
+          'Content-Type': 'application/json',
+        },
+      }),
+    );
   });
 });
