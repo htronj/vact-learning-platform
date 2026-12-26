@@ -665,6 +665,27 @@ export type Database = {
           resource_id: string;
         }[];
       };
+      submit_attempt: {
+        Args: {
+          p_attempt_id: string;
+          p_mutation_id?: string;
+          p_payload_hash?: string;
+        };
+        Returns: {
+          attempt_id: string;
+          blank_count: number;
+          correct_count: number;
+          finalized_at: string;
+          is_replay: boolean;
+          max_score: number;
+          raw_score: number;
+          revision: number;
+          server_now: string;
+          status: string;
+          submitted_at: string;
+          wrong_count: number;
+        }[];
+      };
     };
     Enums: {
       [_ in never]: never;
