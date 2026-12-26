@@ -605,6 +605,26 @@ export type Database = {
         Args: { p_resource_id: string; p_saved: boolean };
         Returns: undefined;
       };
+      start_attempt: {
+        Args: {
+          p_exam_id: string;
+          p_exam_version_id?: string;
+          p_mode?: string;
+        };
+        Returns: {
+          attempt_id: string;
+          exam_id: string;
+          exam_version_id: string;
+          expires_at: string;
+          max_score: number;
+          mode: string;
+          question_count: number;
+          revision: number;
+          server_now: string;
+          started_at: string;
+          status: string;
+        }[];
+      };
       start_resource_upload: {
         Args: {
           p_description: string;
