@@ -335,8 +335,8 @@ select results_eq(
         )
       )
     )$$,
-  $$values ('EXPIRED'::text, 'EXPIRED'::text, 2, 0)$$,
-  'Expired save (even with stale revision) returns EXPIRED with saved_count=0 and unchanged revision=2'
+  $$values ('EXPIRED'::text, 'EXPIRED'::text, 3, 0)$$,
+  'Expired save (even with stale revision) finalizes & grades prior answers, returning EXPIRED with saved_count=0 and revision=3'
 );
 
 select results_eq(
@@ -352,7 +352,7 @@ select results_eq(
         )
       )
     )$$,
-  $$values ('EXPIRED'::text, 'EXPIRED'::text, 2, 0)$$,
+  $$values ('EXPIRED'::text, 'EXPIRED'::text, 3, 0)$$,
   'Repeated save on already-EXPIRED attempt stays EXPIRED with saved_count=0'
 );
 
@@ -361,11 +361,11 @@ reset request.jwt.claims;
 
 select ok(
   (
-    select status = 'EXPIRED' and finalized_at is not null and revision = 2
+    select status = 'EXPIRED' and finalized_at is not null and revision = 3 and raw_score is not null
     from core.attempts
     where id = current_setting('test.attempt_id')::uuid
   ),
-  'Expired save transitions attempt status to EXPIRED with finalized_at set'
+  'Expired save transitions attempt status to EXPIRED with finalized_at, revision=3, and raw_score set'
 );
 
 select is(
@@ -436,8 +436,8 @@ select is(
     join core.attempt_questions as aq on aq.id = aa.attempt_question_id
     where aq.attempt_id = current_setting('test.attempt_id')::uuid
   ),
-  2,
-  'Exactly 2 answer rows exist after valid, rejected, expired, submitted, and graded calls'
+  36,
+  'All 36 snapshot answer rows are materialized and graded upon expiry finalization'
 );
 
 select * from finish();
