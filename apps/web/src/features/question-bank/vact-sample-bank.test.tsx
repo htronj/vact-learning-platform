@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   detectQuestionImportDuplicates,
@@ -378,5 +378,76 @@ describe('T030.2 shared-stimulus V-ACT sample groups', () => {
 
     expect(allParsedRows).toHaveLength(36);
     expect(detectQuestionImportDuplicates(allParsedRows).count).toBe(0);
+  });
+});
+
+describe('T030.3 docs/seed-answers.md parity and exposure guard', () => {
+  it('matches all 36 sample questions exactly and is excluded from apps/web/public/', () => {
+    const publicDir = fileURLToPath(
+      new URL('../../../public', import.meta.url),
+    );
+    const publicEntries = readdirSync(publicDir, { recursive: true }).map(
+      (entry) => String(entry).toLowerCase(),
+    );
+    expect(
+      publicEntries.filter((entry) => entry.includes('seed-answers')),
+    ).toEqual([]);
+
+    const standalone = loadStandaloneSeed();
+    const groupsSeed = loadGroupsSeed();
+    const expected = [
+      ...standalone.questions.map((q) => ({ ...q, groupCode: '' })),
+      ...groupsSeed.groups.flatMap((g) =>
+        g.questions.map((q) => ({ ...q, groupCode: g.code })),
+      ),
+    ];
+    expect(expected).toHaveLength(36);
+
+    const mdPath = fileURLToPath(
+      new URL('../../../../../docs/seed-answers.md', import.meta.url),
+    );
+    const md = readFileSync(mdPath, 'utf8');
+    const rowPattern =
+      /^\|\s*`(VACT-[A-Z0-9-]+)`\s*\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*`([^`]+)`\s*\|\s*\*\*([A-D])\s*\(([1-4])\)\*\*\s*\|\s*`([^`]+)`\s*\|\s*([^|]+?)\s*\|$/gm;
+
+    const parsedRows = Array.from(md.matchAll(rowPattern)).map((match) => ({
+      code: match[1]!,
+      questionId: match[2]!,
+      versionId: match[3]!,
+      subjectCode: match[4]!,
+      groupCode:
+        match[5]!.trim() === '—' ? '' : match[5]!.trim().replace(/^`|`$/g, ''),
+      topicName: match[6]!.trim(),
+      difficulty: match[7]!,
+      correctOptionLetter: match[8]!,
+      correctOptionIndex: Number(match[9]!),
+      correctOptionId: match[10]!,
+    }));
+
+    expect(parsedRows).toHaveLength(36);
+
+    const byCode = new Map(parsedRows.map((r) => [r.code, r]));
+    expect(byCode.size).toBe(36);
+
+    for (const q of expected) {
+      const row = byCode.get(q.code);
+      expect(
+        row,
+        `Missing row for ${q.code} in docs/seed-answers.md`,
+      ).toBeDefined();
+      const expectedOpt = q.options[q.correctOptionIndex - 1]!;
+      expect(row).toEqual({
+        code: q.code,
+        questionId: q.questionId,
+        versionId: q.versionId,
+        subjectCode: q.subjectCode,
+        groupCode: q.groupCode,
+        topicName: q.topicName,
+        difficulty: q.difficulty,
+        correctOptionLetter: OPTION_LETTERS[q.correctOptionIndex - 1]!,
+        correctOptionIndex: q.correctOptionIndex,
+        correctOptionId: expectedOpt.id,
+      });
+    }
   });
 });
