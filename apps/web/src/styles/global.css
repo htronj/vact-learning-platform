@@ -320,7 +320,8 @@ small {
   color: var(--warning);
 }
 .badge.danger,
-.symbol.danger {
+.symbol.danger,
+.feedback.danger {
   background: var(--danger-soft);
   color: var(--danger);
 }
