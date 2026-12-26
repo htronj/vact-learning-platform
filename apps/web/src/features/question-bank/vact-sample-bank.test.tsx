@@ -2,10 +2,18 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   detectQuestionImportDuplicates,
+  QUESTION_IMPORT_SUBJECT_LABELS,
   validateQuestionImportRow,
   type QuestionImportSubjectCode,
 } from '@vact/contracts';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import {
+  buildPreviewStimulusGroup,
+  groupDraftFromSerializedContent,
+  validateGroupDraft,
+} from './question-group-stimulus';
+import { QuestionPreview } from './question-preview';
 
 type SeedTopic = {
   id: string;
@@ -43,6 +51,23 @@ type StandaloneSeedFile = {
   questions: SeedQuestion[];
 };
 
+type SeedGroup = {
+  code: string;
+  groupId: string;
+  groupVersionId: string;
+  subjectCode: QuestionImportSubjectCode;
+  title: string;
+  content: string;
+  questions: SeedQuestion[];
+};
+
+type GroupsSeedFile = {
+  schemaVersion: number;
+  taskId: string;
+  seedAuthorId: string;
+  groups: SeedGroup[];
+};
+
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
@@ -54,14 +79,93 @@ const EXISTING_MATH_TOPIC_IDS = new Set([
   '00000000-0000-4000-8000-000000001705',
 ]);
 
+function loadJson<T>(relativePath: string): T {
+  const filePath = fileURLToPath(new URL(relativePath, import.meta.url));
+  return JSON.parse(readFileSync(filePath, 'utf8')) as T;
+}
+
 function loadStandaloneSeed(): StandaloneSeedFile {
-  const filePath = fileURLToPath(
-    new URL(
-      '../../../../../supabase/seed/vact-sample-standalone.json',
-      import.meta.url,
-    ),
+  return loadJson<StandaloneSeedFile>(
+    '../../../../../supabase/seed/vact-sample-standalone.json',
   );
-  return JSON.parse(readFileSync(filePath, 'utf8')) as StandaloneSeedFile;
+}
+
+function loadGroupsSeed(): GroupsSeedFile {
+  return loadJson<GroupsSeedFile>(
+    '../../../../../supabase/seed/vact-sample-groups.json',
+  );
+}
+
+function assertQuestionValid(
+  q: SeedQuestion,
+  rowNumber: number,
+  groupCode: string,
+  topicById: Map<string, SeedTopic>,
+  seenCodes: Set<string>,
+  seenUuids: Set<string>,
+) {
+  expect(seenCodes.has(q.code), `Duplicate code: ${q.code}`).toBe(false);
+  seenCodes.add(q.code);
+
+  for (const uuid of [
+    q.questionId,
+    q.versionId,
+    ...q.options.map((o) => o.id),
+  ]) {
+    expect(UUID_PATTERN.test(uuid), `Invalid UUID for ${q.code}: ${uuid}`).toBe(
+      true,
+    );
+    expect(seenUuids.has(uuid), `Duplicate UUID for ${q.code}: ${uuid}`).toBe(
+      false,
+    );
+    seenUuids.add(uuid);
+  }
+
+  const topic = topicById.get(q.topicId);
+  expect(topic, `Missing topic ${q.topicId} for ${q.code}`).toBeDefined();
+  expect(topic?.subjectCode).toBe(q.subjectCode);
+  expect(topic?.name).toBe(q.topicName);
+  if (q.subjectCode === 'math') {
+    expect(EXISTING_MATH_TOPIC_IDS.has(q.topicId)).toBe(true);
+  }
+
+  expect(q.options).toHaveLength(4);
+  const distinctOptionTexts = new Set(
+    q.options.map((o) => o.content.trim().toLowerCase()),
+  );
+  expect(distinctOptionTexts.size).toBe(4);
+  expect(Number.isInteger(q.correctOptionIndex)).toBe(true);
+  expect(q.correctOptionIndex).toBeGreaterThanOrEqual(1);
+  expect(q.correctOptionIndex).toBeLessThanOrEqual(4);
+  expect(q.content).not.toContain('**');
+  expect(q.hint).not.toContain('**');
+  expect(q.explanation).not.toContain('**');
+  for (const option of q.options) {
+    expect(option.content).not.toContain('**');
+  }
+  expect(q.hint.trim().length).toBeGreaterThan(0);
+  expect(q.explanation.trim().length).toBeGreaterThan(0);
+  expect(q.estimatedSeconds).toBeGreaterThan(0);
+
+  const parsed = validateQuestionImportRow(rowNumber, {
+    ma_cau: q.code,
+    phan: q.subjectCode,
+    chuyen_de: q.topicName,
+    do_kho: q.difficulty,
+    noi_dung: q.content,
+    phuong_an_a: q.options[0]!.content,
+    phuong_an_b: q.options[1]!.content,
+    phuong_an_c: q.options[2]!.content,
+    phuong_an_d: q.options[3]!.content,
+    dap_an: OPTION_LETTERS[q.correctOptionIndex - 1]!,
+    loi_giai: q.explanation,
+    nhom: groupCode,
+  });
+  expect(parsed.status, `${q.code}: ${JSON.stringify(parsed.issues)}`).toBe(
+    'valid',
+  );
+  expect(parsed.issues).toEqual([]);
+  return parsed;
 }
 
 describe('T030.1 standalone V-ACT sample bank', () => {
@@ -90,40 +194,6 @@ describe('T030.1 standalone V-ACT sample bank', () => {
     >();
 
     const parsedRows = seed.questions.map((q, idx) => {
-      expect(seenCodes.has(q.code)).toBe(false);
-      seenCodes.add(q.code);
-
-      for (const uuid of [
-        q.questionId,
-        q.versionId,
-        ...q.options.map((o) => o.id),
-      ]) {
-        expect(UUID_PATTERN.test(uuid)).toBe(true);
-        expect(seenUuids.has(uuid)).toBe(false);
-        seenUuids.add(uuid);
-      }
-
-      const topic = topicById.get(q.topicId);
-      expect(topic).toBeDefined();
-      expect(topic?.subjectCode).toBe(q.subjectCode);
-      expect(topic?.name).toBe(q.topicName);
-      if (q.subjectCode === 'math') {
-        expect(EXISTING_MATH_TOPIC_IDS.has(q.topicId)).toBe(true);
-      }
-
-      expect(q.options).toHaveLength(4);
-      const distinctOptionTexts = new Set(
-        q.options.map((o) => o.content.trim().toLowerCase()),
-      );
-      expect(distinctOptionTexts.size).toBe(4);
-      expect(Number.isInteger(q.correctOptionIndex)).toBe(true);
-      expect(q.correctOptionIndex).toBeGreaterThanOrEqual(1);
-      expect(q.correctOptionIndex).toBeLessThanOrEqual(4);
-      expect(q.content).not.toContain('**');
-      expect(q.hint.trim().length).toBeGreaterThan(0);
-      expect(q.explanation.trim().length).toBeGreaterThan(0);
-      expect(q.estimatedSeconds).toBeGreaterThan(0);
-
       countBySubject.set(
         q.subjectCode,
         (countBySubject.get(q.subjectCode) ?? 0) + 1,
@@ -134,25 +204,14 @@ describe('T030.1 standalone V-ACT sample bank', () => {
       const diffMap = difficultiesBySubject.get(q.subjectCode)!;
       diffMap.set(q.difficulty, (diffMap.get(q.difficulty) ?? 0) + 1);
 
-      const parsed = validateQuestionImportRow(idx + 1, {
-        ma_cau: q.code,
-        phan: q.subjectCode,
-        chuyen_de: q.topicName,
-        do_kho: q.difficulty,
-        noi_dung: q.content,
-        phuong_an_a: q.options[0]!.content,
-        phuong_an_b: q.options[1]!.content,
-        phuong_an_c: q.options[2]!.content,
-        phuong_an_d: q.options[3]!.content,
-        dap_an: OPTION_LETTERS[q.correctOptionIndex - 1]!,
-        loi_giai: q.explanation,
-        nhom: '',
-      });
-      expect(parsed.status, `${q.code}: ${JSON.stringify(parsed.issues)}`).toBe(
-        'valid',
+      return assertQuestionValid(
+        q,
+        idx + 1,
+        '',
+        topicById,
+        seenCodes,
+        seenUuids,
       );
-      expect(parsed.issues).toEqual([]);
-      return parsed;
     });
 
     for (const subject of ['vi', 'en', 'math', 'sci'] as const) {
@@ -165,5 +224,159 @@ describe('T030.1 standalone V-ACT sample bank', () => {
 
     const dupReport = detectQuestionImportDuplicates(parsedRows);
     expect(dupReport.count).toBe(0);
+  });
+});
+
+describe('T030.2 shared-stimulus V-ACT sample groups', () => {
+  it('contains 3 valid stimulus groups (4 questions each), unique across all 36 sample questions, and renders cleanly in QuestionPreview', () => {
+    const standalone = loadStandaloneSeed();
+    const groupsSeed = loadGroupsSeed();
+
+    expect(groupsSeed.seedAuthorId).toBe(standalone.seedAuthorId);
+    expect(groupsSeed.groups).toHaveLength(3);
+
+    const seenUuids = new Set<string>([standalone.seedAuthorId]);
+    const topicById = new Map<string, SeedTopic>();
+    for (const topic of standalone.topics) {
+      seenUuids.add(topic.id);
+      topicById.set(topic.id, topic);
+    }
+
+    const seenCodes = new Set<string>();
+    const allParsedRows = standalone.questions.map((q, idx) =>
+      assertQuestionValid(q, idx + 1, '', topicById, seenCodes, seenUuids),
+    );
+
+    let nextRow = allParsedRows.length + 1;
+    for (const group of groupsSeed.groups) {
+      expect(UUID_PATTERN.test(group.groupId)).toBe(true);
+      expect(UUID_PATTERN.test(group.groupVersionId)).toBe(true);
+      expect(seenUuids.has(group.groupId)).toBe(false);
+      expect(seenUuids.has(group.groupVersionId)).toBe(false);
+      seenUuids.add(group.groupId);
+      seenUuids.add(group.groupVersionId);
+
+      expect(group.title).not.toContain('**');
+      expect(group.content).not.toContain('**');
+      expect(group.questions).toHaveLength(4);
+
+      const draft = groupDraftFromSerializedContent(group.title, group.content);
+      expect(validateGroupDraft(draft)).toEqual({});
+
+      const stimulusGroup = buildPreviewStimulusGroup(
+        draft,
+        group.groupId,
+        group.questions.length,
+        group.subjectCode,
+      );
+
+      if (group.code === 'GRP-SCI-01') {
+        expect(stimulusGroup.table).toBeDefined();
+        expect(stimulusGroup.table?.caption).toBe(
+          'Sản lượng điện trạm thí điểm (MWh)',
+        );
+        expect(stimulusGroup.table?.headers).toHaveLength(4);
+        expect(stimulusGroup.table?.rows).toHaveLength(4);
+      }
+
+      group.questions.forEach((q, qIdx) => {
+        expect(q.subjectCode).toBe(group.subjectCode);
+        allParsedRows.push(
+          assertQuestionValid(
+            q,
+            nextRow++,
+            group.code,
+            topicById,
+            seenCodes,
+            seenUuids,
+          ),
+        );
+
+        const correctOption = q.options[q.correctOptionIndex - 1]!;
+        const previewItem = {
+          id: q.questionId,
+          versionNumber: 1,
+          status: 'published' as const,
+          subjectCode: q.subjectCode,
+          sectionLabel: QUESTION_IMPORT_SUBJECT_LABELS[q.subjectCode],
+          topicName: q.topicName,
+          difficulty: q.difficulty,
+          points: 10,
+          order: qIdx + 1,
+          prompt: q.content,
+          stimulusGroup,
+          options: q.options.map((o, optIdx) => ({
+            id: o.id,
+            label: OPTION_LETTERS[optIdx]!,
+            content: o.content,
+          })),
+        };
+
+        const teacherHtml = renderToStaticMarkup(
+          <QuestionPreview
+            question={previewItem}
+            audience="teacher"
+            teacherSolution={{
+              correctOptionId: correctOption.id,
+              hint: q.hint,
+              explanation: q.explanation,
+            }}
+          />,
+        );
+        expect(
+          teacherHtml.match(/class="card exam-stimulus-card"/g)?.length,
+        ).toBe(1);
+        expect(teacherHtml).toContain(group.title);
+        expect(teacherHtml).toContain(
+          `data-option-label="${OPTION_LETTERS[q.correctOptionIndex - 1]}" data-correct-option="true"`,
+        );
+        expect(teacherHtml).toContain('class="exam-passage"');
+        if (group.code === 'GRP-VI-01') {
+          expect(teacherHtml).toContain('đảo nhiệt đô thị');
+        }
+        if (group.code === 'GRP-EN-01') {
+          expect(teacherHtml).toContain('rooftop gardening');
+        }
+        if (group.code === 'GRP-SCI-01') {
+          expect(teacherHtml).toContain(
+            '<table class="exam-data-table exam-numeric">',
+          );
+          expect(teacherHtml).toContain(
+            '<caption>Sản lượng điện trạm thí điểm (MWh)</caption>',
+          );
+          expect(teacherHtml).toContain('scope="col"');
+          expect(teacherHtml).toContain('scope="row"');
+          expect(teacherHtml).toContain('<td><span>175</span></td>');
+        }
+
+        const studentHtml = renderToStaticMarkup(
+          <QuestionPreview question={previewItem} audience="student" />,
+        );
+        expect(
+          studentHtml.match(/class="card exam-stimulus-card"/g)?.length,
+        ).toBe(1);
+        expect(studentHtml).toContain(group.title);
+        expect(studentHtml).toContain('class="exam-passage"');
+        if (group.code === 'GRP-SCI-01') {
+          expect(studentHtml).toContain(
+            '<table class="exam-data-table exam-numeric">',
+          );
+          expect(studentHtml).toContain(
+            '<caption>Sản lượng điện trạm thí điểm (MWh)</caption>',
+          );
+          expect(studentHtml).toContain('<td><span>175</span></td>');
+        }
+        expect(studentHtml).not.toContain('data-correct-option="true"');
+        expect(studentHtml).not.toContain('data-teacher-solution="true"');
+        expect(studentHtml).not.toContain('Đáp án đúng');
+        expect(studentHtml).not.toContain('Gợi ý làm bài');
+        expect(studentHtml).not.toContain('Lời giải chi tiết');
+        expect(studentHtml).not.toContain(q.hint);
+        expect(studentHtml).not.toContain(q.explanation);
+      });
+    }
+
+    expect(allParsedRows).toHaveLength(36);
+    expect(detectQuestionImportDuplicates(allParsedRows).count).toBe(0);
   });
 });

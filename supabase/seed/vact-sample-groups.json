@@ -1,0 +1,422 @@
+{
+  "schemaVersion": 1,
+  "taskId": "T030.2",
+  "seedAuthorId": "00000000-0000-4000-8000-000000000004",
+  "note": "Original synthetic shared-stimulus groups and child questions for local development and Sprint 5 verification. No copyrighted exam material.",
+  "groups": [
+    {
+      "code": "GRP-VI-01",
+      "groupId": "00000000-0000-4000-8000-000000300001",
+      "groupVersionId": "00000000-0000-4000-8000-000000300101",
+      "subjectCode": "vi",
+      "title": "Vai trò của không gian xanh trong đô thị hiện đại",
+      "content": "Trong quá trình mở rộng đô thị nhanh chóng, nhiều tuyến đường và khu dân cư mới được bê tông hóa để đáp ứng nhu cầu đi lại và nhà ở. Tuy nhiên, việc thu hẹp mảng xanh khiến nhiệt độ bề mặt vào mùa nóng tăng rõ rệt, tạo nên hiện tượng \"đảo nhiệt đô thị\". Khi công viên nhỏ, vườn cộng đồng và hàng cây ven đường được quy hoạch xen kẽ, bóng râm và quá trình thoát hơi nước của lá cây giúp hạ bớt cái nóng một cách tự nhiên.\n\nKhông chỉ mang lại lợi ích khí hậu, không gian xanh còn đóng vai trò như \"điểm dừng\" tinh thần cho cư dân. Những lối đi rợp bóng cây khuyến khích người dân đi bộ, trò chuyện và vận động nhẹ sau giờ làm việc. Nhiều khảo sát địa phương ghi nhận rằng cư dân sống gần công viên có xu hướng duy trì thói quen tập thể dục đều đặn hơn và cảm thấy gắn kết với khu phố hơn so với khu vực thiếu không gian công cộng. Dù vậy, để mảng xanh phát huy hiệu quả bền vững, chính quyền và cộng đồng cần phối hợp chăm sóc cây phù hợp thổ nhưỡng thay vì chỉ trồng theo phong trào.",
+      "questions": [
+        {
+          "code": "VACT-VI-G1-01",
+          "questionId": "00000000-0000-4000-8000-000000301025",
+          "versionId": "00000000-0000-4000-8000-000000302025",
+          "subjectCode": "vi",
+          "topicId": "00000000-0000-4000-8000-000000001711",
+          "topicName": "Đọc hiểu văn bản",
+          "difficulty": "easy",
+          "content": "Theo đoạn văn, nguyên nhân trực tiếp khiến hiện tượng \"đảo nhiệt đô thị\" xuất hiện rõ rệt vào mùa nóng là gì?",
+          "options": [
+            {
+              "id": "00000000-0000-4000-8000-000000303251",
+              "content": "Cư dân ít đi bộ trong khu phố"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303252",
+              "content": "Việc thu hẹp mảng xanh và bê tông hóa đô thị"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303253",
+              "content": "Sự thiếu hụt các khảo sát địa phương định kỳ"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303254",
+              "content": "Cây xanh được trồng theo thổ nhưỡng địa phương"
+            }
+          ],
+          "correctOptionIndex": 2,
+          "hint": "Đọc kỹ hai câu đầu của đoạn thứ nhất.",
+          "explanation": "Đoạn 1 nêu rõ việc bê tông hóa và thu hẹp mảng xanh khiến nhiệt độ bề mặt vào mùa nóng tăng rõ rệt, tạo nên hiện tượng \"đảo nhiệt đô thị\".",
+          "estimatedSeconds": 50
+        },
+        {
+          "code": "VACT-VI-G1-02",
+          "questionId": "00000000-0000-4000-8000-000000301026",
+          "versionId": "00000000-0000-4000-8000-000000302026",
+          "subjectCode": "vi",
+          "topicId": "00000000-0000-4000-8000-000000001711",
+          "topicName": "Đọc hiểu văn bản",
+          "difficulty": "easy",
+          "content": "Hai yếu tố tự nhiên nào của cây xanh được tác giả nhắc đến giúp làm dịu nhiệt độ đô thị?",
+          "options": [
+            {
+              "id": "00000000-0000-4000-8000-000000303261",
+              "content": "Bóng râm và quá trình thoát hơi nước của lá cây"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303262",
+              "content": "Chiều cao của cây và màu sắc của hoa"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303263",
+              "content": "Độ sâu của rễ và tốc độ rụng lá"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303264",
+              "content": "Mùi hương lá cây và lớp đất mặt"
+            }
+          ],
+          "correctOptionIndex": 1,
+          "hint": "Tìm câu cuối cùng của đoạn thứ nhất.",
+          "explanation": "Cuối đoạn 1 viết: \"bóng râm và quá trình thoát hơi nước của lá cây giúp hạ bớt cái nóng một cách tự nhiên.\"",
+          "estimatedSeconds": 45
+        },
+        {
+          "code": "VACT-VI-G1-03",
+          "questionId": "00000000-0000-4000-8000-000000301027",
+          "versionId": "00000000-0000-4000-8000-000000302027",
+          "subjectCode": "vi",
+          "topicId": "00000000-0000-4000-8000-000000001711",
+          "topicName": "Đọc hiểu văn bản",
+          "difficulty": "medium",
+          "content": "Cụm từ \"điểm dừng\" tinh thần trong đoạn hai nhấn mạnh ý nghĩa gì của không gian xanh?",
+          "options": [
+            {
+              "id": "00000000-0000-4000-8000-000000303271",
+              "content": "Nơi trung chuyển xe buýt bắt buộc của khu dân cư"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303272",
+              "content": "Nơi cấm mọi hoạt động giao tiếp để giữ yên tĩnh"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303273",
+              "content": "Nơi cư dân thư giãn, vận động nhẹ và kết nối cộng đồng"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303274",
+              "content": "Nơi thay thế hoàn toàn nhà ở cao tầng trong nội đô"
+            }
+          ],
+          "correctOptionIndex": 3,
+          "hint": "Liên hệ các câu ngay sau cụm \"điểm dừng\" tinh thần.",
+          "explanation": "Các câu tiếp theo của đoạn 2 giải thích rõ vai trò thư giãn sau giờ làm, khuyến khích đi bộ, vận động nhẹ và gắn kết hàng xóm trong khu phố.",
+          "estimatedSeconds": 60
+        },
+        {
+          "code": "VACT-VI-G1-04",
+          "questionId": "00000000-0000-4000-8000-000000301028",
+          "versionId": "00000000-0000-4000-8000-000000302028",
+          "subjectCode": "vi",
+          "topicId": "00000000-0000-4000-8000-000000001711",
+          "topicName": "Đọc hiểu văn bản",
+          "difficulty": "hard",
+          "content": "Thông điệp chính ở câu kết của văn bản là gì?",
+          "options": [
+            {
+              "id": "00000000-0000-4000-8000-000000303281",
+              "content": "Chỉ cần tăng nhanh số lượng cây trồng càng nhiều càng tốt"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303282",
+              "content": "Nên giao toàn bộ việc chăm sóc công viên cho một nhóm tình nguyện viên"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303283",
+              "content": "Nên ưu tiên xây dựng bãi đỗ xe trước khi tính đến mảng xanh"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303284",
+              "content": "Cần sự phối hợp chăm sóc lâu dài và chọn cây hợp thổ nhưỡng, tránh làm hình thức"
+            }
+          ],
+          "correctOptionIndex": 4,
+          "hint": "Chú ý từ khóa \"phối hợp chăm sóc\", \"phù hợp thổ nhưỡng\" và \"chỉ trồng theo phong trào\".",
+          "explanation": "Câu kết cảnh báo việc trồng cây theo phong trào và nhấn mạnh cần sự phối hợp giữa chính quyền với cộng đồng để chăm sóc đúng thổ nhưỡng, đảm bảo hiệu quả bền vững.",
+          "estimatedSeconds": 70
+        }
+      ]
+    },
+    {
+      "code": "GRP-EN-01",
+      "groupId": "00000000-0000-4000-8000-000000300002",
+      "groupVersionId": "00000000-0000-4000-8000-000000300102",
+      "subjectCode": "en",
+      "title": "Rooftop Gardens in Dense Cities",
+      "content": "As urban populations expand, many cities struggle to supply residents with fresh vegetables while reducing transportation emissions. One practical response is rooftop gardening, which turns unused concrete roofs into small productive farms. Because these gardens sit directly above the buildings they serve, herbs and leafy greens can be harvested and delivered to local kitchens within hours rather than traveling hundreds of kilometers.\n\nBeyond food supply, rooftop beds act as an extra insulating layer that absorbs solar heat during summer afternoons. Lower roof temperatures reduce the workload of air-conditioning units inside offices and apartments. Nevertheless, engineers emphasize that not every building is ready for a garden overnight. Before installing soil containers and irrigation pipes, owners must confirm that the roof structure can safely carry the additional weight when the soil is fully soaked with rainwater.",
+      "questions": [
+        {
+          "code": "VACT-EN-G1-01",
+          "questionId": "00000000-0000-4000-8000-000000301029",
+          "versionId": "00000000-0000-4000-8000-000000302029",
+          "subjectCode": "en",
+          "topicId": "00000000-0000-4000-8000-000000001723",
+          "topicName": "Đọc hiểu Tiếng Anh",
+          "difficulty": "easy",
+          "content": "What is the main topic of the passage?",
+          "options": [
+            {
+              "id": "00000000-0000-4000-8000-000000303291",
+              "content": "Why traditional countryside farming has disappeared"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303292",
+              "content": "Benefits and structural requirements of urban rooftop gardens"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303293",
+              "content": "How to build cheaper air-conditioning units for offices"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303294",
+              "content": "Methods for transporting vegetables hundreds of kilometers"
+            }
+          ],
+          "correctOptionIndex": 2,
+          "hint": "Combine the ideas from both paragraphs: advantages and engineering cautions.",
+          "explanation": "Đoạn 1 nêu lợi ích cung cấp rau tươi và giảm phát thải vận chuyển; đoạn 2 nêu tác dụng cách nhiệt cùng yêu cầu kiểm tra kết cấu chịu lực của mái nhà.",
+          "estimatedSeconds": 50
+        },
+        {
+          "code": "VACT-EN-G1-02",
+          "questionId": "00000000-0000-4000-8000-000000301030",
+          "versionId": "00000000-0000-4000-8000-000000302030",
+          "subjectCode": "en",
+          "topicId": "00000000-0000-4000-8000-000000001723",
+          "topicName": "Đọc hiểu Tiếng Anh",
+          "difficulty": "easy",
+          "content": "According to paragraph 1, how does rooftop gardening reduce transportation needs?",
+          "options": [
+            {
+              "id": "00000000-0000-4000-8000-000000303301",
+              "content": "By replacing local kitchens with shipping hubs"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303302",
+              "content": "By exporting surplus concrete to rural farms"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303303",
+              "content": "By growing produce right above the buildings that consume it"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303304",
+              "content": "By freezing leafy greens for several months"
+            }
+          ],
+          "correctOptionIndex": 3,
+          "hint": "Look at the last sentence of paragraph 1.",
+          "explanation": "Đoạn 1 nêu rõ rau thơm và rau ăn lá được trồng ngay trên mái tòa nhà sử dụng chúng nên giao tới bếp ăn địa phương chỉ trong vài giờ.",
+          "estimatedSeconds": 45
+        },
+        {
+          "code": "VACT-EN-G1-03",
+          "questionId": "00000000-0000-4000-8000-000000301031",
+          "versionId": "00000000-0000-4000-8000-000000302031",
+          "subjectCode": "en",
+          "topicId": "00000000-0000-4000-8000-000000001723",
+          "topicName": "Đọc hiểu Tiếng Anh",
+          "difficulty": "medium",
+          "content": "The word \"insulating\" in paragraph 2 is CLOSEST in meaning to:",
+          "options": [
+            {
+              "id": "00000000-0000-4000-8000-000000303311",
+              "content": "heat-shielding"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303312",
+              "content": "fast-growing"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303313",
+              "content": "weight-adding"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303314",
+              "content": "noise-making"
+            }
+          ],
+          "correctOptionIndex": 1,
+          "hint": "Notice the effect described next: \"absorbs solar heat\" and \"Lower roof temperatures\".",
+          "explanation": "\"insulating\" trong ngữ cảnh hấp thụ bức xạ mặt trời và giảm nhiệt độ mái nhà có nghĩa là cách nhiệt, tương đương \"heat-shielding\".",
+          "estimatedSeconds": 55
+        },
+        {
+          "code": "VACT-EN-G1-04",
+          "questionId": "00000000-0000-4000-8000-000000301032",
+          "versionId": "00000000-0000-4000-8000-000000302032",
+          "subjectCode": "en",
+          "topicId": "00000000-0000-4000-8000-000000001723",
+          "topicName": "Đọc hiểu Tiếng Anh",
+          "difficulty": "hard",
+          "content": "Why do engineers mention soil soaked with rainwater in the final sentence?",
+          "options": [
+            {
+              "id": "00000000-0000-4000-8000-000000303321",
+              "content": "To argue that irrigation pipes are never necessary in cities"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303322",
+              "content": "To prove that rooftop gardens fail during dry summers"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303323",
+              "content": "To show that rainwater should replace all fertilizer"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303324",
+              "content": "To highlight the maximum weight the roof structure must safely support"
+            }
+          ],
+          "correctOptionIndex": 4,
+          "hint": "Wet soil is much heavier than dry soil; focus on \"carry the additional weight\".",
+          "explanation": "Khi đất ngấm đầy nước mưa, tải trọng tác động lên mái đạt mức cao hơn nhiều so với đất khô, vì vậy chủ tòa nhà cần kiểm tra khả năng chịu lực tối đa của kết cấu mái.",
+          "estimatedSeconds": 65
+        }
+      ]
+    },
+    {
+      "code": "GRP-SCI-01",
+      "groupId": "00000000-0000-4000-8000-000000300003",
+      "groupVersionId": "00000000-0000-4000-8000-000000300103",
+      "subjectCode": "sci",
+      "title": "Số liệu vận hành trạm điện mặt trời thí điểm (4 tháng đầu năm)",
+      "content": "Bảng dưới đây tổng hợp sản lượng điện mặt trời phát được, lượng điện tự dùng tại trạm và lượng điện phát lên lưới của một trạm thí điểm giả lập trong 4 tháng đầu năm (đơn vị: MWh). Biết rằng ở mỗi tháng: Phát lên lưới = Sản lượng phát - Tự dùng tại trạm.\n\nBảng: Sản lượng điện trạm thí điểm (MWh)\n| Tháng | Sản lượng phát (MWh) | Tự dùng tại trạm (MWh) | Phát lên lưới (MWh) |\n| --- | --- | --- | --- |\n| Tháng 1 | 120 | 18 | 102 |\n| Tháng 2 | 150 | 20 | 130 |\n| Tháng 3 | 180 | 24 | 156 |\n| Tháng 4 | 200 | 25 | 175 |",
+      "questions": [
+        {
+          "code": "VACT-SCI-G1-01",
+          "questionId": "00000000-0000-4000-8000-000000301033",
+          "versionId": "00000000-0000-4000-8000-000000302033",
+          "subjectCode": "sci",
+          "topicId": "00000000-0000-4000-8000-000000001732",
+          "topicName": "Phân tích số liệu",
+          "difficulty": "easy",
+          "content": "Tổng lượng điện phát lên lưới của trạm thí điểm trong cả 4 tháng là bao nhiêu MWh?",
+          "options": [
+            {
+              "id": "00000000-0000-4000-8000-000000303331",
+              "content": "$540$"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303332",
+              "content": "$553$"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303333",
+              "content": "$563$"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303334",
+              "content": "$650$"
+            }
+          ],
+          "correctOptionIndex": 3,
+          "hint": "Cộng cột \"Phát lên lưới (MWh)\" từ Tháng 1 đến Tháng 4.",
+          "explanation": "Ta có $102 + 130 + 156 + 175 = 563\\,\\text{MWh}$ (kiểm chứng: tổng sản lượng $650$ trừ tổng tự dùng $87$ bằng $563$).",
+          "estimatedSeconds": 50
+        },
+        {
+          "code": "VACT-SCI-G1-02",
+          "questionId": "00000000-0000-4000-8000-000000301034",
+          "versionId": "00000000-0000-4000-8000-000000302034",
+          "subjectCode": "sci",
+          "topicId": "00000000-0000-4000-8000-000000001732",
+          "topicName": "Phân tích số liệu",
+          "difficulty": "medium",
+          "content": "Trong Tháng 1, lượng điện tự dùng tại trạm chiếm bao nhiêu phần trăm so với sản lượng phát của tháng đó?",
+          "options": [
+            {
+              "id": "00000000-0000-4000-8000-000000303341",
+              "content": "$12{,}5\\%$"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303342",
+              "content": "$15\\%$"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303343",
+              "content": "$17{,}6\\%$"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303344",
+              "content": "$18\\%$"
+            }
+          ],
+          "correctOptionIndex": 2,
+          "hint": "Lấy lượng tự dùng Tháng 1 chia cho sản lượng phát Tháng 1.",
+          "explanation": "Tỷ lệ tự dùng Tháng 1 là $\\dfrac{18}{120} \\times 100\\% = 15\\%$.",
+          "estimatedSeconds": 55
+        },
+        {
+          "code": "VACT-SCI-G1-03",
+          "questionId": "00000000-0000-4000-8000-000000301035",
+          "versionId": "00000000-0000-4000-8000-000000302035",
+          "subjectCode": "sci",
+          "topicId": "00000000-0000-4000-8000-000000001732",
+          "topicName": "Phân tích số liệu",
+          "difficulty": "medium",
+          "content": "Từ Tháng 2 lên Tháng 3, lượng điện phát lên lưới tăng thêm bao nhiêu phần trăm?",
+          "options": [
+            {
+              "id": "00000000-0000-4000-8000-000000303351",
+              "content": "$20\\%$"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303352",
+              "content": "$16{,}7\\%$"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303353",
+              "content": "$24\\%$"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303354",
+              "content": "$26\\%$"
+            }
+          ],
+          "correctOptionIndex": 1,
+          "hint": "Chia mức chênh lệch (Tháng 3 trừ Tháng 2) cho giá trị Tháng 2.",
+          "explanation": "Mức tăng là $156 - 130 = 26\\,\\text{MWh}$. Tỷ lệ tăng là $\\dfrac{26}{130} \\times 100\\% = 20\\%$.",
+          "estimatedSeconds": 65
+        },
+        {
+          "code": "VACT-SCI-G1-04",
+          "questionId": "00000000-0000-4000-8000-000000301036",
+          "versionId": "00000000-0000-4000-8000-000000302036",
+          "subjectCode": "sci",
+          "topicId": "00000000-0000-4000-8000-000000001732",
+          "topicName": "Phân tích số liệu",
+          "difficulty": "hard",
+          "content": "Giả sử trong Tháng 5, sản lượng phát tăng $10\\%$ so với Tháng 4 và tỷ lệ tự dùng vẫn giữ nguyên bằng tỷ lệ tự dùng của Tháng 4. Khi đó, lượng điện phát lên lưới trong Tháng 5 bằng bao nhiêu MWh?",
+          "options": [
+            {
+              "id": "00000000-0000-4000-8000-000000303361",
+              "content": "$185$"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303362",
+              "content": "$187{,}5$"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303363",
+              "content": "$190$"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000303364",
+              "content": "$192{,}5$"
+            }
+          ],
+          "correctOptionIndex": 4,
+          "hint": "Tính sản lượng phát Tháng 5 rồi nhân với tỷ lệ phát lên lưới của Tháng 4 ($175/200$).",
+          "explanation": "Sản lượng phát Tháng 5 là $200 \\cdot 1{,}1 = 220\\,\\text{MWh}$. Tỷ lệ tự dùng Tháng 4 là $\\dfrac{25}{200} = 12{,}5\\%$, nên tự dùng Tháng 5 là $220 \\cdot 12{,}5\\% = 27{,}5\\,\\text{MWh}$. Lượng điện phát lên lưới là $220 - 27{,}5 = 192{,}5\\,\\text{MWh}$.",
+          "estimatedSeconds": 85
+        }
+      ]
+    }
+  ]
+}
