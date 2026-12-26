@@ -1,11 +1,13 @@
 import {
   authoringQuestionsResponseSchema,
   createQuestionVersionResponseSchema,
+  importQuestionDraftsResponseSchema,
   publishQuestionResponseSchema,
   QUESTION_PUBLISH_ERRORS,
   questionVersionsResponseSchema,
   saveQuestionDraftResponseSchema,
   subjectsResponseSchema,
+  type ImportQuestionDraftsBody,
   type QuestionPublishErrorCode,
   type SaveQuestionDraftBody,
 } from '@vact/contracts';
@@ -152,6 +154,33 @@ export const publishQuestion = (questionId: string, getToken?: TokenReader) =>
     { method: 'POST', getToken },
   );
 
+export const importQuestionDrafts = (
+  body: ImportQuestionDraftsBody,
+  getToken?: TokenReader,
+) =>
+  request(
+    '/api/v1/admin/questions/import',
+    importQuestionDraftsResponseSchema,
+    { method: 'POST', body, getToken },
+  );
+
+export function questionImportErrorMessage(error: unknown): string {
+  const kind = questionFailureKind(error);
+  const messages: Record<QuestionApiFailure, string> = {
+    invalid:
+      'Dữ liệu nhập chưa hợp lệ. Hãy kiểm tra lại từng dòng lỗi rồi thử lại.',
+    conflict:
+      'Không thể nhập do xung đột trạng thái dữ liệu. Vui lòng tải lại trang rồi thử lại.',
+    unprocessable: 'Dữ liệu nhập chưa đáp ứng điều kiện kiểm tra nghiệp vụ.',
+    forbidden: 'Bạn không có quyền nhập câu hỏi hàng loạt.',
+    'not-found': 'Không tìm thấy tài nguyên phục vụ nhập câu hỏi.',
+    unauthorized:
+      'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại rồi nhập.',
+    unavailable: 'Không thể nhập câu hỏi do lỗi kết nối. Vui lòng thử lại sau.',
+  };
+  return messages[kind];
+}
+
 export function isQuestionPublishErrorCode(
   value: string | undefined,
 ): value is QuestionPublishErrorCode {
@@ -203,7 +232,8 @@ export function questionSaveErrorMessage(error: unknown): string {
 
   const messages: Record<QuestionApiFailure, string> = {
     invalid: 'Dữ liệu câu hỏi chưa hợp lệ. Vui lòng kiểm tra lại các trường.',
-    conflict: 'Không thể lưu do xung đột trạng thái câu hỏi. Tải lại danh sách rồi thử lại.',
+    conflict:
+      'Không thể lưu do xung đột trạng thái câu hỏi. Tải lại danh sách rồi thử lại.',
     unprocessable: 'Dữ liệu câu hỏi chưa đáp ứng điều kiện kiểm tra nghiệp vụ.',
     forbidden: 'Bạn không có quyền tạo hoặc chỉnh sửa câu hỏi này.',
     'not-found': 'Không tìm thấy câu hỏi cần cập nhật.',

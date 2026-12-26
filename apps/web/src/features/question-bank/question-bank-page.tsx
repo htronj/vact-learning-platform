@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AuthoringQuestion, SaveQuestionDraftBody } from '@vact/contracts';
-import { useEffect, useRef, useState } from 'react';
+import type {
+  AuthoringQuestion,
+  ExistingQuestionFingerprintInput,
+  SaveQuestionDraftBody,
+} from '@vact/contracts';
+import { questionImportSubjectCodeSchema } from '@vact/contracts';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Icon } from '../../components/icon';
 import { PageHeader } from '../workspace/workspace';
@@ -312,7 +317,36 @@ export function QuestionBankPage({
     });
   };
 
-  const subjectNameById = new Map(subjects.map((s) => [s.id, s.name]));
+  const subjectNameById = useMemo(
+    () => new Map(subjects.map((s) => [s.id, s.name])),
+    [subjects],
+  );
+
+  const existingImportQuestions =
+    useMemo((): ExistingQuestionFingerprintInput[] => {
+      return questions.flatMap((q): ExistingQuestionFingerprintInput[] => {
+        if (q.status === 'archived') return [];
+        const subject = subjects.find((s) => s.id === q.subjectId);
+        const parsedCode = questionImportSubjectCodeSchema.safeParse(
+          subject?.code,
+        );
+        if (!parsedCode.success) return [];
+        return [
+          {
+            questionId: q.questionId,
+            subjectCode: parsedCode.data,
+            content: q.content,
+          },
+        ];
+      });
+    }, [questions, subjects]);
+
+  const existingQuestionsStatus =
+    subjectsQuery.isError || questionsQuery.isError
+      ? 'error'
+      : subjectsQuery.isPending || questionsQuery.isPending
+        ? 'loading'
+        : 'ready';
 
   return (
     <div className="stack question-bank-page">
@@ -361,7 +395,13 @@ export function QuestionBankPage({
       </div>
 
       {activeTab === 'import' ? (
-        <QuestionImportPanel />
+        <QuestionImportPanel
+          existingQuestions={existingImportQuestions}
+          existingQuestionsStatus={existingQuestionsStatus}
+          onImported={() => {
+            void queryClient.invalidateQueries({ queryKey: questionKeys.all });
+          }}
+        />
       ) : activeTab === 'groups' ? (
         <QuestionGroupPanel questions={questions} />
       ) : (

@@ -656,3 +656,122 @@ export const importQuestionDraftsResponseSchema = z.object({
 export type ImportQuestionDraftsResponse = z.infer<
   typeof importQuestionDraftsResponseSchema
 >;
+
+export type ExistingQuestionFingerprintInput = {
+  questionId: string;
+  subjectCode: QuestionImportSubjectCode;
+  content: string;
+};
+
+export type QuestionImportDuplicateMatch = {
+  rowNumber: number;
+  reason: 'in_file' | 'existing';
+  matchedRowNumber?: number;
+  matchedQuestionId?: string;
+  normalizedKey: string;
+};
+
+export type QuestionImportDuplicateReport = {
+  duplicateRowNumbers: number[];
+  byRowNumber: Record<number, QuestionImportDuplicateMatch>;
+  count: number;
+};
+
+/**
+ * Matches SQL `private.normalize_question_import_hash` normalization:
+ * NFC Unicode normalization, collapsed whitespace, trimmed, and lowercased.
+ */
+export function normalizeQuestionContentForHash(content: string): string {
+  return content.normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+export function questionImportContentKey(
+  subjectCode: QuestionImportSubjectCode,
+  content: string,
+): string {
+  return `${subjectCode}\n${normalizeQuestionContentForHash(content)}`;
+}
+
+/**
+ * Computes a SHA-256 hex digest using the same Unicode NFC, whitespace
+ * collapsing, trimming, and lowercasing rules as SQL
+ * `private.normalize_question_import_hash`. Uses `subjectCode` instead of the
+ * database `subject_id` UUID so browser callers do not depend on UUID lookups.
+ */
+export async function computeQuestionImportContentHashHex(
+  subjectCode: QuestionImportSubjectCode,
+  content: string,
+): Promise<string> {
+  const input = new TextEncoder().encode(
+    questionImportContentKey(subjectCode, content),
+  );
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', input);
+  return Array.from(new Uint8Array(digest), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('');
+}
+
+/**
+ * Detects exact normalized duplicates (same subject + normalized content) both
+ * against existing questions and within the uploaded file itself (T028.5).
+ * Near-similar rows with different wording, numbers, or punctuation are NOT flagged.
+ */
+export function detectQuestionImportDuplicates(
+  rows: readonly QuestionImportParsedRow[],
+  existingQuestions: readonly ExistingQuestionFingerprintInput[] = [],
+): QuestionImportDuplicateReport {
+  const existingByKey = new Map<string, string>();
+  for (const existing of existingQuestions) {
+    const key = questionImportContentKey(
+      existing.subjectCode,
+      existing.content,
+    );
+    if (!existingByKey.has(key)) {
+      existingByKey.set(key, existing.questionId);
+    }
+  }
+
+  const firstRowByKey = new Map<string, number>();
+  const byRowNumber: Record<number, QuestionImportDuplicateMatch> = {};
+  const duplicateRowNumbers: number[] = [];
+
+  for (const row of rows) {
+    if (row.status !== 'valid' || !row.draft) continue;
+    const key = questionImportContentKey(
+      row.draft.subjectCode,
+      row.draft.content,
+    );
+
+    const existingId = existingByKey.get(key);
+    if (existingId !== undefined) {
+      byRowNumber[row.rowNumber] = {
+        rowNumber: row.rowNumber,
+        reason: 'existing',
+        matchedQuestionId: existingId,
+        normalizedKey: key,
+      };
+      duplicateRowNumbers.push(row.rowNumber);
+      continue;
+    }
+
+    const firstRowNumber = firstRowByKey.get(key);
+    if (firstRowNumber !== undefined) {
+      byRowNumber[row.rowNumber] = {
+        rowNumber: row.rowNumber,
+        reason: 'in_file',
+        matchedRowNumber: firstRowNumber,
+        normalizedKey: key,
+      };
+      duplicateRowNumbers.push(row.rowNumber);
+      continue;
+    }
+
+    firstRowByKey.set(key, row.rowNumber);
+  }
+
+  return {
+    duplicateRowNumbers,
+    byRowNumber,
+    count: duplicateRowNumbers.length,
+  };
+}

@@ -2860,6 +2860,23 @@ dialog .icon-button {
   color: var(--success);
   font-weight: 500;
 }
+.question-import-dup-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.question-import-dup-item label {
+  cursor: pointer;
+}
+.question-import-dup-text {
+  color: var(--warning);
+  font-weight: 500;
+}
+.question-import-row.is-skipped td {
+  background: var(--surface-alt);
+}
 .question-options-fieldset {
   margin: 0;
   padding: 14px;
