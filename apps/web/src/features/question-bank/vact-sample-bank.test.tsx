@@ -451,3 +451,63 @@ describe('T030.3 docs/seed-answers.md parity and exposure guard', () => {
     }
   });
 });
+
+describe('T030.4 supabase/seed.sql UUID parity', () => {
+  it('references every sample author, non-math topic, group, question, version, option, and answer key UUID in seed.sql', () => {
+    const standalone = loadStandaloneSeed();
+    const groupsSeed = loadGroupsSeed();
+    const seedSql = readFileSync(
+      fileURLToPath(
+        new URL('../../../../../supabase/seed.sql', import.meta.url),
+      ),
+      'utf8',
+    ).toLowerCase();
+
+    expect(seedSql).toContain(standalone.seedAuthorId.toLowerCase());
+    expect(seedSql).toContain('api.publish_question(');
+
+    for (const topic of standalone.topics) {
+      expect(
+        seedSql.includes(topic.id.toLowerCase()),
+        `Missing topic ${topic.id} in seed.sql`,
+      ).toBe(true);
+    }
+
+    for (const group of groupsSeed.groups) {
+      expect(
+        seedSql.includes(group.groupId.toLowerCase()),
+        `Missing groupId ${group.groupId} in seed.sql`,
+      ).toBe(true);
+      expect(
+        seedSql.includes(group.groupVersionId.toLowerCase()),
+        `Missing groupVersionId ${group.groupVersionId} in seed.sql`,
+      ).toBe(true);
+    }
+
+    const allQuestions = [
+      ...standalone.questions,
+      ...groupsSeed.groups.flatMap((g) => g.questions),
+    ];
+    expect(allQuestions).toHaveLength(36);
+
+    for (const q of allQuestions) {
+      for (const uuid of [
+        q.questionId,
+        q.versionId,
+        ...q.options.map((o) => o.id),
+      ]) {
+        expect(
+          seedSql.includes(uuid.toLowerCase()),
+          `Missing UUID ${uuid} (${q.code}) in seed.sql`,
+        ).toBe(true);
+      }
+      const correctOpt = q.options[q.correctOptionIndex - 1]!;
+      expect(
+        seedSql.includes(
+          `('${q.versionId}'::uuid, '${correctOpt.id}'::uuid, 'v1')`.toLowerCase(),
+        ),
+        `Missing answer key mapping for ${q.code} in seed.sql`,
+      ).toBe(true);
+    }
+  });
+});
