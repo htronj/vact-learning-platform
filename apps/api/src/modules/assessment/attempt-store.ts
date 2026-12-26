@@ -12,6 +12,7 @@ import {
   type StartAttemptBody,
   type StartAttemptResponse,
   type StudentAttemptPayload,
+  type SubmitAttemptResponse,
 } from '@vact/contracts';
 import type { Database } from '@vact/shared';
 import { z } from 'zod';
@@ -231,6 +232,22 @@ export async function computeSavePayloadHash(input: {
   ).join('');
 }
 
+export async function computeSubmitPayloadHash(
+  attemptId: string,
+): Promise<string> {
+  const canonical = JSON.stringify({
+    attemptId: attemptId.toLowerCase(),
+    operation: 'SUBMIT',
+  });
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(canonical),
+  );
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+}
+
 const saveAttemptAnswersRowSchema = z
   .object({
     outcome: z.enum(['SAVED', 'EXPIRED']),
@@ -242,6 +259,37 @@ const saveAttemptAnswersRowSchema = z
     is_replay: z.boolean(),
   })
   .strict();
+
+const submitAttemptRowSchema = z
+  .object({
+    attempt_id: z.string().uuid(),
+    status: attemptStatusSchema,
+    raw_score: numericNonNegativeSchema,
+    max_score: numericNonNegativeSchema,
+    correct_count: z.number().int().min(0),
+    wrong_count: z.number().int().min(0),
+    blank_count: z.number().int().min(0),
+    submitted_at: z.string().datetime({ offset: true }),
+    finalized_at: z.string().datetime({ offset: true }),
+    server_now: z.string().datetime({ offset: true }),
+    revision: z.number().int().min(0),
+    is_replay: z.boolean(),
+  })
+  .strict()
+  .transform((row): SubmitAttemptResponse => ({
+    attemptId: row.attempt_id,
+    status: row.status,
+    rawScore: row.raw_score,
+    maxScore: row.max_score,
+    correctCount: row.correct_count,
+    wrongCount: row.wrong_count,
+    blankCount: row.blank_count,
+    submittedAt: row.submitted_at,
+    finalizedAt: row.finalized_at,
+    serverNow: row.server_now,
+    revision: row.revision,
+    isReplay: row.is_replay,
+  }));
 
 export function createAttemptStore(
   env: SupabaseBindings | undefined,
@@ -403,6 +451,46 @@ export function createAttemptStore(
           isReplay: parsed.data.is_replay,
         },
       };
+    },
+
+    async submitAttempt(
+      attemptId: string,
+      idempotencyKey: string | null,
+    ): Promise<AttemptResult<SubmitAttemptResponse>> {
+      const payloadHash =
+        idempotencyKey !== null
+          ? await computeSubmitPayloadHash(attemptId)
+          : undefined;
+
+      const { data, error } = await client.rpc('submit_attempt', {
+        p_attempt_id: attemptId,
+        ...(idempotencyKey !== null
+          ? {
+              p_mutation_id: idempotencyKey,
+              p_payload_hash: payloadHash,
+            }
+          : {}),
+      });
+
+      if (error) {
+        const normalized = (error.message ?? '').trim().toLowerCase();
+        if (
+          error.code === '55000' &&
+          (normalized === 'attempt has no questions' ||
+            normalized === 'question answer key missing' ||
+            normalized === 'invalid selected option')
+        ) {
+          return { ok: false, kind: 'unavailable' };
+        }
+        return { ok: false, kind: resolveAttemptRpcError(error) };
+      }
+
+      const row = Array.isArray(data) ? data[0] : data;
+      const parsed = submitAttemptRowSchema.safeParse(row);
+      if (!parsed.success) {
+        return { ok: false, kind: 'unavailable' };
+      }
+      return { ok: true, data: parsed.data };
     },
   };
 }

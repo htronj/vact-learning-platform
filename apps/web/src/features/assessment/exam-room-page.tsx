@@ -1,5 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import type { StudentAttemptPayload } from '@vact/contracts';
+import type {
+  StudentAttemptPayload,
+  SubmitAttemptResponse,
+} from '@vact/contracts';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router';
 import type { AppOutletContext } from '../../layouts/app-layout';
@@ -9,6 +12,7 @@ import {
   attemptFailureKind,
   attemptQueryOptions,
   saveStudentAttemptAnswers,
+  submitStudentAttempt,
 } from './attempt-api';
 import { hydrateAttemptPayload } from './attempt-hydration';
 import {
@@ -63,9 +67,17 @@ function HydratedExamRoom({
   ]);
   const [reloading, setReloading] = useState(false);
   const [reloadFailed, setReloadFailed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submissionResult, setSubmissionResult] =
+    useState<SubmitAttemptResponse | null>(null);
 
   const answersRef = useRef(answers);
   const markedIdsRef = useRef(markedIds);
+  const submitInFlightRef = useRef(false);
+  const submitIdempotencyKeyRef = useRef<string | null>(null);
+  const submissionResultRef = useRef<SubmitAttemptResponse | null>(null);
+  const lastSubmitTriggerRef = useRef<'manual' | 'auto'>('manual');
 
   const autosave = useAttemptAutosave({
     attemptId: hydrated.snapshot.attemptId,
@@ -124,13 +136,78 @@ function HydratedExamRoom({
     }
   }, [autosave, onReloadLatest]);
 
+  const handleSubmitAttempt = useCallback(
+    async (trigger: 'manual' | 'auto') => {
+      if (submitInFlightRef.current || submissionResultRef.current) return;
+      lastSubmitTriggerRef.current = trigger;
+      submitInFlightRef.current = true;
+      setSubmitting(true);
+      setSubmitError(null);
+      try {
+        const flushSnapshot = await autosave.flushAll();
+        if (
+          trigger === 'manual' &&
+          flushSnapshot.status !== 'expired' &&
+          (flushSnapshot.status === 'error' || flushSnapshot.pendingCount > 0)
+        ) {
+          if (flushSnapshot.lastErrorCode === 'ATTEMPT_REVISION_CONFLICT') {
+            setSubmitError(
+              'Phiên làm bài đã được cập nhật ở nơi khác. Hãy tải lại trạng thái mới nhất trước khi nộp bài.',
+            );
+          } else {
+            setSubmitError(
+              'Còn đáp án chưa lưu được lên máy chủ. Vui lòng thử lưu lại trước khi nộp bài.',
+            );
+          }
+          return;
+        }
+        if (!submitIdempotencyKeyRef.current) {
+          submitIdempotencyKeyRef.current = crypto.randomUUID();
+        }
+        const result = await submitStudentAttempt(
+          hydrated.snapshot.attemptId,
+          submitIdempotencyKeyRef.current,
+        );
+        if (result.status === 'submitted') {
+          submissionResultRef.current = result.data;
+          setSubmissionResult(result.data);
+          setSubmitError(null);
+          return;
+        }
+        if (result.status === 'unauthorized') {
+          setSubmitError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+        } else if (result.status === 'forbidden') {
+          setSubmitError('Bạn không có quyền nộp lượt làm bài này.');
+        } else if (result.status === 'not-found') {
+          setSubmitError(
+            'Không tìm thấy lượt làm bài. Vui lòng tải lại trang.',
+          );
+        } else if (result.status === 'conflict') {
+          setSubmitError(
+            'Không thể nộp bài do xung đột trạng thái. Vui lòng thử lại.',
+          );
+        } else {
+          setSubmitError(
+            'Không thể nộp bài lúc này. Vui lòng kiểm tra kết nối và thử lại.',
+          );
+        }
+      } finally {
+        submitInFlightRef.current = false;
+        setSubmitting(false);
+      }
+    },
+    [autosave, hydrated.snapshot.attemptId],
+  );
+
   const hasRevisionConflict =
     autosave.snapshot.lastErrorCode === 'ATTEMPT_REVISION_CONFLICT';
   const locked =
     hydrated.isLocked ||
     autosave.snapshot.isLocked ||
     autosave.snapshot.status === 'expired' ||
-    hasRevisionConflict;
+    hasRevisionConflict ||
+    submitting ||
+    Boolean(submissionResult);
 
   return (
     <ExamRoomShell
@@ -140,6 +217,15 @@ function HydratedExamRoom({
       markedIds={markedIds}
       onChangeMarkedIds={handleChangeMarkedIds}
       locked={locked}
+      submissionResult={submissionResult}
+      submitting={submitting}
+      submitError={submitError}
+      disableOptimisticSubmit
+      onSubmitAttempt={() => void handleSubmitAttempt('manual')}
+      onAutoSubmit={() => void handleSubmitAttempt('auto')}
+      onRetrySubmit={() =>
+        void handleSubmitAttempt(lastSubmitTriggerRef.current)
+      }
       autosaveStatus={autosave.snapshot.status}
       autosaveErrorCode={autosave.snapshot.lastErrorCode}
       autosaveRetryCount={autosave.snapshot.retryCount}

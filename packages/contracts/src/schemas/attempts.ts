@@ -160,6 +160,29 @@ export type SaveAttemptAnswersResponse = z.infer<
   typeof saveAttemptAnswersResponseSchema
 >;
 
+export const submitAttemptHeadersSchema = z.object({
+  'idempotency-key': z.string().trim().min(1).max(128).optional(),
+});
+export type SubmitAttemptHeaders = z.infer<typeof submitAttemptHeadersSchema>;
+
+export const submitAttemptResponseSchema = z
+  .object({
+    attemptId: z.string().uuid(),
+    status: attemptStatusSchema,
+    rawScore: z.number().min(0),
+    maxScore: z.number().min(0),
+    correctCount: z.number().int().min(0),
+    wrongCount: z.number().int().min(0),
+    blankCount: z.number().int().min(0),
+    submittedAt: z.string().datetime({ offset: true }),
+    finalizedAt: z.string().datetime({ offset: true }),
+    serverNow: z.string().datetime({ offset: true }),
+    revision: z.number().int().min(0),
+    isReplay: z.boolean(),
+  })
+  .strict();
+export type SubmitAttemptResponse = z.infer<typeof submitAttemptResponseSchema>;
+
 export const ATTEMPT_ERRORS = {
   ATTEMPT_FORBIDDEN: {
     status: 403,

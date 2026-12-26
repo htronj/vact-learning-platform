@@ -359,6 +359,45 @@ export function createAttemptAutosaveQueue({
     return flushNow();
   };
 
+  /**
+   * Drains all in-flight and queued edits until the queue is clean, locked as
+   * expired, or halted by an error. Retryable errors get one explicit flush
+   * attempt on entry; non-retryable conflicts stop immediately.
+   */
+  const flushAll = async (): Promise<AutosaveQueueSnapshot> => {
+    if (
+      !disposed &&
+      !lockedExpired &&
+      inFlight === null &&
+      pendingMap.size > 0 &&
+      getSnapshot().status === 'error' &&
+      isRetryableAutosaveErrorCode(lastErrorCode)
+    ) {
+      await flushNow();
+      if (getSnapshot().status === 'error') {
+        return getSnapshot();
+      }
+    }
+
+    while (!disposed && !lockedExpired) {
+      if (inFlight !== null) {
+        await inFlight;
+        if (getSnapshot().status === 'error') {
+          break;
+        }
+        continue;
+      }
+      if (pendingMap.size === 0 || getSnapshot().status === 'error') {
+        break;
+      }
+      await flushNow();
+      if (getSnapshot().status === 'error') {
+        break;
+      }
+    }
+    return getSnapshot();
+  };
+
   const notifyOnline = flushIfRetryable;
   const retryNow = flushIfRetryable;
 
@@ -426,6 +465,7 @@ export function createAttemptAutosaveQueue({
     notifyOnline,
     retryNow,
     flushNow,
+    flushAll,
     getSnapshot,
     dispose: () => {
       disposed = true;

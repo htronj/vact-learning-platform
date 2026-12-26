@@ -9,6 +9,8 @@ import {
   startAttemptHeadersSchema,
   startAttemptResponseSchema,
   studentAttemptPayloadSchema,
+  submitAttemptHeadersSchema,
+  submitAttemptResponseSchema,
 } from '@vact/contracts';
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -389,6 +391,89 @@ attemptRoutes.openapi(
       const { attemptId } = c.req.valid('param');
       const body = c.req.valid('json');
       const result = await store.saveAttemptAnswers(attemptId, body);
+      if (!result.ok) {
+        return mapSaveAttemptFailure(c, result.kind);
+      }
+      return c.json(result.data, 200);
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      return unavailable(c);
+    }
+  },
+);
+
+attemptRoutes.openapi(
+  createRoute({
+    method: 'post',
+    path: '/api/v1/attempts/{attemptId}/submit',
+    summary:
+      'Atomically finalize and score an attempt with optional Idempotency-Key support',
+    middleware: [requireBearer] as const,
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: attemptIdParamsSchema,
+      headers: submitAttemptHeadersSchema,
+    },
+    responses: {
+      200: {
+        description:
+          'Attempt finalized and graded (or idempotent replay returned frozen score)',
+        content: {
+          'application/json': { schema: submitAttemptResponseSchema },
+        },
+      },
+      400: {
+        description: 'Invalid attempt ID or Idempotency-Key header',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      401: {
+        description: 'Missing or invalid access token',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      403: {
+        description: 'Caller does not have an assigned role',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      404: {
+        description:
+          'Attempt not found (also returned for another user attempt)',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      409: {
+        description:
+          'Idempotency-Key conflict with a different payload or state conflict',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      503: {
+        description: 'Attempts temporarily unavailable',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+    },
+  }),
+  async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const store = createAttemptStore(c.env, c.var.accessToken);
+    if (!store) return unavailable(c);
+
+    try {
+      const { attemptId } = c.req.valid('param');
+      const headers = c.req.valid('header');
+      const result = await store.submitAttempt(
+        attemptId,
+        headers['idempotency-key'] ?? null,
+      );
       if (!result.ok) {
         return mapSaveAttemptFailure(c, result.kind);
       }

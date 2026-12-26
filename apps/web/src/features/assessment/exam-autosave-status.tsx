@@ -198,6 +198,24 @@ export function useAttemptAutosave({
     () => queueRef.current?.flushNow() ?? Promise.resolve(),
     [],
   );
+  const flushAll = useCallback(async (): Promise<AutosaveQueueSnapshot> => {
+    if (queueRef.current) {
+      return queueRef.current.flushAll();
+    }
+    return {
+      status: 'idle',
+      acknowledgedRevision: Number.isFinite(initialRevisionRef.current)
+        ? Math.max(0, Math.floor(initialRevisionRef.current))
+        : 0,
+      pendingCount: 0,
+      isInFlight: false,
+      isLocked: false,
+      lastServerNow: null,
+      lastErrorCode: null,
+      retryCount: 0,
+      nextRetryDelayMs: null,
+    };
+  }, []);
   const retryNow = useCallback(
     () => queueRef.current?.retryNow() ?? Promise.resolve(),
     [],
@@ -215,6 +233,7 @@ export function useAttemptAutosave({
     snapshot,
     enqueue,
     flushNow,
+    flushAll,
     retryNow,
     syncRevision,
     resetToServerState,
