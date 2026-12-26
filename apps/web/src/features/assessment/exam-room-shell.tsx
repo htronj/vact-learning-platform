@@ -1,3 +1,4 @@
+import type { SubmitAttemptResponse } from '@vact/contracts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Icon } from '../../components/icon';
@@ -48,8 +49,13 @@ export type ExamRoomShellProps = {
   locked?: boolean;
   initialConfirmSubmitOpen?: boolean;
   initialSubmitted?: boolean;
+  submissionResult?: SubmitAttemptResponse | null;
+  submitting?: boolean;
+  submitError?: string | null;
+  disableOptimisticSubmit?: boolean;
   onSubmitAttempt?: (answers: ExamAnswerMap) => void;
   onAutoSubmit?: (answers: ExamAnswerMap) => void;
+  onRetrySubmit?: () => void;
   getMonotonicNow?: () => number;
   timerText?: string;
   autosaveStatus?: AutosaveQueueStatus;
@@ -81,8 +87,13 @@ export function ExamRoomShell({
   locked = false,
   initialConfirmSubmitOpen = false,
   initialSubmitted = false,
+  submissionResult = null,
+  submitting = false,
+  submitError = null,
+  disableOptimisticSubmit = false,
   onSubmitAttempt,
   onAutoSubmit,
+  onRetrySubmit,
   getMonotonicNow,
   timerText,
   autosaveStatus,
@@ -127,7 +138,8 @@ export function ExamRoomShell({
     : 'none';
   const warningBanner = getCountdownWarningBanner(warningLevel);
   const isExpired = countdown.isExpired;
-  const isLocked = locked || submitted || isExpired;
+  const isSubmitted = submitted || Boolean(submissionResult);
+  const isLocked = locked || isSubmitted || isExpired || submitting;
 
   const answersRef = useRef(activeAnswers);
   const autoSubmitHandlerRef = useRef(onAutoSubmit ?? onSubmitAttempt);
@@ -153,14 +165,14 @@ export function ExamRoomShell({
       autoSubmitCoordinatorRef.current.reset();
       return;
     }
-    if (submitted) return;
+    if (isSubmitted) return;
     setPaletteOpen((open) => (open ? false : open));
     setConfirmSubmitOpen((open) => (open ? false : open));
     if (!hasAutoSubmitHandler) return;
     autoSubmitCoordinatorRef.current.tryTrigger(attempt.attemptId, true, () => {
       autoSubmitHandlerRef.current?.(answersRef.current);
     });
-  }, [attempt.attemptId, hasAutoSubmitHandler, isExpired, submitted]);
+  }, [attempt.attemptId, hasAutoSubmitHandler, isExpired, isSubmitted]);
   const currentQuestion =
     attempt.questions.find((item) => item.order === activeOrder) ??
     attempt.questions[0];
@@ -180,6 +192,10 @@ export function ExamRoomShell({
 
   const confirmSubmit = () => {
     if (isLocked) return;
+    if (disableOptimisticSubmit) {
+      onSubmitAttempt?.(activeAnswers);
+      return;
+    }
     setConfirmSubmitOpen(false);
     setSubmitted(true);
     onSubmitAttempt?.(activeAnswers);
@@ -213,7 +229,7 @@ export function ExamRoomShell({
   const progress = getExamProgress(attempt.questions, activeAnswers);
 
   useEffect(() => {
-    if (paletteOpen || confirmSubmitOpen || submitted || !currentQuestion) {
+    if (paletteOpen || confirmSubmitOpen || isSubmitted || !currentQuestion) {
       return;
     }
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -248,7 +264,7 @@ export function ExamRoomShell({
   }, [
     paletteOpen,
     confirmSubmitOpen,
-    submitted,
+    isSubmitted,
     isLocked,
     activeMarkedIds,
     currentQuestion,
@@ -299,12 +315,13 @@ export function ExamRoomShell({
     })
     .map((item) => item.order);
 
-  if (submitted) {
+  if (isSubmitted) {
     return (
       <ExamSubmittedSummary
         attempt={attempt}
         progress={progress}
         markedCount={markedCount}
+        submissionResult={submissionResult ?? undefined}
         onRestartSample={restartSample}
       />
     );
@@ -532,6 +549,21 @@ export function ExamRoomShell({
             onSelectOrder={selectOrder}
           />
           {footerActions}
+          {submitError && !isSubmitted && (!confirmSubmitOpen || isExpired) && (
+            <div className="feedback danger between wrap" role="alert">
+              <span>{submitError}</span>
+              {onRetrySubmit && (
+                <button
+                  type="button"
+                  className="button small"
+                  disabled={submitting}
+                  onClick={onRetrySubmit}
+                >
+                  {submitting ? 'Đang nộp bài…' : 'Thử nộp lại'}
+                </button>
+              )}
+            </div>
+          )}
         </section>
         <aside className="card exam-palette" aria-label="Bảng câu hỏi">
           {asidePalette}
@@ -550,6 +582,8 @@ export function ExamRoomShell({
           progress={progress}
           markedCount={markedCount}
           unansweredOrders={unansweredOrders}
+          submitting={submitting}
+          submitError={submitError}
           onCancel={() => setConfirmSubmitOpen(false)}
           onJumpToQuestion={selectOrder}
           onConfirm={confirmSubmit}

@@ -15,6 +15,8 @@ export {
   studentAttemptOptionSchema,
   studentAttemptPayloadSchema,
   studentAttemptQuestionSchema,
+  submitAttemptHeadersSchema,
+  submitAttemptResponseSchema,
   type AttemptErrorCode,
   type AttemptMode,
   type AttemptStatus,
@@ -28,6 +30,8 @@ export {
   type StudentAttemptOption,
   type StudentAttemptPayload,
   type StudentAttemptQuestion,
+  type SubmitAttemptHeaders,
+  type SubmitAttemptResponse,
 } from './schemas/attempts';
 export {
   adminTopicsQuerySchema,
