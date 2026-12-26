@@ -618,3 +618,41 @@ export function validateQuestionImportRows(
     validateQuestionImportRow(rowNumber, cells),
   );
 }
+
+export const questionImportSourceFormatSchema = z.enum(['csv', 'xlsx', 'docx']);
+export type QuestionImportSourceFormat = z.infer<
+  typeof questionImportSourceFormatSchema
+>;
+
+export const importQuestionDraftsItemSchema =
+  questionImportDraftRowSchema.extend({
+    rowNumber: z.number().int().positive().max(2_147_483_647),
+  });
+export type ImportQuestionDraftsItem = z.infer<
+  typeof importQuestionDraftsItemSchema
+>;
+
+export const importQuestionDraftsBodySchema = z
+  .object({
+    idempotencyKey: z.string().trim().min(1).max(128),
+    fileName: z.string().trim().min(1).max(255),
+    sourceFormat: questionImportSourceFormatSchema.default('csv'),
+    items: z.array(importQuestionDraftsItemSchema).min(1).max(500),
+  })
+  .strict();
+export type ImportQuestionDraftsBody = z.infer<
+  typeof importQuestionDraftsBodySchema
+>;
+
+export const importQuestionDraftsResponseSchema = z.object({
+  jobId: z.string().uuid(),
+  replayed: z.boolean(),
+  totalRows: z.number().int().nonnegative(),
+  createdCount: z.number().int().nonnegative(),
+  skippedCount: z.number().int().nonnegative(),
+  createdQuestionIds: z.array(z.string().uuid()),
+  skippedRowNumbers: z.array(z.number().int().positive()),
+});
+export type ImportQuestionDraftsResponse = z.infer<
+  typeof importQuestionDraftsResponseSchema
+>;
