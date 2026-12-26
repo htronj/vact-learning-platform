@@ -9,6 +9,7 @@ import {
   type ImportQuestionDraftsResponse,
   type QuestionImportColumnKey,
   type QuestionImportParsedRow,
+  type QuestionImportSourceFormat,
 } from '@vact/contracts';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { Icon } from '../../components/icon';
@@ -20,13 +21,20 @@ import {
   parseQuestionImportCsv,
   type QuestionImportParseResult,
 } from './question-import-csv';
+import {
+  buildQuestionImportTemplateXlsx,
+  parseQuestionImportXlsx,
+  QUESTION_IMPORT_XLSX_TEMPLATE_FILENAME,
+} from './question-import-xlsx';
 import { difficultyLabels } from './question-preview-types';
 
 export const MAX_IMPORT_CSV_BYTES = 2 * 1024 * 1024;
+export const MAX_IMPORT_OOXML_BYTES = 5 * 1024 * 1024;
 export const MAX_IMPORT_BATCH_ITEMS = 500;
 
 export type ImportPreviewState = {
   fileName: string;
+  sourceFormat?: QuestionImportSourceFormat;
   result: QuestionImportParseResult;
   fileError?: string | null;
   idempotencyKey?: string;
@@ -43,13 +51,11 @@ const COLUMN_LABELS: Record<QuestionImportColumnKey | 'row', string> = {
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
 
-export function downloadQuestionImportCsvTemplate(): void {
-  const csv = buildQuestionImportTemplateCsv({ includeBom: true });
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+function triggerBlobDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = QUESTION_IMPORT_TEMPLATE_FILENAME;
+  link.download = filename;
   document.body.appendChild(link);
   try {
     link.click();
@@ -57,6 +63,26 @@ export function downloadQuestionImportCsvTemplate(): void {
     document.body.removeChild(link);
     window.setTimeout(() => URL.revokeObjectURL(url), 0);
   }
+}
+
+export function downloadQuestionImportCsvTemplate(): void {
+  const csv = buildQuestionImportTemplateCsv({ includeBom: true });
+  triggerBlobDownload(
+    new Blob([csv], { type: 'text/csv;charset=utf-8;' }),
+    QUESTION_IMPORT_TEMPLATE_FILENAME,
+  );
+}
+
+export function downloadQuestionImportXlsxTemplate(): void {
+  const bytes = buildQuestionImportTemplateXlsx();
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  triggerBlobDownload(
+    new Blob([copy.buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    }),
+    QUESTION_IMPORT_XLSX_TEMPLATE_FILENAME,
+  );
 }
 
 function emptyParseResult(): QuestionImportParseResult {
@@ -186,22 +212,29 @@ export function QuestionImportPanel({
     const idempotencyKey = createIdempotencyKey();
     baseKeyRef.current = idempotencyKey;
 
-    if (!/\.csv$/i.test(file.name)) {
+    const isCsv = /\.csv$/i.test(file.name);
+    const isXlsx = /\.xlsx$/i.test(file.name);
+    if (!isCsv && !isXlsx) {
       setPreview({
         fileName: file.name,
+        sourceFormat: 'csv',
         result: emptyParseResult(),
-        fileError: `Tệp "${file.name}" không phải định dạng .csv. Hãy xuất tệp CSV UTF-8 rồi thử lại.`,
+        fileError: `Tệp "${file.name}" không đúng định dạng (.csv hoặc .xlsx). Hãy tải tệp mẫu rồi thử lại.`,
         idempotencyKey,
       });
       setLoadVersion((v) => v + 1);
       return;
     }
 
-    if (file.size > MAX_IMPORT_CSV_BYTES) {
+    const sourceFormat: QuestionImportSourceFormat = isXlsx ? 'xlsx' : 'csv';
+    const maxBytes = isXlsx ? MAX_IMPORT_OOXML_BYTES : MAX_IMPORT_CSV_BYTES;
+    const maxLabel = isXlsx ? '5 MB' : '2 MB';
+    if (file.size > maxBytes) {
       setPreview({
         fileName: file.name,
+        sourceFormat,
         result: emptyParseResult(),
-        fileError: `Tệp "${file.name}" vượt quá giới hạn 2 MB. Hãy tách nhỏ tệp CSV rồi thử lại.`,
+        fileError: `Tệp "${file.name}" vượt quá giới hạn ${maxLabel}. Hãy tách nhỏ tệp rồi thử lại.`,
         idempotencyKey,
       });
       setLoadVersion((v) => v + 1);
@@ -211,24 +244,36 @@ export function QuestionImportPanel({
     setReading(true);
     try {
       const buffer = await file.arrayBuffer();
-      const text = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
-      const result = parseQuestionImportCsv(text);
+      if (baseKeyRef.current !== idempotencyKey) return;
+      const result = isXlsx
+        ? await parseQuestionImportXlsx(buffer)
+        : parseQuestionImportCsv(
+            new TextDecoder('utf-8', { fatal: true }).decode(buffer),
+          );
+      if (baseKeyRef.current !== idempotencyKey) return;
       setPreview({
         fileName: file.name,
+        sourceFormat,
         result,
         fileError: null,
         idempotencyKey,
       });
     } catch {
+      if (baseKeyRef.current !== idempotencyKey) return;
       setPreview({
         fileName: file.name,
+        sourceFormat,
         result: emptyParseResult(),
-        fileError: `Không thể giải mã tệp "${file.name}" theo chuẩn UTF-8. Hãy lưu tệp dưới dạng CSV UTF-8 rồi thử lại.`,
+        fileError: isXlsx
+          ? `Không thể đọc tệp Excel "${file.name}". Hãy kiểm tra tệp đúng định dạng .xlsx và không đặt mật khẩu.`
+          : `Không thể giải mã tệp "${file.name}" theo chuẩn UTF-8. Hãy lưu tệp dưới dạng CSV UTF-8 rồi thử lại.`,
         idempotencyKey,
       });
     } finally {
-      setReading(false);
-      setLoadVersion((v) => v + 1);
+      if (baseKeyRef.current === idempotencyKey) {
+        setReading(false);
+        setLoadVersion((v) => v + 1);
+      }
     }
   };
 
@@ -302,7 +347,7 @@ export function QuestionImportPanel({
       const response = await importQuestionDrafts({
         idempotencyKey,
         fileName: preview.fileName,
-        sourceFormat: 'csv',
+        sourceFormat: preview.sourceFormat ?? 'csv',
         items,
       });
       setImportResult(response);
@@ -322,24 +367,34 @@ export function QuestionImportPanel({
 
   return (
     <div className="stack question-import-panel">
-      <section className="card stack" aria-label="Tải tệp CSV để xem trước">
+      <section className="card stack" aria-label="Tải tệp câu hỏi để xem trước">
         <div className="between wrap">
           <div className="stack" style={{ gap: '4px' }}>
-            <h2>Kiểm tra &amp; xem trước tệp CSV</h2>
+            <h2>Kiểm tra &amp; xem trước tệp nhập (CSV / Excel)</h2>
             <p className="muted small">
-              Chọn tệp CSV (tối đa 2 MB, mã UTF-8) để kiểm tra từng dòng ngay
-              trên trình duyệt. Sau khi sửa tệp, bạn có thể chọn lại chính tệp
-              đó để kiểm tra ngay.
+              Chọn tệp CSV (tối đa 2 MB, UTF-8) hoặc Excel .xlsx (tối đa 5 MB)
+              để kiểm tra từng dòng ngay trên trình duyệt. Sau khi sửa tệp, bạn
+              có thể chọn lại chính tệp đó để kiểm tra ngay.
             </p>
           </div>
-          <button
-            type="button"
-            className="button primary"
-            onClick={downloadQuestionImportCsvTemplate}
-          >
-            <Icon name="fileText" size={16} />
-            <span>Tải file mẫu CSV (.csv)</span>
-          </button>
+          <div className="row wrap">
+            <button
+              type="button"
+              className="button primary"
+              onClick={downloadQuestionImportCsvTemplate}
+            >
+              <Icon name="fileText" size={16} />
+              <span>Tải file mẫu CSV (.csv)</span>
+            </button>
+            <button
+              type="button"
+              className="button"
+              onClick={downloadQuestionImportXlsxTemplate}
+            >
+              <Icon name="fileText" size={16} />
+              <span>Tải file mẫu Excel (.xlsx)</span>
+            </button>
+          </div>
         </div>
 
         <div className="question-import-upload-box">
@@ -347,10 +402,11 @@ export function QuestionImportPanel({
             htmlFor="question-import-csv-input"
             className="question-import-upload-label"
           >
-            <strong>Chọn tệp CSV để kiểm tra</strong>
+            <strong>Chọn tệp CSV hoặc Excel (.xlsx) để kiểm tra</strong>
             <span className="small muted">
-              Chấp nhận tệp .csv (mẫu {QUESTION_IMPORT_TEMPLATE_FILENAME}), xử
-              lý tại trình duyệt để phù hợp giới hạn Workers Free.
+              Chấp nhận tệp .csv ({QUESTION_IMPORT_TEMPLATE_FILENAME}) hoặc
+              .xlsx ({QUESTION_IMPORT_XLSX_TEMPLATE_FILENAME}), xử lý tại trình
+              duyệt để phù hợp giới hạn Workers Free.
             </span>
           </label>
           <div className="row wrap">
@@ -358,7 +414,7 @@ export function QuestionImportPanel({
               ref={fileInputRef}
               id="question-import-csv-input"
               type="file"
-              accept=".csv,text/csv"
+              accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               className="question-import-file-input"
               disabled={reading || importing}
               onChange={(event) => void handleFileChange(event)}
@@ -377,7 +433,7 @@ export function QuestionImportPanel({
           </div>
           {reading && (
             <p className="small muted" role="status">
-              Đang đọc và kiểm tra tệp CSV…
+              Đang đọc và kiểm tra tệp câu hỏi…
             </p>
           )}
         </div>
@@ -408,7 +464,7 @@ export function QuestionImportPanel({
                   Có <strong>{preview.result.invalidCount}</strong> dòng chưa
                   hợp lệ trên tổng số{' '}
                   <strong>{preview.result.rows.length}</strong> dòng. Hãy sửa
-                  các lỗi bên dưới rồi tải lại tệp CSV.
+                  các lỗi bên dưới rồi tải lại tệp.
                 </li>
               )}
             </ul>
@@ -567,7 +623,7 @@ export function QuestionImportPanel({
               <div
                 className="tabs"
                 role="group"
-                aria-label="Lọc dòng xem trước nhập CSV"
+                aria-label="Lọc dòng xem trước nhập câu hỏi"
               >
                 <button
                   type="button"
@@ -601,7 +657,7 @@ export function QuestionImportPanel({
               <div
                 className="question-import-table-wrap"
                 role="region"
-                aria-label="Bảng xem trước và lỗi từng dòng CSV"
+                aria-label="Bảng xem trước và lỗi từng dòng nhập câu hỏi"
                 tabIndex={0}
               >
                 <table className="question-import-table">
@@ -738,12 +794,12 @@ export function QuestionImportPanel({
         )}
       </section>
 
-      <section className="card stack" aria-label="Mô tả các cột CSV">
+      <section className="card stack" aria-label="Mô tả các cột nhập mẫu">
         <h2>Cấu trúc {QUESTION_IMPORT_COLUMNS.length} cột chuẩn</h2>
         <div
           className="question-import-table-wrap"
           role="region"
-          aria-label="Bảng mô tả 12 cột CSV chuẩn"
+          aria-label="Bảng mô tả 12 cột chuẩn"
           tabIndex={0}
         >
           <table className="question-import-table">
