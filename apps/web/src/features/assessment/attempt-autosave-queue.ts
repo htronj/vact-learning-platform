@@ -37,12 +37,19 @@ export interface AutosaveQueueSnapshot {
   readonly isLocked: boolean;
   readonly lastServerNow: string | null;
   readonly lastErrorCode: string | null;
+  readonly retryCount: number;
+  readonly nextRetryDelayMs: number | null;
 }
 
 export interface AttemptAutosaveQueueOptions {
   readonly attemptId: string;
   readonly initialRevision: number;
   readonly debounceMs?: number;
+  readonly autoRetry?: boolean;
+  readonly retryBaseDelayMs?: number;
+  readonly retryMaxDelayMs?: number;
+  readonly retryBackoffFactor?: number;
+  readonly getRetryJitterMs?: (baseDelayMs: number) => number;
   readonly sendBatch: (
     batch: AttemptAutosaveBatch,
   ) => Promise<AttemptAutosaveResult>;
@@ -51,12 +58,37 @@ export interface AttemptAutosaveQueueOptions {
 }
 
 const DEFAULT_DEBOUNCE_MS = 600;
+const DEFAULT_RETRY_BASE_DELAY_MS = 1_000;
+const DEFAULT_RETRY_MAX_DELAY_MS = 15_000;
+const DEFAULT_RETRY_BACKOFF_FACTOR = 2;
+
+export const RETRYABLE_AUTOSAVE_ERROR_CODE = 'NETWORK_ERROR';
+
+export function isRetryableAutosaveErrorCode(
+  errorCode: string | null | undefined,
+): boolean {
+  return errorCode === RETRYABLE_AUTOSAVE_ERROR_CODE;
+}
 
 function sanitizeDebounceMs(debounceMs: number | undefined): number {
   if (debounceMs === undefined || !Number.isFinite(debounceMs)) {
     return DEFAULT_DEBOUNCE_MS;
   }
   return Math.max(0, debounceMs);
+}
+
+function sanitizeDelayMs(value: number | undefined, fallback: number): number {
+  if (value === undefined || !Number.isFinite(value)) {
+    return fallback;
+  }
+  return Math.max(0, Math.round(value));
+}
+
+function sanitizeBackoffFactor(factor: number | undefined): number {
+  if (factor === undefined || !Number.isFinite(factor)) {
+    return DEFAULT_RETRY_BACKOFF_FACTOR;
+  }
+  return Math.max(1, factor);
 }
 
 function sanitizeRevision(revision: number): number {
@@ -70,27 +102,45 @@ function defaultCreateMutationId(): string {
 
 /**
  * Single-flight, debounced autosave queue for one exam attempt tab.
- * Coalesces rapid edits per `attemptQuestionId` and guarantees at most one
- * batch request is in-flight at any moment.
+ * Coalesces rapid edits per `attemptQuestionId`, retries transient failures
+ * with bounded exponential backoff, and guarantees at most one batch request
+ * is in-flight at any moment.
  */
 export function createAttemptAutosaveQueue({
   attemptId,
   initialRevision,
   debounceMs = DEFAULT_DEBOUNCE_MS,
+  autoRetry = true,
+  retryBaseDelayMs = DEFAULT_RETRY_BASE_DELAY_MS,
+  retryMaxDelayMs = DEFAULT_RETRY_MAX_DELAY_MS,
+  retryBackoffFactor = DEFAULT_RETRY_BACKOFF_FACTOR,
+  getRetryJitterMs = () => 0,
   sendBatch,
   createMutationId = defaultCreateMutationId,
   onStatusChange,
 }: AttemptAutosaveQueueOptions) {
   const safeDebounceMs = sanitizeDebounceMs(debounceMs);
+  const safeRetryBaseDelayMs = sanitizeDelayMs(
+    retryBaseDelayMs,
+    DEFAULT_RETRY_BASE_DELAY_MS,
+  );
+  const safeRetryMaxDelayMs = Math.max(
+    safeRetryBaseDelayMs,
+    sanitizeDelayMs(retryMaxDelayMs, DEFAULT_RETRY_MAX_DELAY_MS),
+  );
+  const safeRetryBackoffFactor = sanitizeBackoffFactor(retryBackoffFactor);
   const pendingMap = new Map<string, AttemptAnswerChange>();
 
   let acknowledgedRevision = sanitizeRevision(initialRevision);
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let inFlight: Promise<void> | null = null;
   let failedBatchMutationId: string | null = null;
   let status: AutosaveQueueStatus = 'idle';
   let lastServerNow: string | null = null;
   let lastErrorCode: string | null = null;
+  let retryCount = 0;
+  let nextRetryDelayMs: number | null = null;
   let lockedExpired = false;
   let disposed = false;
 
@@ -102,6 +152,8 @@ export function createAttemptAutosaveQueue({
     isLocked: lockedExpired,
     lastServerNow,
     lastErrorCode,
+    retryCount,
+    nextRetryDelayMs,
   });
 
   const emit = () => {
@@ -113,6 +165,34 @@ export function createAttemptAutosaveQueue({
       globalThis.clearTimeout(debounceTimer);
       debounceTimer = null;
     }
+  };
+
+  const clearRetryTimer = () => {
+    if (retryTimer !== null) {
+      globalThis.clearTimeout(retryTimer);
+      retryTimer = null;
+    }
+    nextRetryDelayMs = null;
+  };
+
+  const computeRetryDelayMs = (attemptNumber: number): number => {
+    const rawExponential =
+      safeRetryBaseDelayMs === 0
+        ? 0
+        : safeRetryBaseDelayMs *
+          safeRetryBackoffFactor ** Math.max(0, attemptNumber - 1);
+    const exponential = Number.isFinite(rawExponential)
+      ? Math.min(safeRetryMaxDelayMs, Math.round(rawExponential))
+      : safeRetryMaxDelayMs;
+    let rawJitter: number;
+    try {
+      rawJitter = getRetryJitterMs(exponential);
+    } catch {
+      rawJitter = 0;
+    }
+    const safeJitter =
+      Number.isFinite(rawJitter) && rawJitter > 0 ? Math.round(rawJitter) : 0;
+    return Math.min(safeRetryMaxDelayMs, exponential + safeJitter);
   };
 
   const scheduleFlush = (delayMs: number) => {
@@ -127,6 +207,25 @@ export function createAttemptAutosaveQueue({
     }
     debounceTimer = globalThis.setTimeout(() => {
       debounceTimer = null;
+      void flushNow();
+    }, delayMs);
+  };
+
+  const scheduleRetry = (delayMs: number) => {
+    clearRetryTimer();
+    if (
+      !autoRetry ||
+      disposed ||
+      lockedExpired ||
+      inFlight !== null ||
+      pendingMap.size === 0
+    ) {
+      return;
+    }
+    nextRetryDelayMs = delayMs;
+    retryTimer = globalThis.setTimeout(() => {
+      retryTimer = null;
+      nextRetryDelayMs = null;
       void flushNow();
     }, delayMs);
   };
@@ -152,6 +251,7 @@ export function createAttemptAutosaveQueue({
     }
 
     clearDebounce();
+    clearRetryTimer();
     const items = Array.from(pendingMap.values());
     pendingMap.clear();
 
@@ -165,6 +265,7 @@ export function createAttemptAutosaveQueue({
       items,
     };
 
+    let shouldScheduleRetryDelay: number | null = null;
     status = 'saving';
     lastErrorCode = null;
 
@@ -186,6 +287,8 @@ export function createAttemptAutosaveQueue({
           );
           lastServerNow = result.serverNow;
           lastErrorCode = null;
+          retryCount = 0;
+          nextRetryDelayMs = null;
           status = pendingMap.size > 0 ? 'pending' : 'saved';
         } else if (result.status === 'expired') {
           acknowledgedRevision = Math.max(
@@ -194,26 +297,38 @@ export function createAttemptAutosaveQueue({
           );
           lastServerNow = result.serverNow;
           lockedExpired = true;
+          retryCount = 0;
+          nextRetryDelayMs = null;
           pendingMap.clear();
           clearDebounce();
+          clearRetryTimer();
           status = 'expired';
         } else if (result.status === 'conflict') {
           mergeFailedItems(items);
           failedBatchMutationId = null;
           lastErrorCode = result.code;
+          retryCount = 0;
+          nextRetryDelayMs = null;
           status = 'error';
         } else {
           const modifiedDuringInFlight = pendingMap.size > 0;
           mergeFailedItems(items);
           // Reuse mutationId only when the retried batch payload is identical.
           failedBatchMutationId = modifiedDuringInFlight ? null : mutationId;
-          lastErrorCode = 'NETWORK_ERROR';
+          lastErrorCode = RETRYABLE_AUTOSAVE_ERROR_CODE;
+          retryCount += 1;
           status = 'error';
+          if (autoRetry && pendingMap.size > 0) {
+            shouldScheduleRetryDelay = computeRetryDelayMs(retryCount);
+          }
         }
       })
       .finally(() => {
         inFlight = null;
         if (!disposed) {
+          if (shouldScheduleRetryDelay !== null && !lockedExpired) {
+            scheduleRetry(shouldScheduleRetryDelay);
+          }
           emit();
           if (!lockedExpired && status !== 'error' && pendingMap.size > 0) {
             scheduleFlush(0);
@@ -225,6 +340,27 @@ export function createAttemptAutosaveQueue({
     emit();
     return request;
   };
+
+  const flushIfRetryable = (): Promise<void> => {
+    if (
+      disposed ||
+      lockedExpired ||
+      inFlight !== null ||
+      pendingMap.size === 0
+    ) {
+      return Promise.resolve();
+    }
+    const isRetryableState =
+      status === 'pending' ||
+      (status === 'error' && isRetryableAutosaveErrorCode(lastErrorCode));
+    if (!isRetryableState) {
+      return Promise.resolve();
+    }
+    return flushNow();
+  };
+
+  const notifyOnline = flushIfRetryable;
+  const retryNow = flushIfRetryable;
 
   return {
     enqueue: (change: AttemptAnswerChange) => {
@@ -240,6 +376,9 @@ export function createAttemptAutosaveQueue({
       // generate a fresh mutationId on the next flush so payload hash never collides.
       if (failedBatchMutationId !== null) {
         failedBatchMutationId = null;
+      }
+      if (retryTimer !== null) {
+        clearRetryTimer();
       }
       if (inFlight === null) {
         status = 'pending';
@@ -258,17 +397,25 @@ export function createAttemptAutosaveQueue({
         sanitizeRevision(revision),
       );
       failedBatchMutationId = null;
+      const hadRetryState = retryCount > 0 || retryTimer !== null;
+      clearRetryTimer();
+      retryCount = 0;
       if (status === 'error') {
         lastErrorCode = null;
         status = pendingMap.size > 0 ? 'pending' : 'idle';
         emit();
+      } else if (hadRetryState) {
+        emit();
       }
     },
+    notifyOnline,
+    retryNow,
     flushNow,
     getSnapshot,
     dispose: () => {
       disposed = true;
       clearDebounce();
+      clearRetryTimer();
     },
   };
 }
