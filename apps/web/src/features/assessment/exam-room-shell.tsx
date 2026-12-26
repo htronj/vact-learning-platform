@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 import { Icon } from '../../components/icon';
 import { MathText } from '../../components/math-text';
 import { Modal } from '../workspace/workspace';
+import type { AutosaveQueueStatus } from './attempt-autosave-queue';
+import { ExamAutosaveStatus } from './exam-autosave-status';
 import { ExamNavigationBar, ExamProgressStrip } from './exam-navigation-bar';
 import { ExamQuestionOptions } from './exam-question-options';
 import { ExamQuestionPalette } from './exam-question-palette';
@@ -50,6 +52,10 @@ export type ExamRoomShellProps = {
   onAutoSubmit?: (answers: ExamAnswerMap) => void;
   getMonotonicNow?: () => number;
   timerText?: string;
+  autosaveStatus?: AutosaveQueueStatus;
+  autosaveErrorCode?: string | null;
+  autosaveRetryCount?: number;
+  onRetryAutosave?: () => void;
   dark?: boolean;
   onToggleTheme?: () => void;
   headerActions?: ReactNode;
@@ -79,6 +85,10 @@ export function ExamRoomShell({
   onAutoSubmit,
   getMonotonicNow,
   timerText,
+  autosaveStatus,
+  autosaveErrorCode,
+  autosaveRetryCount,
+  onRetryAutosave,
   dark = false,
   onToggleTheme,
   headerActions,
@@ -441,6 +451,14 @@ export function ExamRoomShell({
             >
               <Icon name={dark ? 'sun' : 'moon'} />
             </button>
+          )}
+          {autosaveStatus !== undefined && (
+            <ExamAutosaveStatus
+              status={autosaveStatus}
+              errorCode={autosaveErrorCode}
+              retryCount={autosaveRetryCount}
+              onRetry={onRetryAutosave}
+            />
           )}
           <span
             className={`badge ${warningLevel === 'one-minute' || warningLevel === 'expired' ? 'danger' : 'warning'} exam-numeric`}
