@@ -12,6 +12,11 @@ import {
   QuestionRequestError,
 } from './question-api';
 import { parseQuestionImportCsv } from './question-import-csv';
+import {
+  buildQuestionImportTemplateXlsx,
+  parseQuestionImportXlsx,
+  QUESTION_IMPORT_XLSX_TEMPLATE_FILENAME,
+} from './question-import-xlsx';
 import { QuestionImportPanel } from './question-import-panel';
 
 function escapeHtml(value: string): string {
@@ -27,9 +32,13 @@ describe('T028.1 & T028.3 QuestionImportPanel', () => {
     const html = renderToStaticMarkup(<QuestionImportPanel />);
 
     expect(html).toContain('Tải file mẫu CSV (.csv)');
+    expect(html).toContain('Tải file mẫu Excel (.xlsx)');
     expect(html).toContain('type="file"');
-    expect(html).toContain('accept=".csv,text/csv"');
+    expect(html).toContain(
+      'accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"',
+    );
     expect(html).toContain(QUESTION_IMPORT_TEMPLATE_FILENAME);
+    expect(html).toContain(QUESTION_IMPORT_XLSX_TEMPLATE_FILENAME);
     expect(html).toContain('role="region"');
     expect(html).toContain('tabindex="0"');
 
@@ -247,5 +256,68 @@ describe('T028.1 & T028.3 QuestionImportPanel', () => {
         },
       }),
     );
+
+    const xlsxBytes = buildQuestionImportTemplateXlsx();
+    const copy = new Uint8Array(xlsxBytes.byteLength);
+    copy.set(xlsxBytes);
+    const xlsxResult = await parseQuestionImportXlsx(copy.buffer);
+    const xlsxHtml = renderToStaticMarkup(
+      <QuestionImportPanel
+        initialPreview={{
+          fileName: QUESTION_IMPORT_XLSX_TEMPLATE_FILENAME,
+          sourceFormat: 'xlsx',
+          result: xlsxResult,
+        }}
+      />,
+    );
+    expect(xlsxHtml).toContain(QUESTION_IMPORT_XLSX_TEMPLATE_FILENAME);
+    expect(xlsxHtml).toContain('hợp lệ hoàn toàn');
+    expect(xlsxHtml).toContain('Nhập bản nháp (4 câu)');
+  });
+
+  it('forwards sourceFormat xlsx to the import API', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      Response.json(
+        {
+          jobId: '00000000-0000-4000-8000-000000002861',
+          replayed: false,
+          totalRows: 1,
+          createdCount: 1,
+          skippedCount: 0,
+          createdQuestionIds: ['00000000-0000-4000-8000-000000002862'],
+          skippedRowNumbers: [],
+        },
+        { status: 201 },
+      ),
+    );
+
+    await importQuestionDrafts(
+      {
+        idempotencyKey: 'import-xlsx-key',
+        fileName: QUESTION_IMPORT_XLSX_TEMPLATE_FILENAME,
+        sourceFormat: 'xlsx',
+        items: [
+          {
+            rowNumber: 2,
+            externalCode: null,
+            subjectCode: 'math',
+            topicLabel: 'Đại số',
+            difficulty: 'easy',
+            content: 'Tính $1 + 1$.',
+            options: ['1', '2'],
+            correctOptionIndex: 2,
+            explanation: null,
+            groupCode: null,
+          },
+        ],
+      },
+      async () => 'teacher-token',
+    );
+
+    const requestInit = fetchMock.mock.calls[0]?.[1];
+    const parsedBody = JSON.parse(String(requestInit?.body)) as {
+      sourceFormat: string;
+    };
+    expect(parsedBody.sourceFormat).toBe('xlsx');
   });
 });
