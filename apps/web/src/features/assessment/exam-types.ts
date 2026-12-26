@@ -58,6 +58,8 @@ export type ExamAttemptSnapshot = {
   mode: ExamMode;
   durationMinutes: number;
   maxScore: number;
+  serverNow?: string;
+  expiresAt?: string | null;
   isSample?: boolean;
   sections: readonly ExamSection[];
   groups: readonly ExamStimulusGroup[];

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Icon } from '../../components/icon';
 import { MathText } from '../../components/math-text';
@@ -22,7 +22,13 @@ import {
 } from './exam-state';
 import { ExamStimulusPanel } from './exam-stimulus-panel';
 import { ExamSubmitDialog, ExamSubmittedSummary } from './exam-submit-dialog';
+import {
+  createAutoSubmitCoordinator,
+  getCountdownWarningBanner,
+  getCountdownWarningLevel,
+} from './exam-timer-policy';
 import type { ExamAttemptSnapshot, ExamQuestion } from './exam-types';
+import { useAttemptCountdown } from './use-attempt-countdown';
 
 function formatDuration(minutes: number) {
   const safeMinutes = Math.max(0, Math.floor(minutes));
@@ -41,6 +47,8 @@ export type ExamRoomShellProps = {
   initialConfirmSubmitOpen?: boolean;
   initialSubmitted?: boolean;
   onSubmitAttempt?: (answers: ExamAnswerMap) => void;
+  onAutoSubmit?: (answers: ExamAnswerMap) => void;
+  getMonotonicNow?: () => number;
   timerText?: string;
   dark?: boolean;
   onToggleTheme?: () => void;
@@ -68,6 +76,8 @@ export function ExamRoomShell({
   initialConfirmSubmitOpen = false,
   initialSubmitted = false,
   onSubmitAttempt,
+  onAutoSubmit,
+  getMonotonicNow,
   timerText,
   dark = false,
   onToggleTheme,
@@ -96,7 +106,51 @@ export function ExamRoomShell({
   const activeOrder = controlledOrder ?? uncontrolledOrder;
   const activeAnswers = controlledAnswers ?? uncontrolledAnswers;
   const activeMarkedIds = controlledMarkedIds ?? uncontrolledMarkedIds;
-  const isLocked = locked || submitted;
+  const countdown = useAttemptCountdown({
+    serverNow: attempt.serverNow ?? '',
+    expiresAt:
+      attempt.serverNow !== undefined ? (attempt.expiresAt ?? null) : null,
+    getMonotonicNow,
+  });
+  const warningLevel = countdown.isTimed
+    ? getCountdownWarningLevel(countdown.remainingMs)
+    : 'none';
+  const warningBanner = getCountdownWarningBanner(warningLevel);
+  const isExpired = countdown.isExpired;
+  const isLocked = locked || submitted || isExpired;
+
+  const answersRef = useRef(activeAnswers);
+  const autoSubmitHandlerRef = useRef(onAutoSubmit ?? onSubmitAttempt);
+  const autoSubmitCoordinatorRef = useRef<ReturnType<
+    typeof createAutoSubmitCoordinator
+  > | null>(null);
+
+  useEffect(() => {
+    answersRef.current = activeAnswers;
+  }, [activeAnswers]);
+
+  useEffect(() => {
+    autoSubmitHandlerRef.current = onAutoSubmit ?? onSubmitAttempt;
+  }, [onAutoSubmit, onSubmitAttempt]);
+
+  const hasAutoSubmitHandler = Boolean(onAutoSubmit ?? onSubmitAttempt);
+
+  useEffect(() => {
+    if (!autoSubmitCoordinatorRef.current) {
+      autoSubmitCoordinatorRef.current = createAutoSubmitCoordinator();
+    }
+    if (!isExpired) {
+      autoSubmitCoordinatorRef.current.reset();
+      return;
+    }
+    if (submitted) return;
+    setPaletteOpen((open) => (open ? false : open));
+    setConfirmSubmitOpen((open) => (open ? false : open));
+    if (!hasAutoSubmitHandler) return;
+    autoSubmitCoordinatorRef.current.tryTrigger(attempt.attemptId, true, () => {
+      autoSubmitHandlerRef.current?.(answersRef.current);
+    });
+  }, [attempt.attemptId, hasAutoSubmitHandler, isExpired, submitted]);
   const currentQuestion =
     attempt.questions.find((item) => item.order === activeOrder) ??
     attempt.questions[0];
@@ -369,7 +423,9 @@ export function ExamRoomShell({
           <div className="exam-title-inline">
             <h1>{attempt.title}</h1>
             <span className="muted small exam-mode-meta">
-              {attempt.mode === 'exam' ? 'Chế độ phòng thi' : 'Chế độ luyện tập'}
+              {attempt.mode === 'exam'
+                ? 'Chế độ phòng thi'
+                : 'Chế độ luyện tập'}
               {attempt.isSample ? ' · Đề mẫu' : ''} · {attempt.questions.length}{' '}
               câu
             </span>
@@ -387,11 +443,14 @@ export function ExamRoomShell({
             </button>
           )}
           <span
-            className="badge warning exam-numeric"
+            className={`badge ${warningLevel === 'one-minute' || warningLevel === 'expired' ? 'danger' : 'warning'} exam-numeric`}
             aria-label="Thời gian làm bài"
+            data-timer-warning={warningLevel}
           >
             <Icon name="timer" size={15} />
-            {timerText ?? formatDuration(attempt.durationMinutes)}
+            {countdown.isTimed
+              ? countdown.formattedTime
+              : (timerText ?? formatDuration(attempt.durationMinutes))}
           </span>
           <button
             type="button"
@@ -431,6 +490,16 @@ export function ExamRoomShell({
 
       <div className="exam-grid">
         <section className="stack" aria-label="Vùng câu hỏi">
+          {warningBanner && (
+            <div
+              key={warningLevel}
+              className={`feedback ${warningBanner.tone}`}
+              role={warningBanner.role}
+              data-timer-banner={warningLevel}
+            >
+              {warningBanner.text}
+            </div>
+          )}
           <ExamProgressStrip
             progress={progress}
             currentOrder={currentQuestion.order}
@@ -457,7 +526,7 @@ export function ExamRoomShell({
         </Modal>
       )}
 
-      {confirmSubmitOpen && (
+      {confirmSubmitOpen && !isExpired && (
         <ExamSubmitDialog
           attemptTitle={attempt.title}
           progress={progress}
