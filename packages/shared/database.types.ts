@@ -628,6 +628,170 @@ export type Database = {
           },
         ];
       };
+      exam_questions: {
+        Row: {
+          exam_section_id: string;
+          id: string;
+          points: number;
+          question_version_id: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          exam_section_id: string;
+          id?: string;
+          points: number;
+          question_version_id: string;
+          sort_order: number;
+        };
+        Update: {
+          exam_section_id?: string;
+          id?: string;
+          points?: number;
+          question_version_id?: string;
+          sort_order?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'exam_questions_exam_section_id_fkey';
+            columns: ['exam_section_id'];
+            isOneToOne: false;
+            referencedRelation: 'exam_sections';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'exam_questions_question_version_id_fkey';
+            columns: ['question_version_id'];
+            isOneToOne: false;
+            referencedRelation: 'question_versions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      exam_sections: {
+        Row: {
+          exam_version_id: string;
+          id: string;
+          sort_order: number;
+          subject_id: string;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          exam_version_id: string;
+          id?: string;
+          sort_order: number;
+          subject_id: string;
+          title: string;
+        };
+        Update: {
+          exam_version_id?: string;
+          id?: string;
+          sort_order?: number;
+          subject_id?: string;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'exam_sections_exam_version_id_fkey';
+            columns: ['exam_version_id'];
+            isOneToOne: false;
+            referencedRelation: 'exam_versions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'exam_sections_subject_id_fkey';
+            columns: ['subject_id'];
+            isOneToOne: false;
+            referencedRelation: 'subjects';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      exam_versions: {
+        Row: {
+          created_at: string;
+          duration_minutes: number | null;
+          exam_id: string;
+          id: string;
+          published_at: string | null;
+          scoring_method: string;
+          version_no: number;
+          version_status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          duration_minutes?: number | null;
+          exam_id: string;
+          id?: string;
+          published_at?: string | null;
+          scoring_method?: string;
+          version_no?: number;
+          version_status?: string;
+        };
+        Update: {
+          created_at?: string;
+          duration_minutes?: number | null;
+          exam_id?: string;
+          id?: string;
+          published_at?: string | null;
+          scoring_method?: string;
+          version_no?: number;
+          version_status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'exam_versions_exam_id_fkey';
+            columns: ['exam_id'];
+            isOneToOne: false;
+            referencedRelation: 'exams';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      exams: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          description: string | null;
+          exam_type: string;
+          id: string;
+          status: string;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string;
+          description?: string | null;
+          exam_type?: string;
+          id?: string;
+          status?: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          description?: string | null;
+          exam_type?: string;
+          id?: string;
+          status?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'exams_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
       lesson_progress: {
         Row: {
           completed_at: string | null;
