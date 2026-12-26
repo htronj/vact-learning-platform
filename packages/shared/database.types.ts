@@ -610,6 +610,7 @@ export type Database = {
           p_exam_id: string;
           p_exam_version_id?: string;
           p_mode?: string;
+          p_snapshot_order?: Json;
         };
         Returns: {
           attempt_id: string;

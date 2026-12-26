@@ -32,9 +32,9 @@ select ok(
     and not has_table_privilege('attempt_writer', 'core.attempt_questions', 'UPDATE')
     and not has_table_privilege('attempt_writer', 'core.attempt_answers', 'SELECT')
     and not has_table_privilege('attempt_writer', 'core.attempt_mutations', 'SELECT')
-    and has_function_privilege('authenticated', 'api.start_attempt(uuid, text, uuid)', 'EXECUTE')
-    and not has_function_privilege('anon', 'api.start_attempt(uuid, text, uuid)', 'EXECUTE')
-    and not has_function_privilege('service_role', 'api.start_attempt(uuid, text, uuid)', 'EXECUTE'),
+    and has_function_privilege('authenticated', 'api.start_attempt(uuid, text, uuid, jsonb)', 'EXECUTE')
+    and not has_function_privilege('anon', 'api.start_attempt(uuid, text, uuid, jsonb)', 'EXECUTE')
+    and not has_function_privilege('service_role', 'api.start_attempt(uuid, text, uuid, jsonb)', 'EXECUTE'),
   'attempt_writer has minimal read/insert grants with zero auth/answer-key/explanation/hint/UPDATE/DELETE access'
 );
 
