@@ -19,8 +19,12 @@ select ok(
     and not has_any_column_privilege('attempt_grader', 'private.question_answer_keys', 'INSERT')
     and not has_any_column_privilege('attempt_grader', 'private.question_answer_keys', 'UPDATE')
     and not has_table_privilege('attempt_grader', 'private.question_answer_keys', 'DELETE')
-    and not has_any_column_privilege('attempt_grader', 'core.attempt_answers', 'INSERT')
-    and not has_any_column_privilege('attempt_grader', 'core.attempt_answers', 'UPDATE')
+    and has_column_privilege('attempt_grader', 'core.attempt_answers', 'is_correct', 'UPDATE')
+    and has_column_privilege('attempt_grader', 'core.attempt_answers', 'awarded_points', 'UPDATE')
+    and not has_column_privilege('attempt_grader', 'core.attempt_answers', 'selected_option_id', 'UPDATE')
+    and not has_column_privilege('attempt_grader', 'core.attempt_answers', 'is_marked', 'UPDATE')
+    and not has_column_privilege('attempt_grader', 'core.attempt_answers', 'time_spent_seconds', 'UPDATE')
+    and not has_column_privilege('attempt_grader', 'core.attempt_answers', 'answered_at', 'UPDATE')
     and not has_table_privilege('attempt_grader', 'core.attempt_answers', 'DELETE')
     and not has_any_column_privilege('attempt_grader', 'core.attempt_mutations', 'UPDATE')
     and not has_table_privilege('attempt_grader', 'core.attempt_mutations', 'DELETE')
@@ -225,7 +229,7 @@ select throws_ok(
   '55000', 'mutation payload conflict', 'reusing the post-grading mutation_id with different hash raises 55000'
 );
 
--- 15-16. core.attempts persists GRADED, attempt_answers stays untouched, and receipt leaks zero secrets.
+-- 15-16. core.attempts persists GRADED, attempt_answers is populated, and receipt leaks zero secrets.
 reset role;
 reset request.jwt.claims;
 
@@ -236,7 +240,7 @@ select results_eq(
 );
 
 select ok(
-  (select count(*)::integer from core.attempt_answers aa join core.attempt_questions aq on aq.id = aa.attempt_question_id where aq.attempt_id = current_setting('test.attempt_id')::uuid and (aa.is_correct is not null or aa.awarded_points is not null)) = 0
+  (select count(*)::integer from core.attempt_answers aa join core.attempt_questions aq on aq.id = aa.attempt_question_id where aq.attempt_id = current_setting('test.attempt_id')::uuid and aa.is_correct is not null and aa.awarded_points is not null) = 36
     and not exists (
       select 1
       from core.attempt_mutations m
@@ -244,7 +248,7 @@ select ok(
         and m.operation = 'SUBMIT'
         and (m.result ? 'correct_option_id' or m.result ? 'selected_option_id' or m.result ? 'explanation' or m.result ? 'hint')
     ),
-  'T037.1 leaves attempt_answers grading columns null (T037.2 scope) and stores zero secrets in SUBMIT receipt'
+  'T037.2 populates is_correct/awarded_points for all 36 attempt_answers rows and stores zero secrets in SUBMIT receipt'
 );
 
 -- 17. All-blank attempt scores 0.00 / 360.00 with blank_count = 36.
