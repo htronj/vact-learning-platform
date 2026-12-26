@@ -6,6 +6,9 @@ import {
   resolveAttemptRpcError,
   type AttemptErrorCode,
   type AttemptMode,
+  type SaveAttemptAnswerItem,
+  type SaveAttemptAnswersBody,
+  type SaveAttemptAnswersResponse,
   type StartAttemptBody,
   type StartAttemptResponse,
   type StudentAttemptPayload,
@@ -194,6 +197,52 @@ export async function computeStartPayloadHash(input: {
   ).join('');
 }
 
+export async function computeSavePayloadHash(input: {
+  expectedRevision: number;
+  items: readonly SaveAttemptAnswerItem[];
+}): Promise<string> {
+  const normalizedItems = [...input.items]
+    .map((item) => ({
+      attemptQuestionId: item.attemptQuestionId.toLowerCase(),
+      selectedOptionId: item.selectedOptionId
+        ? item.selectedOptionId.toLowerCase()
+        : null,
+      isMarked: item.isMarked,
+      timeSpentSeconds: item.timeSpentSeconds ?? null,
+    }))
+    .sort((a, b) =>
+      a.attemptQuestionId < b.attemptQuestionId
+        ? -1
+        : a.attemptQuestionId > b.attemptQuestionId
+          ? 1
+          : 0,
+    );
+
+  const canonical = JSON.stringify({
+    expectedRevision: input.expectedRevision,
+    items: normalizedItems,
+  });
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(canonical),
+  );
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+}
+
+const saveAttemptAnswersRowSchema = z
+  .object({
+    outcome: z.enum(['SAVED', 'EXPIRED']),
+    attempt_id: z.string().uuid(),
+    status: attemptStatusSchema,
+    revision: z.number().int().min(0),
+    server_now: z.string().datetime({ offset: true }),
+    saved_count: z.number().int().min(0),
+    is_replay: z.boolean(),
+  })
+  .strict();
+
 export function createAttemptStore(
   env: SupabaseBindings | undefined,
   accessToken: string,
@@ -301,6 +350,59 @@ export function createAttemptStore(
         return { ok: false, kind: 'unavailable' };
       }
       return { ok: true, data: parsed.data };
+    },
+
+    async saveAttemptAnswers(
+      attemptId: string,
+      body: SaveAttemptAnswersBody,
+    ): Promise<AttemptResult<SaveAttemptAnswersResponse>> {
+      const payloadHash = await computeSavePayloadHash({
+        expectedRevision: body.expectedRevision,
+        items: body.items,
+      });
+      const rpcItems = body.items.map((item) => ({
+        attempt_question_id: item.attemptQuestionId,
+        selected_option_id: item.selectedOptionId,
+        is_marked: item.isMarked,
+        ...(item.timeSpentSeconds !== undefined
+          ? { time_spent_seconds: item.timeSpentSeconds }
+          : {}),
+      }));
+
+      const { data, error } = await client.rpc('save_attempt_answers', {
+        p_attempt_id: attemptId,
+        p_expected_revision: body.expectedRevision,
+        p_items: rpcItems,
+        p_mutation_id: body.mutationId,
+        p_payload_hash: payloadHash,
+      });
+
+      if (error) {
+        return { ok: false, kind: resolveAttemptRpcError(error) };
+      }
+
+      const row = Array.isArray(data) ? data[0] : data;
+      const parsed = saveAttemptAnswersRowSchema.safeParse(row);
+      if (!parsed.success) {
+        return { ok: false, kind: 'unavailable' };
+      }
+
+      if (parsed.data.outcome === 'EXPIRED') {
+        // The RPC already committed EXPIRED status without writing late answers.
+        return { ok: false, kind: 'ATTEMPT_EXPIRED' };
+      }
+
+      return {
+        ok: true,
+        data: {
+          attemptId: parsed.data.attempt_id,
+          status: parsed.data.status,
+          revision: parsed.data.revision,
+          serverNow: parsed.data.server_now,
+          savedCount: parsed.data.saved_count,
+          isReplay: parsed.data.is_replay,
+        },
+      };
     },
   };
 }

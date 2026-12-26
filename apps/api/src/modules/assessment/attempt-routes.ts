@@ -3,6 +3,8 @@ import {
   ATTEMPT_ERRORS,
   attemptIdParamsSchema,
   problemDetailsSchema,
+  saveAttemptAnswersBodySchema,
+  saveAttemptAnswersResponseSchema,
   startAttemptBodySchema,
   startAttemptHeadersSchema,
   startAttemptResponseSchema,
@@ -92,6 +94,30 @@ function mapGetAttemptFailure(c: AttemptContext, kind: AttemptFailure) {
       'ATTEMPT_NOT_FOUND',
       ATTEMPT_ERRORS.ATTEMPT_NOT_FOUND.title,
     );
+  }
+  return unavailable(c);
+}
+
+function mapSaveAttemptFailure(c: AttemptContext, kind: AttemptFailure) {
+  if (kind === 'invalid') {
+    return invalidAttempt(c);
+  }
+  if (kind === 'ATTEMPT_NOT_FOUND' || kind === 'ATTEMPT_EXAM_NOT_FOUND') {
+    return problem(
+      c,
+      404,
+      'ATTEMPT_NOT_FOUND',
+      ATTEMPT_ERRORS.ATTEMPT_NOT_FOUND.title,
+    );
+  }
+  if (isAttemptErrorCode(kind)) {
+    const spec = ATTEMPT_ERRORS[kind];
+    switch (spec.status) {
+      case 403:
+        return problem(c, 403, kind, spec.title);
+      case 409:
+        return problem(c, 409, kind, spec.title);
+    }
   }
   return unavailable(c);
 }
@@ -273,6 +299,98 @@ attemptRoutes.openapi(
       const result = await store.getAttemptPayload(attemptId);
       if (!result.ok) {
         return mapGetAttemptFailure(c, result.kind);
+      }
+      return c.json(result.data, 200);
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      return unavailable(c);
+    }
+  },
+);
+
+attemptRoutes.openapi(
+  createRoute({
+    method: 'put',
+    path: '/api/v1/attempts/{attemptId}/answers',
+    summary:
+      'Atomically save a batch of learner answers and flags with optimistic revision and mutation receipt',
+    middleware: [requireBearer] as const,
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: attemptIdParamsSchema,
+      body: {
+        required: true,
+        content: {
+          'application/json': { schema: saveAttemptAnswersBodySchema },
+        },
+      },
+    },
+    responses: {
+      200: {
+        description:
+          'Answers saved (or idempotent mutation replay returned stored receipt)',
+        content: {
+          'application/json': { schema: saveAttemptAnswersResponseSchema },
+        },
+      },
+      400: {
+        description:
+          'Invalid attempt ID, revision, mutationId, or answer items',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      401: {
+        description: 'Missing or invalid access token',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      403: {
+        description: 'Caller does not have an assigned role',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      404: {
+        description:
+          'Attempt not found (also returned for another user attempt)',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      409: {
+        description:
+          'Revision conflict, mutation payload conflict, finalized attempt, or committed expiry',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      415: {
+        description: 'Unsupported Media Type (expected application/json)',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      503: {
+        description: 'Attempts temporarily unavailable',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+    },
+  }),
+  async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const store = createAttemptStore(c.env, c.var.accessToken);
+    if (!store) return unavailable(c);
+
+    try {
+      const { attemptId } = c.req.valid('param');
+      const body = c.req.valid('json');
+      const result = await store.saveAttemptAnswers(attemptId, body);
+      if (!result.ok) {
+        return mapSaveAttemptFailure(c, result.kind);
       }
       return c.json(result.data, 200);
     } catch (error) {
