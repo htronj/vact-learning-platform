@@ -7,14 +7,15 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select plan(13);
 
--- 1. Function signature replaced cleanly: 4-arg exists with least privilege, 3-arg removed.
+-- 1. Function signature replaced cleanly: 6-arg exists with least privilege, 3-arg and 4-arg removed.
 select ok(
   to_regprocedure('api.start_attempt(uuid, text, uuid)') is null
-    and to_regprocedure('api.start_attempt(uuid, text, uuid, jsonb)') is not null
-    and has_function_privilege('authenticated', 'api.start_attempt(uuid, text, uuid, jsonb)', 'EXECUTE')
-    and not has_function_privilege('anon', 'api.start_attempt(uuid, text, uuid, jsonb)', 'EXECUTE')
-    and not has_function_privilege('service_role', 'api.start_attempt(uuid, text, uuid, jsonb)', 'EXECUTE'),
-  '4-arg api.start_attempt replaces 3-arg signature with EXECUTE restricted to authenticated'
+    and to_regprocedure('api.start_attempt(uuid, text, uuid, jsonb)') is null
+    and to_regprocedure('api.start_attempt(uuid, text, uuid, jsonb, text, text)') is not null
+    and has_function_privilege('authenticated', 'api.start_attempt(uuid, text, uuid, jsonb, text, text)', 'EXECUTE')
+    and not has_function_privilege('anon', 'api.start_attempt(uuid, text, uuid, jsonb, text, text)', 'EXECUTE')
+    and not has_function_privilege('service_role', 'api.start_attempt(uuid, text, uuid, jsonb, text, text)', 'EXECUTE'),
+  '6-arg api.start_attempt replaces older signatures with EXECUTE restricted to authenticated'
 );
 
 -- Build valid shuffled (reversed sections & reversed options, keeping groups contiguous)
