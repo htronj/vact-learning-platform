@@ -7,6 +7,8 @@ import {
   type AuthoringQuestion,
   type AuthoringQuestionsResponse,
   type CreateQuestionVersionResponse,
+  type ImportQuestionDraftsBody,
+  type ImportQuestionDraftsResponse,
   type PublishQuestionResponse,
   type QuestionPublishErrorCode,
   type QuestionVersion,
@@ -138,6 +140,28 @@ const publishQuestionRowSchema = z
     }),
   );
 
+const importQuestionDraftsRowSchema = z
+  .object({
+    job_id: z.string().uuid(),
+    replayed: z.boolean(),
+    total_rows: z.number().int().nonnegative(),
+    created_count: z.number().int().nonnegative(),
+    skipped_count: z.number().int().nonnegative(),
+    created_question_ids: z.array(z.string().uuid()),
+    skipped_row_numbers: z.array(z.number().int().positive()),
+  })
+  .transform(
+    (row): ImportQuestionDraftsResponse => ({
+      jobId: row.job_id,
+      replayed: row.replayed,
+      totalRows: row.total_rows,
+      createdCount: row.created_count,
+      skippedCount: row.skipped_count,
+      createdQuestionIds: row.created_question_ids,
+      skippedRowNumbers: row.skipped_row_numbers,
+    }),
+  );
+
 export type QuestionFailure =
   | 'forbidden'
   | 'missing'
@@ -166,6 +190,7 @@ function mapRpcError(error: PostgrestError): QuestionFailure {
     case '23503':
       return 'subject_conflict';
     case '22023':
+    case '22003':
     case '23514':
     case '23502':
       return 'invalid';
@@ -283,6 +308,22 @@ export function createQuestionStore(
       }
       const first = Array.isArray(data) ? data[0] : data;
       const parsed = publishQuestionRowSchema.safeParse(first);
+      return parsed.success
+        ? { kind: 'ok', data: parsed.data }
+        : { kind: 'unavailable' };
+    },
+    async importDrafts(
+      input: ImportQuestionDraftsBody,
+    ): Promise<QuestionResult<ImportQuestionDraftsResponse>> {
+      const { data, error } = await client.rpc('import_question_drafts', {
+        p_idempotency_key: input.idempotencyKey,
+        p_file_name: input.fileName,
+        p_source_format: input.sourceFormat,
+        p_items: input.items,
+      });
+      if (error) return { kind: mapRpcError(error) };
+      const first = Array.isArray(data) ? data[0] : data;
+      const parsed = importQuestionDraftsRowSchema.safeParse(first);
       return parsed.success
         ? { kind: 'ok', data: parsed.data }
         : { kind: 'unavailable' };

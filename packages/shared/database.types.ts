@@ -387,6 +387,23 @@ export type Database = {
         }[];
       };
       has_current_role: { Args: { role_name: string }; Returns: boolean };
+      import_question_drafts: {
+        Args: {
+          p_file_name: string;
+          p_idempotency_key: string;
+          p_items: Json;
+          p_source_format: string;
+        };
+        Returns: {
+          created_count: number;
+          created_question_ids: string[];
+          job_id: string;
+          replayed: boolean;
+          skipped_count: number;
+          skipped_row_numbers: number[];
+          total_rows: number;
+        }[];
+      };
       list_authoring_questions: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -560,6 +577,57 @@ export type Database = {
   };
   core: {
     Tables: {
+      content_import_jobs: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          created_count: number;
+          file_name: string;
+          id: string;
+          idempotency_key: string;
+          result_summary: NonNullable<Json>;
+          skipped_count: number;
+          source_format: string;
+          status: string;
+          total_rows: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          created_count?: number;
+          file_name: string;
+          id?: string;
+          idempotency_key: string;
+          result_summary?: NonNullable<Json>;
+          skipped_count?: number;
+          source_format?: string;
+          status?: string;
+          total_rows: number;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          created_count?: number;
+          file_name?: string;
+          id?: string;
+          idempotency_key?: string;
+          result_summary?: NonNullable<Json>;
+          skipped_count?: number;
+          source_format?: string;
+          status?: string;
+          total_rows?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'content_import_jobs_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
       lesson_progress: {
         Row: {
           completed_at: string | null;
@@ -799,6 +867,66 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'profiles';
             referencedColumns: ['user_id'];
+          },
+        ];
+      };
+      question_import_fingerprints: {
+        Row: {
+          content_hash: string;
+          created_at: string;
+          created_by: string;
+          external_code: string | null;
+          import_job_id: string;
+          question_id: string;
+          subject_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          content_hash: string;
+          created_at?: string;
+          created_by: string;
+          external_code?: string | null;
+          import_job_id: string;
+          question_id: string;
+          subject_id: string;
+        };
+        Update: {
+          content_hash?: string;
+          created_at?: string;
+          created_by?: string;
+          external_code?: string | null;
+          import_job_id?: string;
+          question_id?: string;
+          subject_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'question_import_fingerprints_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+          {
+            foreignKeyName: 'question_import_fingerprints_import_job_id_fkey';
+            columns: ['import_job_id'];
+            isOneToOne: false;
+            referencedRelation: 'content_import_jobs';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'question_import_fingerprints_question_id_fkey';
+            columns: ['question_id'];
+            isOneToOne: true;
+            referencedRelation: 'questions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'question_import_fingerprints_subject_id_fkey';
+            columns: ['subject_id'];
+            isOneToOne: false;
+            referencedRelation: 'subjects';
+            referencedColumns: ['id'];
           },
         ];
       };

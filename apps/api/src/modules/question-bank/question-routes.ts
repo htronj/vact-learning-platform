@@ -2,6 +2,8 @@ import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import {
   authoringQuestionsResponseSchema,
   createQuestionVersionResponseSchema,
+  importQuestionDraftsBodySchema,
+  importQuestionDraftsResponseSchema,
   problemDetailsSchema,
   publishQuestionResponseSchema,
   QUESTION_PUBLISH_ERRORS,
@@ -451,6 +453,85 @@ questionRoutes.openapi(
         return problem(c, entry.status, result.code, entry.title);
       }
       return unavailable(c);
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      return unavailable(c);
+    }
+  },
+);
+
+const MAX_IMPORT_REQUEST_BYTES = 4 * 1024 * 1024;
+
+questionRoutes.openapi(
+  createRoute({
+    method: 'post',
+    path: '/api/v1/admin/questions/import',
+    summary:
+      'Import validated question rows as drafts atomically with idempotency and hash deduplication',
+    middleware: [
+      ...authoringAuth,
+      async (c, next) => {
+        const rawLength = c.req.header('content-length');
+        if (rawLength !== undefined) {
+          const parsedLength = Number(rawLength);
+          if (
+            Number.isFinite(parsedLength) &&
+            parsedLength > MAX_IMPORT_REQUEST_BYTES
+          ) {
+            return problem(
+              c,
+              400,
+              'INVALID_QUESTION_INPUT',
+              'Import payload exceeds 4 MB limit',
+            );
+          }
+        }
+        await next();
+      },
+    ] as const,
+    security: [{ bearerAuth: [] }],
+    request: {
+      body: {
+        required: true,
+        content: {
+          'application/json': { schema: importQuestionDraftsBodySchema },
+        },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Replayed idempotent import job result',
+        content: {
+          'application/json': { schema: importQuestionDraftsResponseSchema },
+        },
+      },
+      201: {
+        description: 'Created bulk question draft import job',
+        content: {
+          'application/json': { schema: importQuestionDraftsResponseSchema },
+        },
+      },
+      ...commonErrors,
+    },
+  }),
+  async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const store = getStore(c);
+    if (!store) return unavailable(c);
+
+    try {
+      const body = c.req.valid('json');
+      const result = await store.importDrafts(body);
+      if (result.kind !== 'ok') {
+        if (result.kind === 'forbidden') {
+          return problem(c, 403, 'FORBIDDEN', 'Insufficient permissions');
+        }
+        if (result.kind === 'invalid') {
+          return invalidQuestion(c);
+        }
+        return unavailable(c);
+      }
+      return c.json(result.data, result.data.replayed ? 200 : 201);
     } catch (error) {
       if (error instanceof HTTPException) throw error;
       return unavailable(c);
