@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AuthoringQuestion, SaveQuestionDraftBody } from '@vact/contracts';
 import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { Icon } from '../../components/icon';
 import { PageHeader } from '../workspace/workspace';
 import {
@@ -21,6 +22,7 @@ import {
   type QuestionDraftState,
 } from './question-draft-state';
 import { QuestionGroupPanel } from './question-group-panel';
+import { QuestionImportPanel } from './question-import-panel';
 import { difficultyLabels, statusLabels } from './question-preview-types';
 import { QuestionPublishPanel } from './question-publish-panel';
 import { QuestionVersionHistory } from './question-version-history';
@@ -75,11 +77,33 @@ function hasDraftChanges(
  * Teacher/Admin question bank workspace (T023.4): lists authored questions and
  * provides the draft editor form with live exam-faithful LaTeX preview.
  */
-export function QuestionBankPage() {
+export type QuestionBankTab = 'questions' | 'groups' | 'import';
+
+export function QuestionBankPage({
+  initialTab = 'questions',
+}: {
+  initialTab?: QuestionBankTab;
+} = {}) {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<'questions' | 'groups'>(
-    'questions',
-  );
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState<QuestionBankTab>(initialTab);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
+  const baseQuestionsPath = location.pathname.replace(/\/import\/?$/, '');
+  const handleSelectTab = (tab: QuestionBankTab) => {
+    setActiveTab(tab);
+    if (tab === 'import') {
+      if (!location.pathname.endsWith('/import')) {
+        void navigate(`${baseQuestionsPath}/import`);
+      }
+    } else if (location.pathname.endsWith('/import')) {
+      void navigate(baseQuestionsPath);
+    }
+  };
   const [selectedQuestion, setSelectedQuestion] =
     useState<AuthoringQuestion | null>(null);
   const [draftState, setDraftState] = useState<QuestionDraftState>(() =>
@@ -118,7 +142,8 @@ export function QuestionBankPage() {
     (a, b) => b.versionNo - a.versionNo,
   );
   const latestVersion = versions[0];
-  const activeVersionNo = latestVersion?.versionNo ?? selectedQuestion?.versionNo;
+  const activeVersionNo =
+    latestVersion?.versionNo ?? selectedQuestion?.versionNo;
   const activeVersionStatus =
     latestVersion?.versionStatus ?? selectedQuestion?.status ?? 'draft';
   const defaultSubjectId = subjects[0]?.id ?? '';
@@ -133,7 +158,9 @@ export function QuestionBankPage() {
     ) {
       initializedSubjectRef.current = true;
       setDraftState((current) =>
-        current.subjectId ? current : { ...current, subjectId: defaultSubjectId },
+        current.subjectId
+          ? current
+          : { ...current, subjectId: defaultSubjectId },
       );
     }
   }, [defaultSubjectId, selectedQuestion]);
@@ -313,223 +340,235 @@ export function QuestionBankPage() {
         <button
           type="button"
           aria-pressed={activeTab === 'questions'}
-          onClick={() => setActiveTab('questions')}
+          onClick={() => handleSelectTab('questions')}
         >
           Câu hỏi đơn ({questions.length})
         </button>
         <button
           type="button"
           aria-pressed={activeTab === 'groups'}
-          onClick={() => setActiveTab('groups')}
+          onClick={() => handleSelectTab('groups')}
         >
           Nhóm dữ kiện chung
         </button>
+        <button
+          type="button"
+          aria-pressed={activeTab === 'import'}
+          onClick={() => handleSelectTab('import')}
+        >
+          Nhập hàng loạt
+        </button>
       </div>
 
-      {activeTab === 'groups' ? (
+      {activeTab === 'import' ? (
+        <QuestionImportPanel />
+      ) : activeTab === 'groups' ? (
         <QuestionGroupPanel questions={questions} />
       ) : (
         <>
+          {subjectsQuery.isError && (
+            <div className="card question-save-banner is-error" role="alert">
+              <div className="row">
+                <Icon name="alert" size={18} />
+                <span>
+                  Không tải được danh sách môn học. Kiểm tra kết nối và thử lại.
+                </span>
+              </div>
+              <button
+                type="button"
+                className="button small"
+                onClick={() => void subjectsQuery.refetch()}
+              >
+                <Icon name="refresh" size={16} />
+                <span>Tải lại môn học</span>
+              </button>
+            </div>
+          )}
 
-      {subjectsQuery.isError && (
-        <div className="card question-save-banner is-error" role="alert">
-          <div className="row">
-            <Icon name="alert" size={18} />
-            <span>
-              Không tải được danh sách môn học. Kiểm tra kết nối và thử lại.
-            </span>
-          </div>
-          <button
-            type="button"
-            className="button small"
-            onClick={() => void subjectsQuery.refetch()}
+          <section
+            className="card stack question-list-card"
+            aria-label="Danh sách câu hỏi đã soạn"
           >
-            <Icon name="refresh" size={16} />
-            <span>Tải lại môn học</span>
-          </button>
-        </div>
-      )}
+            <div className="between wrap">
+              <h2>Danh sách câu hỏi ({questions.length})</h2>
+              <button
+                type="button"
+                className="button small"
+                onClick={() => void questionsQuery.refetch()}
+                disabled={questionsQuery.isFetching}
+              >
+                <Icon name="refresh" size={16} />
+                <span>
+                  {questionsQuery.isFetching ? 'Đang tải…' : 'Làm mới'}
+                </span>
+              </button>
+            </div>
 
-      <section
-        className="card stack question-list-card"
-        aria-label="Danh sách câu hỏi đã soạn"
-      >
-        <div className="between wrap">
-          <h2>Danh sách câu hỏi ({questions.length})</h2>
-          <button
-            type="button"
-            className="button small"
-            onClick={() => void questionsQuery.refetch()}
-            disabled={questionsQuery.isFetching}
-          >
-            <Icon name="refresh" size={16} />
-            <span>{questionsQuery.isFetching ? 'Đang tải…' : 'Làm mới'}</span>
-          </button>
-        </div>
+            {questionsQuery.isPending && (
+              <p className="muted small" role="status">
+                Đang tải danh sách câu hỏi…
+              </p>
+            )}
 
-        {questionsQuery.isPending && (
-          <p className="muted small" role="status">
-            Đang tải danh sách câu hỏi…
-          </p>
-        )}
+            {questionsQuery.isError && (
+              <div className="question-save-banner is-error" role="alert">
+                <span>Không tải được danh sách câu hỏi. Vui lòng thử lại.</span>
+                <button
+                  type="button"
+                  className="button small"
+                  onClick={() => void questionsQuery.refetch()}
+                >
+                  Thử lại
+                </button>
+              </div>
+            )}
 
-        {questionsQuery.isError && (
-          <div className="question-save-banner is-error" role="alert">
-            <span>Không tải được danh sách câu hỏi. Vui lòng thử lại.</span>
-            <button
-              type="button"
-              className="button small"
-              onClick={() => void questionsQuery.refetch()}
-            >
-              Thử lại
-            </button>
-          </div>
-        )}
+            {questionsQuery.isSuccess && questions.length === 0 && (
+              <p className="muted small">
+                Chưa có câu hỏi nào. Sử dụng biểu mẫu bên dưới để tạo câu hỏi
+                nháp đầu tiên.
+              </p>
+            )}
 
-        {questionsQuery.isSuccess && questions.length === 0 && (
-          <p className="muted small">
-            Chưa có câu hỏi nào. Sử dụng biểu mẫu bên dưới để tạo câu hỏi nháp
-            đầu tiên.
-          </p>
-        )}
+            {questionsQuery.isSuccess && questions.length > 0 && (
+              <ul className="question-authoring-list">
+                {questions.map((item) => {
+                  const isSelected =
+                    selectedQuestion?.questionId === item.questionId;
+                  const subjectLabel =
+                    subjectNameById.get(item.subjectId) ?? 'Chuyên đề';
 
-        {questionsQuery.isSuccess && questions.length > 0 && (
-          <ul className="question-authoring-list">
-            {questions.map((item) => {
-              const isSelected =
-                selectedQuestion?.questionId === item.questionId;
-              const subjectLabel =
-                subjectNameById.get(item.subjectId) ?? 'Chuyên đề';
+                  return (
+                    <li key={item.questionId}>
+                      <button
+                        type="button"
+                        className={
+                          isSelected
+                            ? 'question-authoring-row is-selected'
+                            : 'question-authoring-row'
+                        }
+                        aria-current={isSelected ? 'true' : undefined}
+                        disabled={isMutating}
+                        onClick={() => handleSelectQuestion(item)}
+                      >
+                        <div className="question-authoring-row-meta">
+                          <span className="badge muted">{subjectLabel}</span>
+                          <span className="badge muted">
+                            {statusLabels[item.status]}
+                          </span>
+                          <span className="badge muted exam-numeric">
+                            v{item.versionNo}
+                          </span>
+                          {item.difficulty && (
+                            <span className="badge muted">
+                              {difficultyLabels[item.difficulty]}
+                            </span>
+                          )}
+                        </div>
+                        <p className="question-authoring-row-excerpt">
+                          {item.content}
+                        </p>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
 
-              return (
-                <li key={item.questionId}>
-                  <button
-                    type="button"
-                    className={
-                      isSelected
-                        ? 'question-authoring-row is-selected'
-                        : 'question-authoring-row'
-                    }
-                    aria-current={isSelected ? 'true' : undefined}
-                    disabled={isMutating}
-                    onClick={() => handleSelectQuestion(item)}
-                  >
-                    <div className="question-authoring-row-meta">
-                      <span className="badge muted">{subjectLabel}</span>
-                      <span className="badge muted">
-                        {statusLabels[item.status]}
-                      </span>
-                      <span className="badge muted exam-numeric">
-                        v{item.versionNo}
-                      </span>
-                      {item.difficulty && (
-                        <span className="badge muted">
-                          {difficultyLabels[item.difficulty]}
-                        </span>
-                      )}
-                    </div>
-                    <p className="question-authoring-row-excerpt">
-                      {item.content}
-                    </p>
-                  </button>
-                </li>
+          <QuestionDraftForm
+            key={`${selectedQuestion?.questionId ?? 'new-draft'}-${formKey}`}
+            state={draftState}
+            subjects={subjects}
+            questionId={selectedQuestion?.questionId}
+            versionNo={activeVersionNo}
+            status={activeVersionStatus}
+            readOnly={
+              selectedQuestion !== null &&
+              (!versionsQuery.isSuccess || activeVersionStatus !== 'draft')
+            }
+            saving={saveMutation.isPending}
+            creatingVersion={createVersionMutation.isPending}
+            saveError={saveError}
+            saveSuccess={saveMessage}
+            onChange={setDraftState}
+            onSubmit={handleSubmit}
+            onCreateVersion={
+              selectedQuestion &&
+              versionsQuery.isSuccess &&
+              activeVersionStatus === 'published' &&
+              !isMutating
+                ? () =>
+                    createVersionMutation.mutate(selectedQuestion.questionId)
+                : undefined
+            }
+            onReset={handleStartNew}
+          />
+
+          {selectedQuestion &&
+            (() => {
+              // Use one authoritative snapshot so a null field on latestVersion
+              // never falls back to a stale field on selectedQuestion.
+              const activeSource = latestVersion ?? selectedQuestion;
+              const orderedOptions = [...activeSource.options].sort(
+                (a, b) => a.sortOrder - b.sortOrder,
               );
-            })}
-          </ul>
-        )}
-      </section>
+              const activeOptionCount = orderedOptions.filter(
+                (opt) => opt.content.trim().length > 0,
+              ).length;
+              const correctIndex = activeSource.correctOptionIndex;
+              const hasValidAnswerKey =
+                correctIndex !== null &&
+                Number.isInteger(correctIndex) &&
+                correctIndex >= 1 &&
+                correctIndex <= orderedOptions.length &&
+                (orderedOptions[correctIndex - 1]?.content.trim().length ?? 0) >
+                  0;
+              const publishDisabledReason = versionsQuery.isError
+                ? 'Không tải được lịch sử phiên bản nên tạm khóa nút Xuất bản. Hãy thử tải lại bên dưới.'
+                : !versionsQuery.isSuccess
+                  ? 'Đang tải lịch sử phiên bản để xác nhận trạng thái mới nhất…'
+                  : isMutating
+                    ? 'Đang xử lý yêu cầu trước đó, vui lòng chờ.'
+                    : undefined;
+              return (
+                <QuestionPublishPanel
+                  questionId={selectedQuestion.questionId}
+                  versionNo={activeVersionNo ?? selectedQuestion.versionNo}
+                  status={activeVersionStatus}
+                  content={activeSource.content}
+                  optionCount={activeOptionCount}
+                  hasValidAnswerKey={hasValidAnswerKey}
+                  hasUnsavedChanges={
+                    activeVersionStatus === 'draft' &&
+                    hasDraftChanges(draftState, activeSource)
+                  }
+                  publishing={publishMutation.isPending}
+                  disabled={isMutating || !versionsQuery.isSuccess}
+                  disabledReason={publishDisabledReason}
+                  publishError={publishError}
+                  publishSuccess={publishMessage}
+                  onPublish={() =>
+                    publishMutation.mutate(selectedQuestion.questionId)
+                  }
+                />
+              );
+            })()}
 
-      <QuestionDraftForm
-        key={`${selectedQuestion?.questionId ?? 'new-draft'}-${formKey}`}
-        state={draftState}
-        subjects={subjects}
-        questionId={selectedQuestion?.questionId}
-        versionNo={activeVersionNo}
-        status={activeVersionStatus}
-        readOnly={
-          selectedQuestion !== null &&
-          (!versionsQuery.isSuccess || activeVersionStatus !== 'draft')
-        }
-        saving={saveMutation.isPending}
-        creatingVersion={createVersionMutation.isPending}
-        saveError={saveError}
-        saveSuccess={saveMessage}
-        onChange={setDraftState}
-        onSubmit={handleSubmit}
-        onCreateVersion={
-          selectedQuestion &&
-          versionsQuery.isSuccess &&
-          activeVersionStatus === 'published' &&
-          !isMutating
-            ? () => createVersionMutation.mutate(selectedQuestion.questionId)
-            : undefined
-        }
-        onReset={handleStartNew}
-      />
-
-      {selectedQuestion &&
-        (() => {
-          // Use one authoritative snapshot so a null field on latestVersion
-          // never falls back to a stale field on selectedQuestion.
-          const activeSource = latestVersion ?? selectedQuestion;
-          const orderedOptions = [...activeSource.options].sort(
-            (a, b) => a.sortOrder - b.sortOrder,
-          );
-          const activeOptionCount = orderedOptions.filter(
-            (opt) => opt.content.trim().length > 0,
-          ).length;
-          const correctIndex = activeSource.correctOptionIndex;
-          const hasValidAnswerKey =
-            correctIndex !== null &&
-            Number.isInteger(correctIndex) &&
-            correctIndex >= 1 &&
-            correctIndex <= orderedOptions.length &&
-            (orderedOptions[correctIndex - 1]?.content.trim().length ?? 0) > 0;
-          const publishDisabledReason = versionsQuery.isError
-            ? 'Không tải được lịch sử phiên bản nên tạm khóa nút Xuất bản. Hãy thử tải lại bên dưới.'
-            : !versionsQuery.isSuccess
-              ? 'Đang tải lịch sử phiên bản để xác nhận trạng thái mới nhất…'
-              : isMutating
-                ? 'Đang xử lý yêu cầu trước đó, vui lòng chờ.'
-                : undefined;
-          return (
-            <QuestionPublishPanel
-              questionId={selectedQuestion.questionId}
-              versionNo={activeVersionNo ?? selectedQuestion.versionNo}
-              status={activeVersionStatus}
-              content={activeSource.content}
-              optionCount={activeOptionCount}
-              hasValidAnswerKey={hasValidAnswerKey}
-              hasUnsavedChanges={
-                activeVersionStatus === 'draft' &&
-                hasDraftChanges(draftState, activeSource)
+          {selectedQuestion && (
+            <QuestionVersionHistory
+              key={selectedQuestion.questionId}
+              versions={versions}
+              subjects={subjects}
+              loading={versionsQuery.isPending}
+              error={
+                versionsQuery.isError
+                  ? 'Không tải được lịch sử phiên bản câu hỏi.'
+                  : null
               }
-              publishing={publishMutation.isPending}
-              disabled={isMutating || !versionsQuery.isSuccess}
-              disabledReason={publishDisabledReason}
-              publishError={publishError}
-              publishSuccess={publishMessage}
-              onPublish={() =>
-                publishMutation.mutate(selectedQuestion.questionId)
-              }
+              onRetry={() => void versionsQuery.refetch()}
             />
-          );
-        })()}
-
-      {selectedQuestion && (
-        <QuestionVersionHistory
-          key={selectedQuestion.questionId}
-          versions={versions}
-          subjects={subjects}
-          loading={versionsQuery.isPending}
-          error={
-            versionsQuery.isError
-              ? 'Không tải được lịch sử phiên bản câu hỏi.'
-              : null
-          }
-          onRetry={() => void versionsQuery.refetch()}
-        />
-      )}
+          )}
         </>
       )}
     </div>

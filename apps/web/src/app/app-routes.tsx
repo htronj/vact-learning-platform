@@ -103,6 +103,10 @@ export function AppRoutes({
               element={<LessonEditorPage />}
             />
             <Route path="questions" element={<QuestionBankPage />} />
+            <Route
+              path="questions/import"
+              element={<QuestionBankPage initialTab="import" />}
+            />
             {teacherComingSoonItems.map((item) => (
               <Route
                 key={item.to}
@@ -145,6 +149,10 @@ export function AppRoutes({
               element={<LessonEditorPage />}
             />
             <Route path="questions" element={<QuestionBankPage />} />
+            <Route
+              path="questions/import"
+              element={<QuestionBankPage initialTab="import" />}
+            />
             {adminComingSoonItems.map((item) => (
               <Route
                 key={item.to}
