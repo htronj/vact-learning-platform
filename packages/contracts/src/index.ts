@@ -1,5 +1,20 @@
 export { adminAccessResponseSchema } from './schemas/admin-access';
 export {
+  ATTEMPT_ERRORS,
+  attemptModeSchema,
+  attemptStatusSchema,
+  resolveAttemptRpcError,
+  startAttemptBodySchema,
+  startAttemptHeadersSchema,
+  startAttemptResponseSchema,
+  type AttemptErrorCode,
+  type AttemptMode,
+  type AttemptStatus,
+  type StartAttemptBody,
+  type StartAttemptHeaders,
+  type StartAttemptResponse,
+} from './schemas/attempts';
+export {
   adminTopicsQuerySchema,
   adminTopicsResponseSchema,
   createTopicSchema,

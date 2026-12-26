@@ -11,10 +11,10 @@ export interface SnapshotOrderSectionInput {
   readonly questions: readonly SnapshotOrderQuestionInput[];
 }
 
-export interface AttemptSnapshotOrderEntry {
+export type AttemptSnapshotOrderEntry = {
   exam_question_id: string;
   option_order: string[];
-}
+};
 
 export interface BuildAttemptSnapshotOrderOptions {
   /**
