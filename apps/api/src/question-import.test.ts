@@ -1,6 +1,9 @@
 import {
   importQuestionDraftsResponseSchema,
+  normalizeQuestionContentForHash,
   problemDetailsSchema,
+  QUESTION_IMPORT_SAMPLE_ROWS,
+  validateQuestionImportRows,
 } from '@vact/contracts';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import {
@@ -288,5 +291,291 @@ describe('T028.4 bulk question draft import API', () => {
     ]);
     expect(JSON.stringify(op?.responses)).not.toContain('correctOptionIndex');
     expect(JSON.stringify(op?.responses)).not.toContain('scoringRuleVersion');
+  });
+});
+
+describe('T028.8 bulk import matrix (API)', () => {
+  let key: Awaited<ReturnType<typeof generateKeyPair>>;
+  let jwks: { keys: unknown[] };
+  let project: string;
+
+  beforeAll(async () => {
+    key = await generateKeyPair('ES256');
+    jwks = {
+      keys: [
+        {
+          ...(await exportJWK(key.publicKey)),
+          kid: 'test-key-matrix',
+          alg: 'ES256',
+          use: 'sig',
+        },
+      ],
+    };
+  });
+
+  beforeEach(() => {
+    project = `https://mtx-${crypto.randomUUID()}.supabase.co`;
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  async function signTeacherToken() {
+    return new SignJWT({ sub: teacherId, role: 'authenticated' })
+      .setProtectedHeader({ alg: 'ES256', kid: 'test-key-matrix' })
+      .setIssuer(`${project}/auth/v1`)
+      .setAudience('authenticated')
+      .setIssuedAt()
+      .setExpirationTime('5m')
+      .sign(key.privateKey);
+  }
+
+  function installStatefulImportRpcMock() {
+    const jobsByKey = new Map<
+      string,
+      {
+        job_id: string;
+        total_rows: number;
+        created_count: number;
+        skipped_count: number;
+        created_question_ids: string[];
+        skipped_row_numbers: number[];
+      }
+    >();
+    const seenFingerprints = new Set<string>();
+    const rpcCalls: Array<{
+      p_idempotency_key: string;
+      p_file_name: string;
+      p_source_format: string;
+      p_items: Array<{
+        rowNumber: number;
+        subjectCode: string;
+        content: string;
+      }>;
+    }> = [];
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url =
+        typeof input === 'string'
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url;
+
+      if (url.endsWith('/auth/v1/.well-known/jwks.json')) {
+        return Response.json(jwks);
+      }
+      if (url.endsWith('/rest/v1/rpc/has_current_role')) {
+        const parsed = JSON.parse(String(init?.body ?? '{}')) as {
+          role_name?: string;
+        };
+        return Response.json(parsed.role_name === 'Teacher');
+      }
+      if (url.endsWith('/rest/v1/rpc/import_question_drafts')) {
+        const rpcBody = JSON.parse(String(init?.body ?? '{}')) as {
+          p_idempotency_key: string;
+          p_file_name: string;
+          p_source_format: string;
+          p_items: Array<{
+            rowNumber: number;
+            subjectCode: string;
+            content: string;
+          }>;
+        };
+        rpcCalls.push(rpcBody);
+        const existingJob = jobsByKey.get(rpcBody.p_idempotency_key);
+        if (existingJob) {
+          return Response.json([{ ...existingJob, replayed: true }]);
+        }
+        const createdIds: string[] = [];
+        const skippedRows: number[] = [];
+        for (const item of rpcBody.p_items) {
+          const keyStr = `${item.subjectCode}\n${normalizeQuestionContentForHash(item.content)}`;
+          if (seenFingerprints.has(keyStr)) {
+            skippedRows.push(item.rowNumber);
+          } else {
+            seenFingerprints.add(keyStr);
+            createdIds.push(crypto.randomUUID());
+          }
+        }
+        const job = {
+          job_id: crypto.randomUUID(),
+          total_rows: rpcBody.p_items.length,
+          created_count: createdIds.length,
+          skipped_count: skippedRows.length,
+          created_question_ids: createdIds,
+          skipped_row_numbers: skippedRows,
+        };
+        jobsByKey.set(rpcBody.p_idempotency_key, job);
+        return Response.json([{ ...job, replayed: false }]);
+      }
+      return new Response('unexpected', { status: 500 });
+    });
+
+    return { seenFingerprints, rpcCalls };
+  }
+
+  function postImport(body: unknown, token: string) {
+    return app.request(
+      '/api/v1/admin/questions/import',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(body),
+      },
+      {
+        SUPABASE_URL: project,
+        SUPABASE_PUBLISHABLE_KEY: 'publishable-test-key',
+      },
+    );
+  }
+
+  const sampleItems = validateQuestionImportRows(
+    QUESTION_IMPORT_SAMPLE_ROWS.map((cells, idx) => ({
+      rowNumber: idx + 2,
+      cells,
+    })),
+  ).map((row) => ({
+    rowNumber: row.rowNumber,
+    ...row.draft!,
+  }));
+
+  it('imports valid batches across csv, xlsx, and docx formats (201, skippedCount: 0)', async () => {
+    const { rpcCalls } = installStatefulImportRpcMock();
+    const token = await signTeacherToken();
+    const jobIds = new Set<string>();
+
+    for (const [idx, sourceFormat] of (
+      ['csv', 'xlsx', 'docx'] as const
+    ).entries()) {
+      const items = sampleItems.map((item) => ({
+        ...item,
+        content: `[${sourceFormat}] ${item.content}`,
+      }));
+      const idempotencyKey = `matrix-valid-${sourceFormat}-${idx}`;
+      const fileName = `mau.${sourceFormat}`;
+      const res = await postImport(
+        {
+          idempotencyKey,
+          fileName,
+          sourceFormat,
+          items,
+        },
+        token,
+      );
+      expect(res.status).toBe(201);
+      expect(res.headers.get('Cache-Control')).toBe('no-store');
+      const parsed = importQuestionDraftsResponseSchema.parse(await res.json());
+      expect(parsed.replayed).toBe(false);
+      expect(parsed.totalRows).toBe(4);
+      expect(parsed.createdCount).toBe(4);
+      expect(parsed.skippedCount).toBe(0);
+      expect(parsed.skippedRowNumbers).toEqual([]);
+      expect(parsed.createdQuestionIds).toHaveLength(4);
+      jobIds.add(parsed.jobId);
+
+      const lastCall = rpcCalls[rpcCalls.length - 1];
+      expect(lastCall?.p_idempotency_key).toBe(idempotencyKey);
+      expect(lastCall?.p_file_name).toBe(fileName);
+      expect(lastCall?.p_source_format).toBe(sourceFormat);
+    }
+    expect(jobIds.size).toBe(3);
+  });
+
+  it('handles repeat imports twice: same idempotencyKey replays (200) and new idempotencyKey skips all duplicates (201)', async () => {
+    const { seenFingerprints, rpcCalls } = installStatefulImportRpcMock();
+    const token = await signTeacherToken();
+
+    const firstRes = await postImport(
+      {
+        idempotencyKey: 'matrix-repeat-key-1',
+        fileName: 'mau.csv',
+        sourceFormat: 'csv',
+        items: sampleItems,
+      },
+      token,
+    );
+    expect(firstRes.status).toBe(201);
+    expect(firstRes.headers.get('Cache-Control')).toBe('no-store');
+    const first = importQuestionDraftsResponseSchema.parse(
+      await firstRes.json(),
+    );
+    expect(first.replayed).toBe(false);
+    expect(first.totalRows).toBe(4);
+    expect(first.createdCount).toBe(4);
+    expect(first.skippedCount).toBe(0);
+    expect(first.skippedRowNumbers).toEqual([]);
+    expect(seenFingerprints.size).toBe(4);
+
+    // Repeat #1: exact same idempotencyKey -> 200 replayed, same jobId, no new drafts.
+    const replayRes = await postImport(
+      {
+        idempotencyKey: 'matrix-repeat-key-1',
+        fileName: 'mau.csv',
+        sourceFormat: 'csv',
+        items: sampleItems,
+      },
+      token,
+    );
+    expect(replayRes.status).toBe(200);
+    expect(replayRes.headers.get('Cache-Control')).toBe('no-store');
+    const replay = importQuestionDraftsResponseSchema.parse(
+      await replayRes.json(),
+    );
+    expect(replay.replayed).toBe(true);
+    expect(replay.jobId).toBe(first.jobId);
+    expect(replay.totalRows).toBe(4);
+    expect(replay.createdCount).toBe(4);
+    expect(replay.skippedCount).toBe(0);
+    expect(replay.skippedRowNumbers).toEqual([]);
+    expect(replay.createdQuestionIds).toEqual(first.createdQuestionIds);
+    expect(seenFingerprints.size).toBe(4);
+
+    // Repeat #2: new idempotencyKey with same normalized content (including NFD) -> 201, createdCount 0, all 4 skipped.
+    const secondKeyRes = await postImport(
+      {
+        idempotencyKey: 'matrix-repeat-key-2',
+        fileName: 'mau-copy.xlsx',
+        sourceFormat: 'xlsx',
+        items: sampleItems.map((item) => ({
+          ...item,
+          content: `  ${item.content.normalize('NFD').toUpperCase()}  `,
+        })),
+      },
+      token,
+    );
+    expect(secondKeyRes.status).toBe(201);
+    expect(secondKeyRes.headers.get('Cache-Control')).toBe('no-store');
+    const secondKey = importQuestionDraftsResponseSchema.parse(
+      await secondKeyRes.json(),
+    );
+    expect(secondKey.replayed).toBe(false);
+    expect(secondKey.jobId).not.toBe(first.jobId);
+    expect(secondKey.totalRows).toBe(4);
+    expect(secondKey.createdCount).toBe(0);
+    expect(secondKey.createdQuestionIds).toEqual([]);
+    expect(secondKey.skippedCount).toBe(4);
+    expect(secondKey.skippedRowNumbers).toEqual([2, 3, 4, 5]);
+    expect(seenFingerprints.size).toBe(4);
+
+    expect(rpcCalls.map((c) => c.p_source_format)).toEqual([
+      'csv',
+      'csv',
+      'xlsx',
+    ]);
+    expect(rpcCalls.map((c) => c.p_file_name)).toEqual([
+      'mau.csv',
+      'mau.csv',
+      'mau-copy.xlsx',
+    ]);
+    expect(rpcCalls.map((c) => c.p_idempotency_key)).toEqual([
+      'matrix-repeat-key-1',
+      'matrix-repeat-key-1',
+      'matrix-repeat-key-2',
+    ]);
   });
 });
