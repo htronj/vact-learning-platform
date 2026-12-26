@@ -611,12 +611,15 @@ export type Database = {
           p_exam_version_id?: string;
           p_mode?: string;
           p_snapshot_order?: Json;
+          p_start_key?: string;
+          p_start_payload_hash?: string;
         };
         Returns: {
           attempt_id: string;
           exam_id: string;
           exam_version_id: string;
           expires_at: string;
+          is_replay: boolean;
           max_score: number;
           mode: string;
           question_count: number;
