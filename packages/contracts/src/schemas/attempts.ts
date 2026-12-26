@@ -110,6 +110,56 @@ export const studentAttemptPayloadSchema = z
   .strict();
 export type StudentAttemptPayload = z.infer<typeof studentAttemptPayloadSchema>;
 
+export const saveAttemptAnswerItemSchema = z
+  .object({
+    attemptQuestionId: z.string().uuid(),
+    selectedOptionId: z.string().uuid().nullable(),
+    isMarked: z.boolean(),
+    timeSpentSeconds: z.number().int().safe().min(0).max(86400).optional(),
+  })
+  .strict();
+export type SaveAttemptAnswerItem = z.infer<typeof saveAttemptAnswerItemSchema>;
+
+export const saveAttemptAnswersBodySchema = z
+  .object({
+    expectedRevision: z.number().int().safe().min(0).max(2_147_483_647),
+    mutationId: z.string().trim().min(1).max(128),
+    items: z.array(saveAttemptAnswerItemSchema).min(1).max(120),
+  })
+  .strict()
+  .superRefine((body, ctx) => {
+    const seen = new Set<string>();
+    for (const [i, item] of body.items.entries()) {
+      const id = item.attemptQuestionId.toLowerCase();
+      if (seen.has(id)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['items', i, 'attemptQuestionId'],
+          message: 'Duplicate attemptQuestionId in batch',
+        });
+        return;
+      }
+      seen.add(id);
+    }
+  });
+export type SaveAttemptAnswersBody = z.infer<
+  typeof saveAttemptAnswersBodySchema
+>;
+
+export const saveAttemptAnswersResponseSchema = z
+  .object({
+    attemptId: z.string().uuid(),
+    status: attemptStatusSchema,
+    revision: z.number().int().min(0),
+    serverNow: z.string().datetime({ offset: true }),
+    savedCount: z.number().int().min(0),
+    isReplay: z.boolean(),
+  })
+  .strict();
+export type SaveAttemptAnswersResponse = z.infer<
+  typeof saveAttemptAnswersResponseSchema
+>;
+
 export const ATTEMPT_ERRORS = {
   ATTEMPT_FORBIDDEN: {
     status: 403,
@@ -131,9 +181,25 @@ export const ATTEMPT_ERRORS = {
     status: 409,
     title: 'Phiên bản đề thi hiện chưa sẵn sàng để bắt đầu làm bài.',
   },
+  ATTEMPT_REVISION_CONFLICT: {
+    status: 409,
+    title: 'Dữ liệu lượt làm đã thay đổi, vui lòng đồng bộ lại revision mới.',
+  },
+  ATTEMPT_EXPIRED: {
+    status: 409,
+    title: 'Lượt làm bài đã hết hạn và được chốt bằng dữ liệu đã lưu trước đó.',
+  },
+  ATTEMPT_MUTATION_CONFLICT: {
+    status: 409,
+    title: 'mutationId đã được dùng với nội dung lưu đáp án khác.',
+  },
+  ATTEMPT_ALREADY_FINALIZED: {
+    status: 409,
+    title: 'Lượt làm bài đã được nộp hoặc chấm nên không thể lưu thêm.',
+  },
   ATTEMPT_CONFLICT: {
     status: 409,
-    title: 'Không thể bắt đầu lượt làm bài do xung đột trạng thái.',
+    title: 'Không thể thao tác lượt làm bài do xung đột trạng thái.',
   },
 } as const;
 
@@ -144,6 +210,9 @@ const ATTEMPT_RPC_STATE_MESSAGES: Record<string, AttemptErrorCode> = {
   'exam version has no questions': 'ATTEMPT_EXAM_NOT_READY',
   'exam contains unpublished question version': 'ATTEMPT_EXAM_NOT_READY',
   'exam contains unpublished question group version': 'ATTEMPT_EXAM_NOT_READY',
+  'revision conflict': 'ATTEMPT_REVISION_CONFLICT',
+  'mutation payload conflict': 'ATTEMPT_MUTATION_CONFLICT',
+  'attempt already finalized': 'ATTEMPT_ALREADY_FINALIZED',
 };
 
 const ATTEMPT_RPC_NOT_FOUND_MESSAGES: Record<string, AttemptErrorCode> = {
