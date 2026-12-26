@@ -11,6 +11,10 @@ import {
   saveStudentAttemptAnswers,
 } from './attempt-api';
 import { hydrateAttemptPayload } from './attempt-hydration';
+import {
+  buildAnswerChangeMutations,
+  buildMarkChangeMutations,
+} from './attempt-mutations';
 import { useAttemptAutosave } from './exam-autosave-status';
 import { ExamRoomShell } from './exam-room-shell';
 import type { ExamAnswerMap } from './exam-state';
@@ -71,22 +75,12 @@ function HydratedExamRoom({
 
   const handleChangeAnswers = useCallback(
     (next: ExamAnswerMap) => {
-      const prevAnswers = answersRef.current;
-      const markedSet = new Set(markedIdsRef.current);
-      const changedIds = new Set<string>([
-        ...Object.keys(prevAnswers),
-        ...Object.keys(next),
-      ]);
-      for (const questionId of changedIds) {
-        const prevOption = prevAnswers[questionId] ?? null;
-        const nextOption = next[questionId] ?? null;
-        if (prevOption !== nextOption) {
-          autosave.enqueue({
-            attemptQuestionId: questionId,
-            selectedOptionId: nextOption,
-            isMarked: markedSet.has(questionId),
-          });
-        }
+      for (const mutation of buildAnswerChangeMutations(
+        answersRef.current,
+        next,
+        markedIdsRef.current,
+      )) {
+        autosave.enqueue(mutation);
       }
       answersRef.current = next;
       setAnswers(next);
@@ -96,20 +90,12 @@ function HydratedExamRoom({
 
   const handleChangeMarkedIds = useCallback(
     (next: string[]) => {
-      const prevSet = new Set(markedIdsRef.current);
-      const nextSet = new Set(next);
-      const currentAnswers = answersRef.current;
-      const changedIds = new Set<string>([...prevSet, ...nextSet]);
-      for (const questionId of changedIds) {
-        const wasMarked = prevSet.has(questionId);
-        const isMarked = nextSet.has(questionId);
-        if (wasMarked !== isMarked) {
-          autosave.enqueue({
-            attemptQuestionId: questionId,
-            selectedOptionId: currentAnswers[questionId] ?? null,
-            isMarked,
-          });
-        }
+      for (const mutation of buildMarkChangeMutations(
+        markedIdsRef.current,
+        next,
+        answersRef.current,
+      )) {
+        autosave.enqueue(mutation);
       }
       markedIdsRef.current = next;
       setMarkedIds(next);
