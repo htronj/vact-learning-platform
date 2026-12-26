@@ -36,6 +36,15 @@ export const startAttemptBodySchema = z
   .strict();
 export type StartAttemptBody = z.infer<typeof startAttemptBodySchema>;
 
+export const attemptTimingSchema = z
+  .object({
+    startedAt: z.string().datetime({ offset: true }),
+    expiresAt: z.string().datetime({ offset: true }).nullable(),
+    serverNow: z.string().datetime({ offset: true }),
+  })
+  .strict();
+export type AttemptTiming = z.infer<typeof attemptTimingSchema>;
+
 export const startAttemptResponseSchema = z
   .object({
     attemptId: z.string().uuid(),
@@ -43,9 +52,7 @@ export const startAttemptResponseSchema = z
     examVersionId: z.string().uuid().nullable(),
     mode: attemptModeSchema,
     status: attemptStatusSchema,
-    startedAt: z.string().datetime({ offset: true }),
-    expiresAt: z.string().datetime({ offset: true }).nullable(),
-    serverNow: z.string().datetime({ offset: true }),
+    ...attemptTimingSchema.shape,
     maxScore: z.number().min(0),
     revision: z.number().int().min(0),
     questionCount: z.number().int().min(0),
@@ -94,9 +101,7 @@ export const studentAttemptPayloadSchema = z
     examVersionId: z.string().uuid().nullable(),
     mode: attemptModeSchema,
     status: attemptStatusSchema,
-    startedAt: z.string().datetime({ offset: true }),
-    expiresAt: z.string().datetime({ offset: true }).nullable(),
-    serverNow: z.string().datetime({ offset: true }),
+    ...attemptTimingSchema.shape,
     maxScore: z.number().min(0),
     revision: z.number().int().min(0),
     questionCount: z.number().int().min(0),
