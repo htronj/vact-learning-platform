@@ -628,6 +628,208 @@ export type Database = {
   };
   core: {
     Tables: {
+      attempt_answers: {
+        Row: {
+          answered_at: string | null;
+          attempt_question_id: string;
+          awarded_points: number | null;
+          is_correct: boolean | null;
+          is_marked: boolean;
+          selected_option_id: string | null;
+          time_spent_seconds: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          answered_at?: string | null;
+          attempt_question_id: string;
+          awarded_points?: number | null;
+          is_correct?: boolean | null;
+          is_marked?: boolean;
+          selected_option_id?: string | null;
+          time_spent_seconds?: number;
+        };
+        Update: {
+          answered_at?: string | null;
+          attempt_question_id?: string;
+          awarded_points?: number | null;
+          is_correct?: boolean | null;
+          is_marked?: boolean;
+          selected_option_id?: string | null;
+          time_spent_seconds?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'attempt_answers_attempt_question_id_fkey';
+            columns: ['attempt_question_id'];
+            isOneToOne: true;
+            referencedRelation: 'attempt_questions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'attempt_answers_selected_option_id_fkey';
+            columns: ['selected_option_id'];
+            isOneToOne: false;
+            referencedRelation: 'question_options';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      attempt_mutations: {
+        Row: {
+          attempt_id: string;
+          created_at: string;
+          mutation_id: string;
+          operation: string;
+          payload_hash: string;
+          result: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempt_id: string;
+          created_at?: string;
+          mutation_id: string;
+          operation: string;
+          payload_hash: string;
+          result: NonNullable<Json>;
+        };
+        Update: {
+          attempt_id?: string;
+          created_at?: string;
+          mutation_id?: string;
+          operation?: string;
+          payload_hash?: string;
+          result?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'attempt_mutations_attempt_id_fkey';
+            columns: ['attempt_id'];
+            isOneToOne: false;
+            referencedRelation: 'attempts';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      attempt_questions: {
+        Row: {
+          attempt_id: string;
+          exam_question_id: string | null;
+          id: string;
+          option_order: string[];
+          points: number;
+          question_version_id: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempt_id: string;
+          exam_question_id?: string | null;
+          id?: string;
+          option_order?: string[];
+          points: number;
+          question_version_id: string;
+          sort_order: number;
+        };
+        Update: {
+          attempt_id?: string;
+          exam_question_id?: string | null;
+          id?: string;
+          option_order?: string[];
+          points?: number;
+          question_version_id?: string;
+          sort_order?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'attempt_questions_attempt_id_fkey';
+            columns: ['attempt_id'];
+            isOneToOne: false;
+            referencedRelation: 'attempts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'attempt_questions_exam_question_id_fkey';
+            columns: ['exam_question_id'];
+            isOneToOne: false;
+            referencedRelation: 'exam_questions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'attempt_questions_question_version_id_fkey';
+            columns: ['question_version_id'];
+            isOneToOne: false;
+            referencedRelation: 'question_versions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      attempts: {
+        Row: {
+          exam_version_id: string | null;
+          expires_at: string | null;
+          finalized_at: string | null;
+          id: string;
+          max_score: number;
+          mode: string;
+          raw_score: number | null;
+          revision: number;
+          start_key: string | null;
+          start_payload_hash: string | null;
+          started_at: string;
+          status: string;
+          submitted_at: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          exam_version_id?: string | null;
+          expires_at?: string | null;
+          finalized_at?: string | null;
+          id?: string;
+          max_score?: number;
+          mode: string;
+          raw_score?: number | null;
+          revision?: number;
+          start_key?: string | null;
+          start_payload_hash?: string | null;
+          started_at?: string;
+          status?: string;
+          submitted_at?: string | null;
+          user_id: string;
+        };
+        Update: {
+          exam_version_id?: string | null;
+          expires_at?: string | null;
+          finalized_at?: string | null;
+          id?: string;
+          max_score?: number;
+          mode?: string;
+          raw_score?: number | null;
+          revision?: number;
+          start_key?: string | null;
+          start_payload_hash?: string | null;
+          started_at?: string;
+          status?: string;
+          submitted_at?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'attempts_exam_version_id_fkey';
+            columns: ['exam_version_id'];
+            isOneToOne: false;
+            referencedRelation: 'exam_versions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'attempts_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
       content_import_jobs: {
         Row: {
           created_at: string;
