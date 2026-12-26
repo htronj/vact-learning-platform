@@ -1,0 +1,862 @@
+{
+  "schemaVersion": 1,
+  "taskId": "T030.1",
+  "seedAuthorId": "00000000-0000-4000-8000-000000000004",
+  "note": "Original synthetic V-ACT sample questions authored strictly for local development and Sprint 5 verification. No copyrighted exam material.",
+  "topics": [
+    {
+      "id": "00000000-0000-4000-8000-000000001711",
+      "subjectCode": "vi",
+      "name": "Đọc hiểu văn bản",
+      "sortOrder": 1
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000001712",
+      "subjectCode": "vi",
+      "name": "Tiếng Việt & Tu từ",
+      "sortOrder": 2
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000001713",
+      "subjectCode": "vi",
+      "name": "Ngữ pháp & Diễn đạt",
+      "sortOrder": 3
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000001721",
+      "subjectCode": "en",
+      "name": "Ngữ pháp & Cấu trúc",
+      "sortOrder": 1
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000001722",
+      "subjectCode": "en",
+      "name": "Từ vựng & Ngữ nghĩa",
+      "sortOrder": 2
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000001723",
+      "subjectCode": "en",
+      "name": "Đọc hiểu Tiếng Anh",
+      "sortOrder": 3
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000001701",
+      "subjectCode": "math",
+      "name": "Hình học tọa độ Oxy",
+      "sortOrder": 1
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000001702",
+      "subjectCode": "math",
+      "name": "Phương trình đường thẳng",
+      "sortOrder": 1
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000001703",
+      "subjectCode": "math",
+      "name": "Phương trình đường tròn",
+      "sortOrder": 2
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000001704",
+      "subjectCode": "math",
+      "name": "Mũ – logarit",
+      "sortOrder": 2
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000001705",
+      "subjectCode": "math",
+      "name": "Xác suất",
+      "sortOrder": 3
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000001731",
+      "subjectCode": "sci",
+      "name": "Logic & Suy luận",
+      "sortOrder": 1
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000001732",
+      "subjectCode": "sci",
+      "name": "Phân tích số liệu",
+      "sortOrder": 2
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000001733",
+      "subjectCode": "sci",
+      "name": "Khoa học tự nhiên",
+      "sortOrder": 3
+    }
+  ],
+  "questions": [
+    {
+      "code": "VACT-VI-01",
+      "questionId": "00000000-0000-4000-8000-000000301001",
+      "versionId": "00000000-0000-4000-8000-000000302001",
+      "subjectCode": "vi",
+      "topicId": "00000000-0000-4000-8000-000000001712",
+      "topicName": "Tiếng Việt & Tu từ",
+      "difficulty": "easy",
+      "content": "Trong câu \"Ánh nắng ban mai nhẹ nhàng ôm lấy hàng cây ven đường\", biện pháp tu từ nào được sử dụng nổi bật nhất?",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303011",
+          "content": "So sánh"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303012",
+          "content": "Nhân hóa"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303013",
+          "content": "Nói quá"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303014",
+          "content": "Điệp ngữ"
+        }
+      ],
+      "correctOptionIndex": 2,
+      "hint": "Chú ý động từ chỉ hành động của con người được gán cho \"ánh nắng\".",
+      "explanation": "Cụm từ \"nhẹ nhàng ôm lấy\" gán hành động của con người cho \"ánh nắng ban mai\", do đó biện pháp tu từ nổi bật là nhân hóa.",
+      "estimatedSeconds": 45
+    },
+    {
+      "code": "VACT-VI-02",
+      "questionId": "00000000-0000-4000-8000-000000301002",
+      "versionId": "00000000-0000-4000-8000-000000302002",
+      "subjectCode": "vi",
+      "topicId": "00000000-0000-4000-8000-000000001712",
+      "topicName": "Tiếng Việt & Tu từ",
+      "difficulty": "easy",
+      "content": "Từ nào sau đây được viết ĐÚNG chính tả tiếng Việt?",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303021",
+          "content": "Chính chu"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303022",
+          "content": "Chỉn chu"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303023",
+          "content": "Chỉnh chu"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303024",
+          "content": "Chĩn chu"
+        }
+      ],
+      "correctOptionIndex": 2,
+      "hint": "Từ láy chỉ sự gọn gàng, cẩn thận, không có phụ âm cuối \"-nh\".",
+      "explanation": "Từ viết đúng chính tả theo từ điển tiếng Việt là \"chỉn chu\", mang nghĩa cẩn thận, chu đáo và tươm tất.",
+      "estimatedSeconds": 40
+    },
+    {
+      "code": "VACT-VI-03",
+      "questionId": "00000000-0000-4000-8000-000000301003",
+      "versionId": "00000000-0000-4000-8000-000000302003",
+      "subjectCode": "vi",
+      "topicId": "00000000-0000-4000-8000-000000001713",
+      "topicName": "Ngữ pháp & Diễn đạt",
+      "difficulty": "medium",
+      "content": "Câu nào sau đây mắc lỗi thiếu chủ ngữ?",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303031",
+          "content": "Qua chuyến thực tế tại nhà máy, sinh viên hiểu rõ hơn quy trình sản xuất."
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303032",
+          "content": "Chuyến thực tế tại nhà máy giúp sinh viên hiểu rõ hơn quy trình sản xuất."
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303033",
+          "content": "Qua chuyến thực tế tại nhà máy đã giúp sinh viên hiểu rõ hơn quy trình sản xuất."
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303034",
+          "content": "Sinh viên hiểu rõ hơn quy trình sản xuất sau chuyến thực tế tại nhà máy."
+        }
+      ],
+      "correctOptionIndex": 3,
+      "hint": "Tìm câu biến cả cụm danh từ đầu câu thành trạng ngữ nhờ giới từ \"Qua\" nhưng vẫn giữ động từ \"đã giúp\" phía sau.",
+      "explanation": "Trong câu \"Qua chuyến thực tế tại nhà máy đã giúp sinh viên hiểu rõ hơn quy trình sản xuất.\", cụm \"Qua chuyến thực tế tại nhà máy\" là trạng ngữ, còn \"đã giúp sinh viên hiểu rõ hơn quy trình sản xuất\" là vị ngữ; câu bị thiếu chủ ngữ.",
+      "estimatedSeconds": 60
+    },
+    {
+      "code": "VACT-VI-04",
+      "questionId": "00000000-0000-4000-8000-000000301004",
+      "versionId": "00000000-0000-4000-8000-000000302004",
+      "subjectCode": "vi",
+      "topicId": "00000000-0000-4000-8000-000000001712",
+      "topicName": "Tiếng Việt & Tu từ",
+      "difficulty": "medium",
+      "content": "Từ \"chân\" trong cụm từ nào dưới đây được dùng theo nghĩa gốc?",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303041",
+          "content": "Chân bàn bằng gỗ"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303042",
+          "content": "Chân núi phủ sương"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303043",
+          "content": "Chân trời tím ngắt"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303044",
+          "content": "Chân vận động viên bị mỏi"
+        }
+      ],
+      "correctOptionIndex": 4,
+      "hint": "Nghĩa gốc của \"chân\" là bộ phận cơ thể người hoặc động vật dùng để đi, đứng.",
+      "explanation": "\"Chân vận động viên\" chỉ bộ phận cơ thể người (nghĩa gốc). Các cụm \"chân bàn\", \"chân núi\", \"chân trời\" đều dùng theo nghĩa chuyển.",
+      "estimatedSeconds": 50
+    },
+    {
+      "code": "VACT-VI-05",
+      "questionId": "00000000-0000-4000-8000-000000301005",
+      "versionId": "00000000-0000-4000-8000-000000302005",
+      "subjectCode": "vi",
+      "topicId": "00000000-0000-4000-8000-000000001713",
+      "topicName": "Ngữ pháp & Diễn đạt",
+      "difficulty": "hard",
+      "content": "Trong câu \"Tuy thiết bị phòng thí nghiệm còn hạn chế, nhóm nghiên cứu vẫn hoàn thành báo cáo đúng tiến độ\", quan hệ giữa hai vế câu là gì?",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303051",
+          "content": "Quan hệ tương phản (nhượng bộ)"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303052",
+          "content": "Quan hệ nguyên nhân – kết quả"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303053",
+          "content": "Quan hệ điều kiện – giả thiết"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303054",
+          "content": "Quan hệ tăng tiến"
+        }
+      ],
+      "correctOptionIndex": 1,
+      "hint": "Quan sát cặp quan hệ từ \"Tuy ... vẫn ...\".",
+      "explanation": "Cặp quan hệ từ \"Tuy ... vẫn ...\" biểu thị sự đối lập giữa điều kiện bất lợi ở vế đầu và kết quả tích cực ở vế sau, tức quan hệ tương phản (nhượng bộ).",
+      "estimatedSeconds": 65
+    },
+    {
+      "code": "VACT-VI-06",
+      "questionId": "00000000-0000-4000-8000-000000301006",
+      "versionId": "00000000-0000-4000-8000-000000302006",
+      "subjectCode": "vi",
+      "topicId": "00000000-0000-4000-8000-000000001711",
+      "topicName": "Đọc hiểu văn bản",
+      "difficulty": "hard",
+      "content": "Đọc câu sau: \"Thói quen đọc sách chậm rãi giúp ta không chỉ thu nhận thông tin mà còn rèn luyện khả năng suy ngẫm sâu.\" Cụm từ \"không chỉ ... mà còn\" tạo nên sắc thái lập luận nào?",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303061",
+          "content": "Loại trừ hoàn toàn lợi ích thứ nhất"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303062",
+          "content": "Bổ sung và nhấn mạnh lợi ích cao hơn ở vế sau"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303063",
+          "content": "So sánh ngang bằng giữa hai hành động"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303064",
+          "content": "Đưa ra giả thiết chưa xảy ra"
+        }
+      ],
+      "correctOptionIndex": 2,
+      "hint": "Cặp \"không chỉ ... mà còn\" dùng để liệt kê tăng tiến.",
+      "explanation": "Cặp quan hệ từ \"không chỉ ... mà còn\" khẳng định cả hai lợi ích nhưng đặt trọng tâm tăng tiến vào vế sau (\"rèn luyện khả năng suy ngẫm sâu\").",
+      "estimatedSeconds": 70
+    },
+    {
+      "code": "VACT-EN-01",
+      "questionId": "00000000-0000-4000-8000-000000301007",
+      "versionId": "00000000-0000-4000-8000-000000302007",
+      "subjectCode": "en",
+      "topicId": "00000000-0000-4000-8000-000000001721",
+      "topicName": "Ngữ pháp & Cấu trúc",
+      "difficulty": "easy",
+      "content": "Choose the best answer: Lan ___ to the community library every Saturday morning.",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303071",
+          "content": "go"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303072",
+          "content": "going"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303073",
+          "content": "goes"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303074",
+          "content": "gone"
+        }
+      ],
+      "correctOptionIndex": 3,
+      "hint": "Cụm \"every Saturday morning\" chỉ thói quen lặp lại ở hiện tại đơn; chủ ngữ \"Lan\" là ngôi thứ ba số ít.",
+      "explanation": "Thì hiện tại đơn với chủ ngữ số ít \"Lan\" yêu cầu động từ thêm \"-es\": \"goes\".",
+      "estimatedSeconds": 35
+    },
+    {
+      "code": "VACT-EN-02",
+      "questionId": "00000000-0000-4000-8000-000000301008",
+      "versionId": "00000000-0000-4000-8000-000000302008",
+      "subjectCode": "en",
+      "topicId": "00000000-0000-4000-8000-000000001722",
+      "topicName": "Từ vựng & Ngữ nghĩa",
+      "difficulty": "easy",
+      "content": "Choose the word CLOSEST in meaning to the capitalized word: The workshop helped students IMPROVE their presentation skills.",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303081",
+          "content": "enhance"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303082",
+          "content": "ignore"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303083",
+          "content": "replace"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303084",
+          "content": "cancel"
+        }
+      ],
+      "correctOptionIndex": 1,
+      "hint": "\"improve\" nghĩa là cải thiện, nâng cao.",
+      "explanation": "\"enhance\" đồng nghĩa với \"improve\" (cải thiện, nâng cao chất lượng). Các từ còn lại lần lượt có nghĩa là phớt lờ, thay thế và hủy bỏ.",
+      "estimatedSeconds": 40
+    },
+    {
+      "code": "VACT-EN-03",
+      "questionId": "00000000-0000-4000-8000-000000301009",
+      "versionId": "00000000-0000-4000-8000-000000302009",
+      "subjectCode": "en",
+      "topicId": "00000000-0000-4000-8000-000000001721",
+      "topicName": "Ngữ pháp & Cấu trúc",
+      "difficulty": "medium",
+      "content": "Choose the best answer: If the team ___ earlier, they would not have missed the opening session.",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303091",
+          "content": "arrives"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303092",
+          "content": "arrived"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303093",
+          "content": "had arrived"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303094",
+          "content": "has arrived"
+        }
+      ],
+      "correctOptionIndex": 3,
+      "hint": "Mệnh đề chính có \"would not have missed\" — dấu hiệu câu điều kiện loại 3.",
+      "explanation": "Câu điều kiện loại 3 diễn tả giả thiết trái với quá khứ: If + S + had + V3/ed, S + would (not) have + V3/ed. Do đó đáp án đúng là \"had arrived\".",
+      "estimatedSeconds": 55
+    },
+    {
+      "code": "VACT-EN-04",
+      "questionId": "00000000-0000-4000-8000-000000301010",
+      "versionId": "00000000-0000-4000-8000-000000302010",
+      "subjectCode": "en",
+      "topicId": "00000000-0000-4000-8000-000000001721",
+      "topicName": "Ngữ pháp & Cấu trúc",
+      "difficulty": "medium",
+      "content": "Identify the bracketed part that needs correction: Neither the manager nor the assistants [has] submitted [their] weekly report [before] [the] deadline.",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303101",
+          "content": "has"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303102",
+          "content": "their"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303103",
+          "content": "before"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303104",
+          "content": "the"
+        }
+      ],
+      "correctOptionIndex": 1,
+      "hint": "Với cấu trúc \"Neither A nor B\", động từ hòa hợp với danh từ gần nó nhất (B).",
+      "explanation": "Trong \"Neither the manager nor the assistants\", danh từ gần động từ là số nhiều \"the assistants\", vì vậy động từ phải chia là \"have\" thay vì \"has\".",
+      "estimatedSeconds": 60
+    },
+    {
+      "code": "VACT-EN-05",
+      "questionId": "00000000-0000-4000-8000-000000301011",
+      "versionId": "00000000-0000-4000-8000-000000302011",
+      "subjectCode": "en",
+      "topicId": "00000000-0000-4000-8000-000000001721",
+      "topicName": "Ngữ pháp & Cấu trúc",
+      "difficulty": "hard",
+      "content": "Choose the best answer: ___ its modest budget, the rural school built a well-equipped science corner for students.",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303111",
+          "content": "Although"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303112",
+          "content": "Because"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303113",
+          "content": "Unless"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303114",
+          "content": "Despite"
+        }
+      ],
+      "correctOptionIndex": 4,
+      "hint": "Phía sau chỗ trống là một cụm danh từ (\"its modest budget\"), không phải mệnh đề.",
+      "explanation": "\"Despite\" đi với danh từ hoặc cụm danh từ để diễn tả ý nhượng bộ (mặc dù ngân sách khiêm tốn). \"Although\", \"Because\" và \"Unless\" đều cần một mệnh đề có chủ ngữ và động từ.",
+      "estimatedSeconds": 55
+    },
+    {
+      "code": "VACT-EN-06",
+      "questionId": "00000000-0000-4000-8000-000000301012",
+      "versionId": "00000000-0000-4000-8000-000000302012",
+      "subjectCode": "en",
+      "topicId": "00000000-0000-4000-8000-000000001721",
+      "topicName": "Ngữ pháp & Cấu trúc",
+      "difficulty": "hard",
+      "content": "Choose the sentence that is CLOSEST in meaning to: \"Not until the survey closed did the researchers release the preliminary findings.\"",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303121",
+          "content": "The researchers released the preliminary findings before the survey closed."
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303122",
+          "content": "The researchers waited until the survey closed to release the preliminary findings."
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303123",
+          "content": "The survey closed because the researchers released the preliminary findings."
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303124",
+          "content": "The researchers refused to release any findings after the survey closed."
+        }
+      ],
+      "correctOptionIndex": 2,
+      "hint": "Cấu trúc đảo ngữ \"Not until X did S + V\" có nghĩa là chỉ sau khi X xảy ra thì S mới làm V.",
+      "explanation": "Câu gốc có nghĩa: mãi đến khi cuộc khảo sát kết thúc, các nhà nghiên cứu mới công bố kết quả sơ bộ — trùng nghĩa với \"The researchers waited until the survey closed to release the preliminary findings.\"",
+      "estimatedSeconds": 75
+    },
+    {
+      "code": "VACT-MATH-01",
+      "questionId": "00000000-0000-4000-8000-000000301013",
+      "versionId": "00000000-0000-4000-8000-000000302013",
+      "subjectCode": "math",
+      "topicId": "00000000-0000-4000-8000-000000001702",
+      "topicName": "Phương trình đường thẳng",
+      "difficulty": "easy",
+      "content": "Trong mặt phẳng $Oxy$, khoảng cách từ điểm $M(1; 2)$ đến đường thẳng $d: 3x - 4y + 10 = 0$ bằng bao nhiêu?",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303131",
+          "content": "$0$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303132",
+          "content": "$1$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303133",
+          "content": "$2$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303134",
+          "content": "$5$"
+        }
+      ],
+      "correctOptionIndex": 2,
+      "hint": "Áp dụng công thức $d(M, d) = \\dfrac{|ax_0 + by_0 + c|}{\\sqrt{a^2 + b^2}}$.",
+      "explanation": "Ta có $d(M, d) = \\dfrac{|3 \\cdot 1 - 4 \\cdot 2 + 10|}{\\sqrt{3^2 + (-4)^2}} = \\dfrac{|5|}{5} = 1$.",
+      "estimatedSeconds": 50
+    },
+    {
+      "code": "VACT-MATH-02",
+      "questionId": "00000000-0000-4000-8000-000000301014",
+      "versionId": "00000000-0000-4000-8000-000000302014",
+      "subjectCode": "math",
+      "topicId": "00000000-0000-4000-8000-000000001704",
+      "topicName": "Mũ – logarit",
+      "difficulty": "easy",
+      "content": "Nghiệm của phương trình $2^{x - 1} = 16$ là:",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303141",
+          "content": "$x = 3$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303142",
+          "content": "$x = 4$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303143",
+          "content": "$x = 5$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303144",
+          "content": "$x = 6$"
+        }
+      ],
+      "correctOptionIndex": 3,
+      "hint": "Viết $16$ dưới dạng lũy thừa cơ số $2$.",
+      "explanation": "Vì $16 = 2^4$, phương trình tương đương $2^{x - 1} = 2^4 \\Leftrightarrow x - 1 = 4 \\Leftrightarrow x = 5$.",
+      "estimatedSeconds": 40
+    },
+    {
+      "code": "VACT-MATH-03",
+      "questionId": "00000000-0000-4000-8000-000000301015",
+      "versionId": "00000000-0000-4000-8000-000000302015",
+      "subjectCode": "math",
+      "topicId": "00000000-0000-4000-8000-000000001703",
+      "topicName": "Phương trình đường tròn",
+      "difficulty": "medium",
+      "content": "Trong mặt phẳng $Oxy$, đường tròn $(C): (x - 2)^2 + (y + 3)^2 = 25$ có tâm $I$ và bán kính $R$ là:",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303151",
+          "content": "$I(2; -3)$ và $R = 5$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303152",
+          "content": "$I(-2; 3)$ và $R = 5$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303153",
+          "content": "$I(2; -3)$ và $R = 25$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303154",
+          "content": "$I(-2; 3)$ và $R = 25$"
+        }
+      ],
+      "correctOptionIndex": 1,
+      "hint": "Đối chiếu với phương trình chính tắc $(x - a)^2 + (y - b)^2 = R^2$.",
+      "explanation": "Viết lại phương trình dưới dạng $(x - 2)^2 + (y - (-3))^2 = 5^2$, suy ra tâm $I(2; -3)$ và bán kính $R = 5$.",
+      "estimatedSeconds": 45
+    },
+    {
+      "code": "VACT-MATH-04",
+      "questionId": "00000000-0000-4000-8000-000000301016",
+      "versionId": "00000000-0000-4000-8000-000000302016",
+      "subjectCode": "math",
+      "topicId": "00000000-0000-4000-8000-000000001705",
+      "topicName": "Xác suất",
+      "difficulty": "medium",
+      "content": "Một hộp có $4$ viên bi xanh và $6$ viên bi đỏ cùng kích thước. Lấy ngẫu nhiên lần lượt $2$ viên bi không hoàn lại. Xác suất để cả $2$ viên bi đều màu xanh là:",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303161",
+          "content": "$\\dfrac{4}{25}$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303162",
+          "content": "$\\dfrac{1}{5}$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303163",
+          "content": "$\\dfrac{4}{15}$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303164",
+          "content": "$\\dfrac{2}{15}$"
+        }
+      ],
+      "correctOptionIndex": 4,
+      "hint": "Dùng quy tắc nhân xác suất: lần thứ nhất còn $10$ bi, lần thứ hai còn $9$ bi.",
+      "explanation": "Xác suất lấy viên thứ nhất màu xanh là $\\dfrac{4}{10}$; khi đó còn $3$ bi xanh trong $9$ bi nên xác suất viên thứ hai xanh là $\\dfrac{3}{9}$. Kết quả: $\\dfrac{4}{10} \\cdot \\dfrac{3}{9} = \\dfrac{12}{90} = \\dfrac{2}{15}$.",
+      "estimatedSeconds": 75
+    },
+    {
+      "code": "VACT-MATH-05",
+      "questionId": "00000000-0000-4000-8000-000000301017",
+      "versionId": "00000000-0000-4000-8000-000000302017",
+      "subjectCode": "math",
+      "topicId": "00000000-0000-4000-8000-000000001704",
+      "topicName": "Mũ – logarit",
+      "difficulty": "hard",
+      "content": "Giá trị của biểu thức $P = \\log_2 12 + \\log_2 \\dfrac{4}{3}$ bằng:",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303171",
+          "content": "$3$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303172",
+          "content": "$4$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303173",
+          "content": "$6$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303174",
+          "content": "$8$"
+        }
+      ],
+      "correctOptionIndex": 2,
+      "hint": "Sử dụng công thức tổng logarit cùng cơ số: $\\log_a b + \\log_a c = \\log_a (bc)$.",
+      "explanation": "Ta có $P = \\log_2 \\left(12 \\cdot \\dfrac{4}{3}\\right) = \\log_2 16 = \\log_2 (2^4) = 4$.",
+      "estimatedSeconds": 65
+    },
+    {
+      "code": "VACT-MATH-06",
+      "questionId": "00000000-0000-4000-8000-000000301018",
+      "versionId": "00000000-0000-4000-8000-000000302018",
+      "subjectCode": "math",
+      "topicId": "00000000-0000-4000-8000-000000001701",
+      "topicName": "Hình học tọa độ Oxy",
+      "difficulty": "hard",
+      "content": "Trong mặt phẳng $Oxy$, cho hai điểm $A(1; 3)$ và $B(5; 1)$. Phương trình đường trung trực của đoạn thẳng $AB$ là:",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303181",
+          "content": "$x + 2y - 7 = 0$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303182",
+          "content": "$2x - y + 4 = 0$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303183",
+          "content": "$2x - y - 4 = 0$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303184",
+          "content": "$2x + y - 8 = 0$"
+        }
+      ],
+      "correctOptionIndex": 3,
+      "hint": "Đường trung trực đi qua trung điểm $M$ của $AB$ và nhận $\\overrightarrow{AB}$ làm vectơ pháp tuyến.",
+      "explanation": "Trung điểm $M(3; 2)$ và $\\overrightarrow{AB} = (4; -2) = 2(2; -1)$, chọn vectơ pháp tuyến $\\vec{n} = (2; -1)$. Phương trình: $2(x - 3) - 1(y - 2) = 0 \\Leftrightarrow 2x - y - 4 = 0$.",
+      "estimatedSeconds": 90
+    },
+    {
+      "code": "VACT-SCI-01",
+      "questionId": "00000000-0000-4000-8000-000000301019",
+      "versionId": "00000000-0000-4000-8000-000000302019",
+      "subjectCode": "sci",
+      "topicId": "00000000-0000-4000-8000-000000001733",
+      "topicName": "Khoa học tự nhiên",
+      "difficulty": "easy",
+      "content": "Một vật có khối lượng $m = 2\\,\\text{kg}$ chuyển động thẳng đều với vận tốc $v = 3\\,\\text{m/s}$. Động năng của vật là:",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303191",
+          "content": "$6\\,\\text{J}$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303192",
+          "content": "$9\\,\\text{J}$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303193",
+          "content": "$12\\,\\text{J}$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303194",
+          "content": "$18\\,\\text{J}$"
+        }
+      ],
+      "correctOptionIndex": 2,
+      "hint": "Dùng công thức động năng $W_d = \\dfrac{1}{2} m v^2$.",
+      "explanation": "Thay số vào công thức: $W_d = \\dfrac{1}{2} \\cdot 2 \\cdot 3^2 = 9\\,\\text{J}$.",
+      "estimatedSeconds": 40
+    },
+    {
+      "code": "VACT-SCI-02",
+      "questionId": "00000000-0000-4000-8000-000000301020",
+      "versionId": "00000000-0000-4000-8000-000000302020",
+      "subjectCode": "sci",
+      "topicId": "00000000-0000-4000-8000-000000001732",
+      "topicName": "Phân tích số liệu",
+      "difficulty": "easy",
+      "content": "Doanh thu tháng 5 của một hiệu sách tăng từ $200$ triệu đồng (tháng 4) lên $250$ triệu đồng. Tỷ lệ phần trăm tăng thêm là:",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303201",
+          "content": "$20\\%$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303202",
+          "content": "$22{,}5\\%$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303203",
+          "content": "$25\\%$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303204",
+          "content": "$50\\%$"
+        }
+      ],
+      "correctOptionIndex": 3,
+      "hint": "Chia phần tăng thêm cho doanh thu ban đầu (tháng 4).",
+      "explanation": "Phần tăng là $250 - 200 = 50$ triệu đồng. Tỷ lệ tăng là $\\dfrac{50}{200} \\times 100\\% = 25\\%$.",
+      "estimatedSeconds": 45
+    },
+    {
+      "code": "VACT-SCI-03",
+      "questionId": "00000000-0000-4000-8000-000000301021",
+      "versionId": "00000000-0000-4000-8000-000000302021",
+      "subjectCode": "sci",
+      "topicId": "00000000-0000-4000-8000-000000001731",
+      "topicName": "Logic & Suy luận",
+      "difficulty": "medium",
+      "content": "Cho mệnh đề đúng: \"Mọi sinh viên đạt học bổng đều có điểm trung bình từ $3{,}6$ trở lên.\" Biết Minh không đạt học bổng. Kết luận nào sau đây CHẮC CHẮN đúng?",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303211",
+          "content": "Minh chắc chắn có điểm trung bình dưới $3{,}6$."
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303212",
+          "content": "Minh có điểm trung bình đúng bằng $3{,}6$."
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303213",
+          "content": "Minh không đủ tín chỉ tối thiểu."
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303214",
+          "content": "Không thể kết luận chắc chắn về điểm trung bình của Minh."
+        }
+      ],
+      "correctOptionIndex": 4,
+      "hint": "Cẩn thận với ngụy biện phủ định tiền đề: từ $A \\Rightarrow B$ và $\\neg A$, ta không suy ra được $\\neg B$.",
+      "explanation": "Điểm trung bình $\\ge 3{,}6$ chỉ là điều kiện cần để đạt học bổng. Minh có thể vẫn đạt $\\ge 3{,}6$ nhưng thiếu điều kiện khác, hoặc dưới $3{,}6$. Do đó không thể kết luận chắc chắn.",
+      "estimatedSeconds": 65
+    },
+    {
+      "code": "VACT-SCI-04",
+      "questionId": "00000000-0000-4000-8000-000000301022",
+      "versionId": "00000000-0000-4000-8000-000000302022",
+      "subjectCode": "sci",
+      "topicId": "00000000-0000-4000-8000-000000001733",
+      "topicName": "Khoa học tự nhiên",
+      "difficulty": "medium",
+      "content": "Hai điện trở $R_1 = 6\\,\\Omega$ và $R_2 = 12\\,\\Omega$ được mắc song song vào một nguồn điện. Điện trở tương đương của đoạn mạch này bằng:",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303221",
+          "content": "$4\\,\\Omega$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303222",
+          "content": "$6\\,\\Omega$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303223",
+          "content": "$9\\,\\Omega$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303224",
+          "content": "$18\\,\\Omega$"
+        }
+      ],
+      "correctOptionIndex": 1,
+      "hint": "Dùng công thức mắc song song: $\\dfrac{1}{R_{td}} = \\dfrac{1}{R_1} + \\dfrac{1}{R_2}$.",
+      "explanation": "Ta có $\\dfrac{1}{R_{td}} = \\dfrac{1}{6} + \\dfrac{1}{12} = \\dfrac{3}{12} = \\dfrac{1}{4}$, suy ra $R_{td} = 4\\,\\Omega$.",
+      "estimatedSeconds": 55
+    },
+    {
+      "code": "VACT-SCI-05",
+      "questionId": "00000000-0000-4000-8000-000000301023",
+      "versionId": "00000000-0000-4000-8000-000000302023",
+      "subjectCode": "sci",
+      "topicId": "00000000-0000-4000-8000-000000001731",
+      "topicName": "Logic & Suy luận",
+      "difficulty": "hard",
+      "content": "Bốn bạn An, Bình, Chi, Dũng xếp thành một hàng ngang từ trái sang phải (vị trí $1$ đến $4$). Biết rằng: An không đứng ở vị trí $1$ cũng không ở vị trí $4$; Chi đứng ngay bên trái Bình; Dũng đứng ở vị trí $4$. Ai đứng ở vị trí $1$?",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303231",
+          "content": "Chi"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303232",
+          "content": "Bình"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303233",
+          "content": "An"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303234",
+          "content": "Không xác định được"
+        }
+      ],
+      "correctOptionIndex": 1,
+      "hint": "Cặp (Chi, Bình) phải chiếm hai vị trí liền nhau trong ba vị trí $1, 2, 3$.",
+      "explanation": "Vì Dũng ở vị trí $4$, ba bạn còn lại xếp vào vị trí $1, 2, 3$. An không ở vị trí $1$ nên chỉ có thể ở $2$ hoặc $3$. Nếu An ở $2$, hai vị trí còn lại ($1$ và $3$) không liền nhau nên không xếp được cặp (Chi, Bình). Do đó An ở vị trí $3$, Chi ở vị trí $1$ và Bình ở vị trí $2$.",
+      "estimatedSeconds": 85
+    },
+    {
+      "code": "VACT-SCI-06",
+      "questionId": "00000000-0000-4000-8000-000000301024",
+      "versionId": "00000000-0000-4000-8000-000000302024",
+      "subjectCode": "sci",
+      "topicId": "00000000-0000-4000-8000-000000001732",
+      "topicName": "Phân tích số liệu",
+      "difficulty": "hard",
+      "content": "Cần thêm bao nhiêu gam nước tinh khiết vào $200\\,\\text{g}$ dung dịch đường nồng độ $20\\%$ để thu được dung dịch mới có nồng độ đường là $10\\%$?",
+      "options": [
+        {
+          "id": "00000000-0000-4000-8000-000000303241",
+          "content": "$100\\,\\text{g}$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303242",
+          "content": "$150\\,\\text{g}$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303243",
+          "content": "$200\\,\\text{g}$"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000303244",
+          "content": "$400\\,\\text{g}$"
+        }
+      ],
+      "correctOptionIndex": 3,
+      "hint": "Khối lượng đường không đổi khi chỉ thêm nước tinh khiết.",
+      "explanation": "Khối lượng đường ban đầu là $200 \\cdot 20\\% = 40\\,\\text{g}$. Để dung dịch mới có nồng độ $10\\%$, tổng khối lượng dung dịch phải là $\\dfrac{40}{0{,}10} = 400\\,\\text{g}$. Vậy lượng nước cần thêm là $400 - 200 = 200\\,\\text{g}$.",
+      "estimatedSeconds": 80
+    }
+  ]
+}
