@@ -370,6 +370,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      get_attempt_payload: { Args: { p_attempt_id: string }; Returns: Json };
       get_attempt_shuffle_seed: {
         Args: { p_exam_id: string; p_exam_version_id?: string };
         Returns: Json;

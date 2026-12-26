@@ -1,18 +1,25 @@
 export { adminAccessResponseSchema } from './schemas/admin-access';
 export {
   ATTEMPT_ERRORS,
+  attemptIdParamsSchema,
   attemptModeSchema,
   attemptStatusSchema,
   resolveAttemptRpcError,
   startAttemptBodySchema,
   startAttemptHeadersSchema,
   startAttemptResponseSchema,
+  studentAttemptOptionSchema,
+  studentAttemptPayloadSchema,
+  studentAttemptQuestionSchema,
   type AttemptErrorCode,
   type AttemptMode,
   type AttemptStatus,
   type StartAttemptBody,
   type StartAttemptHeaders,
   type StartAttemptResponse,
+  type StudentAttemptOption,
+  type StudentAttemptPayload,
+  type StudentAttemptQuestion,
 } from './schemas/attempts';
 export {
   adminTopicsQuerySchema,
