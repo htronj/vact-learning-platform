@@ -544,9 +544,12 @@ export type Database = {
           p_attempt_id: string;
           p_expected_revision: number;
           p_items: Json;
+          p_mutation_id?: string;
+          p_payload_hash?: string;
         };
         Returns: {
           attempt_id: string;
+          is_replay: boolean;
           outcome: string;
           revision: number;
           saved_count: number;

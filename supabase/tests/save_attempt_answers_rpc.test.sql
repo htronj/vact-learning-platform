@@ -10,7 +10,7 @@ select plan(24);
 
 -- 1. Least-privilege check on attempt_answer_writer (column-level + role attributes); existing roles untouched.
 select ok(
-  to_regprocedure('api.save_attempt_answers(uuid, integer, jsonb)') is not null
+  to_regprocedure('api.save_attempt_answers(uuid, integer, jsonb, text, text)') is not null
     and exists (
       select 1
       from pg_roles
@@ -21,14 +21,14 @@ select ok(
     and exists (
       select 1
       from pg_proc as p
-      where p.oid = to_regprocedure('api.save_attempt_answers(uuid, integer, jsonb)')
+      where p.oid = to_regprocedure('api.save_attempt_answers(uuid, integer, jsonb, text, text)')
         and p.prosecdef
         and p.proowner = 'attempt_answer_writer'::regrole
         and 'search_path=""' = any(p.proconfig)
     )
-    and has_function_privilege('authenticated', 'api.save_attempt_answers(uuid, integer, jsonb)', 'EXECUTE')
-    and not has_function_privilege('anon', 'api.save_attempt_answers(uuid, integer, jsonb)', 'EXECUTE')
-    and not has_function_privilege('service_role', 'api.save_attempt_answers(uuid, integer, jsonb)', 'EXECUTE')
+    and has_function_privilege('authenticated', 'api.save_attempt_answers(uuid, integer, jsonb, text, text)', 'EXECUTE')
+    and not has_function_privilege('anon', 'api.save_attempt_answers(uuid, integer, jsonb, text, text)', 'EXECUTE')
+    and not has_function_privilege('service_role', 'api.save_attempt_answers(uuid, integer, jsonb, text, text)', 'EXECUTE')
     and not has_schema_privilege('attempt_answer_writer', 'auth', 'USAGE')
     and not has_any_column_privilege('attempt_answer_writer', 'private.question_answer_keys', 'SELECT')
     and not has_any_column_privilege('attempt_answer_writer', 'core.question_versions', 'SELECT')
@@ -38,7 +38,8 @@ select ok(
     and not has_any_column_privilege('attempt_answer_writer', 'core.attempts', 'INSERT')
     and not has_table_privilege('attempt_answer_writer', 'core.attempts', 'DELETE')
     and not has_table_privilege('attempt_answer_writer', 'core.attempt_answers', 'DELETE')
-    and not has_any_column_privilege('attempt_answer_writer', 'core.attempt_mutations', 'SELECT')
+    and not has_any_column_privilege('attempt_answer_writer', 'core.attempt_mutations', 'UPDATE')
+    and not has_table_privilege('attempt_answer_writer', 'core.attempt_mutations', 'DELETE')
     and not has_any_column_privilege('attempt_writer', 'core.attempt_answers', 'SELECT')
     and not has_any_column_privilege('attempt_payload_reader', 'core.attempt_answers', 'INSERT'),
   'attempt_answer_writer has minimal grants, fixed search_path, nologin/noinherit, and leaves sibling roles untouched'
