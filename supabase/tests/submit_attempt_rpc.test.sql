@@ -374,8 +374,8 @@ set local request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-400
 select results_eq(
   $$select status, raw_score, max_score, correct_count, wrong_count, blank_count, finalized_at
     from api.submit_attempt(current_setting('test.expired_attempt_id')::uuid, null, null)$$,
-  $$values ('GRADED'::text, 10.00::numeric(8,2), 360.00::numeric(8,2), 1, 0, 35, current_setting('test.expired_finalized_at')::timestamptz)$$,
-  'EXPIRED attempt grades saved valid answers and preserves earlier finalized_at'
+  $$values ('EXPIRED'::text, 10.00::numeric(8,2), 360.00::numeric(8,2), 1, 0, 35, current_setting('test.expired_finalized_at')::timestamptz)$$,
+  'EXPIRED attempt grades saved valid answers, keeps EXPIRED status, and preserves earlier finalized_at'
 );
 
 -- 20. Corrupt cross-version selected_option_id fails closed with 55000.
