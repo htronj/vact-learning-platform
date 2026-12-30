@@ -16,9 +16,12 @@
     "sync:tasks": "node scripts/sync-task-catalog.mjs",
     "task:next": "node scripts/task-agent.mjs next",
     "task:prompt": "node scripts/task-agent.mjs prompt",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:workers": "vitest run --config vitest.workers.config.mjs"
   },
   "devDependencies": {
+    "@cfworker/json-schema": "4.2.1",
+    "@cloudflare/vitest-plugin": "1.13.2",
     "@eslint/js": "^10.0.0",
     "@playwright/test": "1.66.1",
     "eslint": "^10.0.0",

@@ -282,7 +282,7 @@ app.route('/', questionGroupRoutes);
 app.route('/', questionRoutes);
 app.route('/', topicRoutes);
 
-app.doc('/api/v1/openapi.json', {
+app.doc31('/api/v1/openapi.json', {
   openapi: '3.1.0',
   info: { title: 'V-ACT Learning Platform API', version: '1.0.0' },
 });

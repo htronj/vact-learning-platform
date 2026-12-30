@@ -26,6 +26,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+      - run: pnpm test:workers
       - run: pnpm build
       - run: npx --yes supabase@3.5.0 db start
       - run: npx --yes supabase@3.5.0 db reset
