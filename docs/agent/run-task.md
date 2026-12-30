@@ -1,42 +1,21 @@
-# Chạy hết một task bằng agent (`run-task`)
+# Chạy một task bằng agent (`run-task`)
 
-Quy trình này cho Claude Code (`/run-task T018`), Gemini CLI (`/run-task T018`) và Codex ("run-task T018") tự làm lần lượt các subtask của một task. Không ghi ID (`/run-task`, "run-task") thì agent tự chọn task kế tiếp bằng `pnpm task:next --auto`. Mỗi subtask có một nhánh và một PR. Agent tự merge subtask thường khi CI xanh và dừng ở subtask 🔒 hoặc khi gặp lỗi.
+Dùng `run-task [TaskID]` trong Codex hoặc `/run-task [TaskID]` trong Claude Code và Gemini CLI. Mỗi lượt chỉ làm một task trừ khi người dùng cho phép làm thêm. Gộp 2–4 subtask liên tiếp chưa xong của cùng task vào một nhánh và một PR. Có thể làm riêng một subtask khi cần.
 
-## Lệnh hỗ trợ
+## Chọn nhóm
 
-```sh
-pnpm task:next T018                 # subtask kế tiếp chưa xong, hoặc DONE
-pnpm task:next T018 --json          # id, tier, secured, effort, branch, remaining
-pnpm task:next T018 --done T018.1   # coi T018.1 đã xong khi tracker-progress chưa kịp cập nhật
-pnpm task:next --auto [--json]      # tự chọn task kế tiếp theo thứ tự milestone
-pnpm task:prompt T018.1             # prompt triển khai, giống nút Copy Subtask Prompt
-pnpm task:prompt T018.1 --review    # prompt review
-pnpm task:prompt T018 --plan        # prompt lập kế hoạch cho cả task
-```
+1. Dừng nếu cây làm việc chưa sạch. Chạy `git switch main`, `git pull --ff-only` và `git fetch origin tracker-progress` trước mỗi nhóm. `task:next` đọc `origin/tracker-progress:docs/artifacts/progress.json`, dự phòng bằng bản trong repo.
+2. Nếu thiếu ID, chạy `pnpm task:next --auto --json` **một lần**. Báo `warnings` và `skipped`, giữ cố định `taskId` trả về. Lệnh tự chọn theo milestone, bỏ qua bài chuẩn bị, task đã xong và dependency chưa đủ. Dừng nếu `done` hoặc có bằng chứng task đã làm trước khi ghi tiến độ.
+3. Giữ `DONE_IDS` gồm các ID đã merge trong lượt này. Bắt đầu mỗi nhóm với `GROUP_IDS` rỗng. Gọi `pnpm task:next <TaskID> --json`, thêm `--done` với danh sách `DONE_IDS` và `GROUP_IDS` cách nhau bằng dấu phẩy nếu có. Ví dụ sau khi chọn T018.1, gọi `pnpm task:next T018 --json --done T018.1`. Lặp lại với toàn bộ ID đã chọn cho đến khi đủ 4 hoặc cần dừng. Không tự tăng số ID hoặc suy từ `remaining`.
+4. Với mỗi kết quả, kiểm tra `done` và `secured` **trước khi thêm**. Nếu hết việc hoặc gặp 🔒, chốt nhóm thường phía trước (nếu có) rồi dừng. Không làm, gộp hay bỏ qua mục 🔒. Báo ID cần người có kinh nghiệm hoặc mentor xử lý. Nếu hợp lệ, lưu ID, tier, effort và dùng `branch` của ID đầu tiên. `--done` khi chọn nhóm chỉ có hiệu lực trong lần gọi đó.
 
-`task:next` đọc tiến độ từ `origin/tracker-progress:docs/artifacts/progress.json`, hoặc từ `docs/artifacts/progress.json` khi nhánh đó chưa có. Chạy `git fetch origin tracker-progress` trước để có tiến độ mới nhất.
+## Thực hiện một nhóm
 
-`task:next --auto` bỏ qua task chuẩn bị (`origin: "prep"`, nhóm Z) và task đã xong, chọn task đầu tiên theo thứ tự milestone có mọi dependency đã xong. Kết quả có thêm `warnings` (task 🔒 hoặc có subtask 🔒) và `skipped` (task bị bỏ qua vì dependency chưa xong, kèm lý do). Tiến độ chỉ gồm những gì `tracker-progress` ghi nhận từ PR đã merge. Nếu task được chọn thực ra đã làm trước khi có cơ chế này, dừng và báo người dùng thay vì làm lại.
-
-## Vòng lặp cho mỗi subtask
-
-Đặt `TASK` là ID của task, ví dụ `T018`. Nếu người dùng không ghi ID, chạy `pnpm task:next --auto --json` một lần ở đầu lượt, báo task được chọn cùng `warnings` và `skipped`, rồi đặt `TASK` bằng trường `taskId`. Một lượt chạy chỉ làm một task: khi task đó xong thì dừng, không tự chuyển sang task tiếp theo, trừ khi người dùng đã nói rõ số task hoặc cho phép làm tiếp. Lưu danh sách `DONE_IDS` gồm các subtask đã merge trong lượt chạy này.
-
-1. `git switch main`, `git pull --ff-only` và `git fetch origin tracker-progress`. Dừng nếu cây làm việc có thay đổi chưa commit.
-2. `pnpm task:next $TASK --json --done "$DONE_IDS"`. Nếu kết quả có `"done": true`, báo task đã xong và dừng.
-3. Nếu `secured` là `true`, dừng ngay và báo người dùng: subtask 🔒 cần người làm có kinh nghiệm hoặc mentor review. Không tự làm tiếp.
-4. `git switch -c <branch>` theo trường `branch`.
-5. Đọc `pnpm task:prompt <ID>` và làm đúng phạm vi prompt. Nếu tier là `Complex`, lập kế hoạch ngắn trước khi sửa.
-6. Chạy `pnpm lint`, `pnpm typecheck` và `pnpm test`. Khi đổi `supabase/`, chỉ chạy `npx supabase@3.5.0 db reset` và `npx supabase@3.5.0 test db` nếu người dùng đã xác nhận DB local có thể xóa. Nếu chưa xác nhận, ghi `Blocked` cho bước này. Nếu đổi schema, chạy `pnpm gen:types`.
-7. Nếu kiểm tra lỗi, sửa tối đa 2 lần. Vẫn lỗi thì dừng và báo cáo.
-8. Review độc lập bằng `pnpm task:prompt <ID> --review`:
-   - Claude Code: giao prompt review cho một subagent riêng, subagent không sửa code.
-   - Gemini CLI và Codex: nếu có agent khác thì nhờ agent đó review; nếu không, tự review theo prompt và ghi rõ là tự review trong PR.
-   - Sửa mọi mục "Nghiêm trọng" rồi chạy lại bước 6.
-9. Commit với message tiếng Anh ngắn. Không thêm `Co-Authored-By` hay dòng ghi công AI.
-10. `git push -u origin <branch>`, rồi `gh pr create --base main --title "<type>(<scope>): <mô tả> (<ID>)"` với mô tả tiếng Việt theo `.github/pull_request_template.md` và khối bàn giao.
-11. `gh pr checks <số PR> --watch`. Nếu CI đỏ, sửa trên cùng nhánh, tối đa 2 lần, rồi chờ lại.
-12. Khi CI xanh: `gh pr merge <số PR> --squash --delete-branch`. Thêm `<ID>` vào `DONE_IDS` và quay lại bước 1.
+1. Chạy `git switch -c <branch>`. Đọc `pnpm task:prompt <ID>` cho từng ID và thực hiện theo thứ tự. Với tier `Complex`, lập kế hoạch ngắn trước khi sửa. Trong `run-task`, dùng quy tắc nhóm và review ở đây thay cho hướng dẫn tách PR và chọn reviewer trong prompt đơn. Giữ nguyên phạm vi, tiêu chí nghiệm thu, kiểm thử và yêu cầu người duyệt của từng ID.
+2. Chạy chung `pnpm lint`, `pnpm typecheck` và `pnpm test` cho nhóm cùng các kiểm tra riêng cần thiết. Khi đổi `supabase/`, chỉ chạy `npx supabase@3.5.0 db reset` và `npx supabase@3.5.0 test db` nếu đã xác nhận đúng DB local và người dùng cho phép xóa dữ liệu. Nếu chưa, ghi `Blocked`. Khi đổi schema, chạy `pnpm gen:types`.
+3. Review toàn bộ diff theo tiêu chí từng ID. Chỉ gọi **một subagent** đọc và review cả nhóm nếu có tier `Complex` hoặc diff liên quan đến auth, RLS, chấm điểm hoặc migration. Dùng `pnpm task:prompt <ID> --review` cho các ID liên quan, không cho subagent sửa code. Nếu không có subagent, tự review và ghi rõ trong PR. Các nhóm khác tự xem diff, bỏ qua prompt review. Sửa mọi mục nghiêm trọng và chạy lại kiểm tra. Nếu kiểm tra local vẫn lỗi sau 2 lần sửa, dừng.
+4. Commit ngắn bằng tiếng Anh, không thêm `Co-Authored-By` hay ghi công AI. Chạy `git push -u origin <branch>` và `gh pr create --base main`. Viết mô tả và bàn giao bằng tiếng Việt theo `.github/pull_request_template.md`. Kết thúc tiêu đề tiếng Anh bằng **đủ ID theo thứ tự** trong một cặp ngoặc, ví dụ `feat(web): add topic details (T018.1, T018.2, T018.3)`.
+5. Kiểm tra lại danh sách ID trên PR và chạy `gh pr checks <số PR> --watch`. Nếu CI đỏ, sửa trên cùng nhánh tối đa 2 lần rồi chờ lại. Chỉ khi CI xanh và đủ phê duyệt bắt buộc mới chạy `gh pr merge <số PR> --squash --delete-branch`. Xác minh PR đã merge trước khi thêm toàn bộ `GROUP_IDS` vào `DONE_IDS`. Nếu chưa merge, dừng. Nếu còn việc và chưa gặp 🔒, quay lại chọn nhóm cho cùng task. Khi chạy qua script, kết thúc lượt CLI tại đây để script chọn nhóm tiếp theo.
 
 ## Điều kiện dừng
 
@@ -58,18 +37,15 @@ Agent dừng và báo người dùng khi:
 
 ## Báo cáo cuối lượt
 
-Liệt kê từng subtask đã làm: ID, nhánh, số PR, kết quả CI, đã merge hay chưa. Nêu lý do dừng và bước tiếp theo.
+Liệt kê ID theo từng nhánh và PR, kết quả kiểm tra, trạng thái merge, lý do dừng và bước tiếp theo. GitHub Action `Task progress` ghi tiến độ sau merge, không cần cập nhật tracker trên trình duyệt.
 
-## Chạy nền không cần IDE (tùy chọn)
+## Chạy nền bằng CLI
 
-`scripts/agent/run-task.ps1` chạy cùng vòng lặp bằng CLI:
+Cần Git, pnpm, gh và CLI đã đăng nhập (`codex` hoặc `claude`). Mỗi nhóm dùng một lượt CLI và tiêu tốn quota của gói đang đăng nhập.
 
 ```powershell
-npm install -g @openai/codex @anthropic-ai/claude-code
-codex login
-claude
 pwsh scripts/agent/run-task.ps1 T018 -Agent codex
-pwsh scripts/agent/run-task.ps1 -Agent codex   # tự chọn task bằng task:next --auto
+pwsh scripts/agent/run-task.ps1 -Agent claude -BatchSize 2 -MaxSubtasks 6
 ```
 
-Script giao mỗi subtask cho CLI đã chọn bằng prompt trong tài liệu này và dừng theo cùng điều kiện. Mỗi lượt chạy dùng quota của gói đang đăng nhập.
+Không ghi ID để tự chọn task. `-BatchSize` giới hạn số ID mỗi PR (1–4, mặc định 4), `-MaxSubtasks` giới hạn tổng số ID trong lượt (mặc định 10). Script chọn nhóm, giao phần **Thực hiện một nhóm** cho CLI rồi kiểm tra PR trước khi tiếp tục.
