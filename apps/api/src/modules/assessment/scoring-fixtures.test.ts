@@ -4,7 +4,7 @@ import {
   PRACTICE_FIVE_QUESTION_EXAM,
   UNIFORM_FIVE_QUESTION_EXAM,
   WEIGHTED_FIVE_QUESTION_EXAM,
-} from './scoring-fixtures';
+} from '@vact/shared/fixtures/scoring';
 
 describe('T038.1 hand-calculated 5-question scoring fixtures', () => {
   it('defines unique question and option UUIDs with valid answer keys across all exams', () => {

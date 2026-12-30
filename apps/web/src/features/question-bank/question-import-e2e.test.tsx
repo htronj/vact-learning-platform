@@ -4,6 +4,11 @@ import {
   QUESTION_IMPORT_TEMPLATE_FILENAME,
   type ExistingQuestionFingerprintInput,
 } from '@vact/contracts';
+import {
+  DUPLICATE_QUESTION_IMPORT_CSV,
+  INVALID_QUESTION_IMPORT_CSV,
+  VALID_QUESTION_IMPORT_CSV,
+} from '@vact/shared/fixtures/question-import';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { parseQuestionImportCsv } from './question-import-csv';
@@ -96,15 +101,7 @@ describe('T028.8 bulk question import matrix (CSV, XLSX, DOCX + UI)', () => {
   });
 
   it('Case 2 (file with errors on exactly 2 rows): flags exact rowNumbers and Vietnamese issues, then clears after fixing and re-uploading', () => {
-    const brokenCsv = [
-      'ma_cau,phan,chuyen_de,do_kho,noi_dung,phuong_an_a,phuong_an_b,phuong_an_c,phuong_an_d,dap_an,loi_giai,nhom',
-      'OK-1,math,Đại số,easy,"Tính $1 + 1$.",1,2,3,4,B,"Vì 1+1=2",',
-      'ERR-1,sai_mon,Đại số,easy,"Câu lỗi môn học",1,2,,,A,,',
-      'OK-2,en,Grammar,medium,"She ___ here.",is,are,am,be,A,,',
-      'ERR-2,sci,Vật lý,hard,"Câu lỗi đáp án",Nhanh,Chậm,,,D,,',
-    ].join('\r\n');
-
-    const brokenResult = parseQuestionImportCsv(brokenCsv);
+    const brokenResult = parseQuestionImportCsv(INVALID_QUESTION_IMPORT_CSV);
     expect(brokenResult.headerErrors).toEqual([]);
     expect(brokenResult.syntaxErrors).toEqual([]);
     expect(brokenResult.rows).toHaveLength(4);
@@ -139,15 +136,7 @@ describe('T028.8 bulk question import matrix (CSV, XLSX, DOCX + UI)', () => {
     expect(brokenHtml).toContain('không hợp lệ');
     expect(brokenHtml).toContain('chỉ có 2 phương án');
 
-    const fixedCsv = [
-      'ma_cau,phan,chuyen_de,do_kho,noi_dung,phuong_an_a,phuong_an_b,phuong_an_c,phuong_an_d,dap_an,loi_giai,nhom',
-      'OK-1,math,Đại số,easy,"Tính $1 + 1$.",1,2,3,4,B,"Vì 1+1=2",',
-      'ERR-1,math,Đại số,easy,"Câu lỗi môn học",1,2,,,A,,',
-      'OK-2,en,Grammar,medium,"She ___ here.",is,are,am,be,A,,',
-      'ERR-2,sci,Vật lý,hard,"Câu lỗi đáp án",Nhanh,Chậm,,,B,,',
-    ].join('\r\n');
-
-    const fixedResult = parseQuestionImportCsv(fixedCsv);
+    const fixedResult = parseQuestionImportCsv(VALID_QUESTION_IMPORT_CSV);
     expect(fixedResult.headerErrors).toEqual([]);
     expect(fixedResult.syntaxErrors).toEqual([]);
     expect(fixedResult.validCount).toBe(4);
@@ -213,5 +202,26 @@ describe('T028.8 bulk question import matrix (CSV, XLSX, DOCX + UI)', () => {
       /disabled=""[^>]*>[\s\S]*?Nhập bản nháp \(0 câu\)/,
     );
     expect(repeatHtml.match(/checked=""/g)).toHaveLength(4);
+  });
+
+  it('preselects skipping only the normalized duplicate in an uploaded CSV', () => {
+    const result = parseQuestionImportCsv(DUPLICATE_QUESTION_IMPORT_CSV);
+    expect(result.validCount).toBe(3);
+    expect(result.invalidCount).toBe(0);
+
+    const report = detectQuestionImportDuplicates(result.rows);
+    expect(report.duplicateRowNumbers).toEqual([3]);
+    expect(report.byRowNumber[3]).toMatchObject({
+      reason: 'in_file',
+      matchedRowNumber: 2,
+    });
+
+    const html = renderToStaticMarkup(
+      <QuestionImportPanel
+        initialPreview={{ fileName: 'trung.csv', sourceFormat: 'csv', result }}
+      />,
+    );
+    expect(html).toContain('Nhập bản nháp (2 câu)');
+    expect(html.match(/checked=""/g)).toHaveLength(1);
   });
 });

@@ -6,7 +6,8 @@
     ".": {
       "types": "./database.types.ts"
     },
-    "./shuffle": "./src/shuffle.ts"
+    "./shuffle": "./src/shuffle.ts",
+    "./fixtures/*": "./fixtures/*.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

@@ -3,6 +3,12 @@ import {
   questionVersionsResponseSchema,
   type QuestionVersion,
 } from '@vact/contracts';
+import {
+  questionId,
+  v1Id,
+  v2Id,
+  versionHistoryRows,
+} from '@vact/shared/fixtures/versioned-attempt';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import {
   afterEach,
@@ -14,6 +20,7 @@ import {
   vi,
 } from 'vitest';
 import app from './index';
+import { gradeAttemptAnswers } from './modules/assessment/scoring';
 
 type Role = 'Student' | 'Teacher' | 'Admin';
 
@@ -32,13 +39,8 @@ interface GradedAttemptResult {
   content: string;
 }
 
-const subjectId = '00000000-0000-4000-8000-000000001700';
-const questionId = '00000000-0000-4000-8000-000000002450';
-const v1Id = '00000000-0000-4000-8000-000000002451';
-const v2Id = '00000000-0000-4000-8000-000000002452';
 const teacherId = '00000000-0000-4000-8000-000000000003';
 const studentId = '00000000-0000-4000-8000-000000000001';
-const stamp = '2026-12-25T06:00:00+00:00';
 
 function gradePinnedAnswer(
   versions: QuestionVersion[],
@@ -50,27 +52,33 @@ function gradePinnedAnswer(
   if (!version) {
     throw new Error(`Missing pinned version ${answer.questionVersionId}`);
   }
-  if (answer.selectedOptionId === null) {
-    return {
-      attemptId: answer.attemptId,
-      questionVersionId: version.questionVersionId,
-      status: 'blank',
-      awardedPoints: 0,
-      content: version.content,
-    };
-  }
   const correctOption = version.options.find(
     (opt) => opt.sortOrder === version.correctOptionIndex,
   );
-  if (!correctOption) {
-    throw new Error(`Missing correct option for ${version.questionVersionId}`);
-  }
-  const isCorrect = answer.selectedOptionId === correctOption.id;
+  const result = gradeAttemptAnswers(
+    [
+      {
+        id: version.questionVersionId,
+        points: answer.points,
+        optionIds: version.options.map((option) => option.id),
+        correctOptionId: correctOption?.id,
+      },
+    ],
+    [
+      {
+        attemptQuestionId: answer.questionVersionId,
+        selectedOptionId: answer.selectedOptionId,
+      },
+    ],
+  );
+  const item = result.items[0];
+  if (!item) throw new Error('Missing graded item for pinned version');
+
   return {
     attemptId: answer.attemptId,
     questionVersionId: version.questionVersionId,
-    status: isCorrect ? 'correct' : 'wrong',
-    awardedPoints: isCorrect ? answer.points : 0,
+    status: item.outcome,
+    awardedPoints: item.awardedPoints,
     content: version.content,
   };
 }
@@ -130,44 +138,7 @@ describe('T024.4 question version history & pinned grading contract', () => {
         return Response.json(parsed.role_name === role);
       }
       if (url.endsWith('/rest/v1/rpc/list_question_versions')) {
-        return Response.json([
-          {
-            question_version_id: v2Id,
-            version_no: 2,
-            version_status: 'published',
-            subject_id: subjectId,
-            content: 'V2 revised prompt: $1 + 2 = ?$',
-            difficulty: 'medium',
-            explanation: 'V2 explanation: 1 + 2 = 3',
-            hint: 'V2 hint',
-            estimated_seconds: 45,
-            created_at: stamp,
-            options: ['$2$', '$3$', '$4$', '$5$'].map((content, idx) => ({
-              id: `00000000-0000-4000-8000-00000000247${idx + 1}`,
-              content,
-              sortOrder: idx + 1,
-            })),
-            correct_option_index: 2,
-          },
-          {
-            question_version_id: v1Id,
-            version_no: 1,
-            version_status: 'archived',
-            subject_id: subjectId,
-            content: 'V1 historical prompt: $1 + 1 = ?$',
-            difficulty: 'easy',
-            explanation: 'V1 explanation: 1 + 1 = 2',
-            hint: 'V1 hint',
-            estimated_seconds: 30,
-            created_at: stamp,
-            options: ['$2$', '$3$', '$4$', '$5$'].map((content, idx) => ({
-              id: `00000000-0000-4000-8000-00000000246${idx + 1}`,
-              content,
-              sortOrder: idx + 1,
-            })),
-            correct_option_index: 1,
-          },
-        ]);
+        return Response.json(versionHistoryRows);
       }
       return Response.json({ message: 'unexpected' }, { status: 500 });
     });
@@ -224,12 +195,6 @@ describe('T024.4 question version history & pinned grading contract', () => {
       selectedOptionId: v1OptB.id,
       points: 10,
     });
-    const gradedOldCrossVersionOptB = gradePinnedAnswer(payload.items, {
-      attemptId: 'old-v1-cross-v2-b',
-      questionVersionId: v1Id,
-      selectedOptionId: v2OptB.id,
-      points: 10,
-    });
     const gradedOldBlank = gradePinnedAnswer(payload.items, {
       attemptId: 'old-v1-blank',
       questionVersionId: v1Id,
@@ -263,13 +228,14 @@ describe('T024.4 question version history & pinned grading contract', () => {
       awardedPoints: 0,
       content: 'V1 historical prompt: $1 + 1 = ?$',
     });
-    expect(gradedOldCrossVersionOptB).toEqual({
-      attemptId: 'old-v1-cross-v2-b',
-      questionVersionId: v1Id,
-      status: 'wrong',
-      awardedPoints: 0,
-      content: 'V1 historical prompt: $1 + 1 = ?$',
-    });
+    expect(() =>
+      gradePinnedAnswer(payload.items, {
+        attemptId: 'old-v1-cross-v2-b',
+        questionVersionId: v1Id,
+        selectedOptionId: v2OptB.id,
+        points: 10,
+      }),
+    ).toThrow(expect.objectContaining({ code: 'INVALID_OPTION' }));
     expect(gradedOldBlank).toEqual({
       attemptId: 'old-v1-blank',
       questionVersionId: v1Id,
@@ -291,6 +257,28 @@ describe('T024.4 question version history & pinned grading contract', () => {
       awardedPoints: 0,
       content: 'V2 revised prompt: $1 + 2 = ?$',
     });
+    expect(
+      gradePinnedAnswer(payload.items, {
+        attemptId: 'new-v2-blank',
+        questionVersionId: v2Id,
+        selectedOptionId: null,
+        points: 10,
+      }),
+    ).toEqual({
+      attemptId: 'new-v2-blank',
+      questionVersionId: v2Id,
+      status: 'blank',
+      awardedPoints: 0,
+      content: 'V2 revised prompt: $1 + 2 = ?$',
+    });
+    expect(() =>
+      gradePinnedAnswer(payload.items, {
+        attemptId: 'new-v2-cross-v1-a',
+        questionVersionId: v2Id,
+        selectedOptionId: v1OptA.id,
+        points: 10,
+      }),
+    ).toThrow(expect.objectContaining({ code: 'INVALID_OPTION' }));
   });
 
   it('blocks Student and unauthenticated callers from reading historical version answer keys', async () => {
