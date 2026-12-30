@@ -10,6 +10,7 @@ permissions: {}
 concurrency:
   group: tracker-progress
   cancel-in-progress: false
+  queue: max
 
 jobs:
   record:

@@ -1,19 +1,19 @@
 ﻿<#
 .SYNOPSIS
-  Runs every subtask of a V-ACT task with a headless agent CLI.
+  Runs one V-ACT task in batches of up to four consecutive unsecured subtasks.
 .DESCRIPTION
-  Follows docs/agent/run-task.md: one branch and one PR per subtask, merge when CI
-  is green, stop at secured subtasks or on failure. Requires the codex or claude
-  CLI, gh and pnpm on PATH.
+  Follows docs/agent/run-task.md. Each batch uses one CLI call, branch and PR.
+  Requires git, gh, pnpm and the selected agent CLI on PATH.
 .EXAMPLE
-  pwsh scripts/agent/run-task.ps1 T018 -Agent codex
+  pwsh scripts/agent/run-task.ps1 T018 -Agent codex -BatchSize 3
 .EXAMPLE
-  pwsh scripts/agent/run-task.ps1 -Agent codex   # picks the task with task:next --auto
+  pwsh scripts/agent/run-task.ps1 -Agent claude
 #>
 param(
   [ValidatePattern('^(T\d{3}|Z\.\d+)?$')][string]$TaskId = '',
   [ValidateSet('codex', 'claude')][string]$Agent = 'codex',
-  [int]$MaxSubtasks = 10
+  [int]$MaxSubtasks = 10,
+  [ValidateRange(1, 4)][int]$BatchSize = 4
 )
 
 $ErrorActionPreference = 'Stop'
@@ -23,40 +23,68 @@ if (-not (Get-Command $Agent -ErrorAction SilentlyContinue)) {
   throw "$Agent CLI is not on PATH. See docs/agent/run-task.md."
 }
 
-if (-not $TaskId) {
-  git fetch origin tracker-progress 2>$null | Out-Null
-  $auto = pnpm --silent task:next --auto --json | ConvertFrom-Json
-  if ($auto.done) { Write-Host 'Không còn task nào để làm.'; exit 0 }
-  foreach ($warning in $auto.warnings) { Write-Host "Cảnh báo: $warning" }
-  foreach ($skip in $auto.skipped) { Write-Host "Bỏ qua $($skip.taskId): $($skip.reason)" }
-  $TaskId = $auto.taskId
-  Write-Host "Tự chọn task $TaskId. Lượt này chỉ làm task này."
+function Invoke-TaskCommand {
+  param([string]$Command, [string[]]$Arguments)
+  & $Command @Arguments
+  if ($LASTEXITCODE -ne 0) { throw "$Command failed (exit $LASTEXITCODE)." }
 }
 
 $done = @()
-for ($i = 0; $i -lt $MaxSubtasks; $i++) {
-  if (git status --porcelain --untracked-files=no) { throw 'Working tree has uncommitted changes.' }
-  git switch main | Out-Null
-  git pull --ff-only | Out-Null
-  git fetch origin tracker-progress 2>$null | Out-Null
+while ($done.Count -lt $MaxSubtasks) {
+  if (Invoke-TaskCommand git @('status', '--porcelain', '--untracked-files=no')) { throw 'Working tree has uncommitted changes.' }
+  Invoke-TaskCommand git @('switch', 'main')
+  Invoke-TaskCommand git @('pull', '--ff-only')
+  Invoke-TaskCommand git @('fetch', 'origin', 'tracker-progress')
 
-  $nextArgs = @('--silent', 'task:next', $TaskId, '--json')
-  if ($done) { $nextArgs += @('--done', ($done -join ',')) }
-  $next = pnpm @nextArgs | ConvertFrom-Json
-  if ($next.done) { Write-Host "${TaskId}: tất cả subtask đã xong."; break }
+  $batch = @()
+  $skipIds = $done
+  $limit = [Math]::Min($BatchSize, $MaxSubtasks - $done.Count)
+  while ($batch.Count -lt $limit) {
+    # Only this lookup treats the proposed batch as done.
+    $nextArgs = @('--silent', 'task:next', '--json')
+    if ($TaskId) { $nextArgs += $TaskId } else { $nextArgs += '--auto' }
+    if ($skipIds.Count) { $nextArgs += @('--done', ($skipIds -join ',')) }
+    $next = Invoke-TaskCommand pnpm $nextArgs | ConvertFrom-Json
+    if ($next.done) { break }
+    if (-not $TaskId) {
+      foreach ($warning in $next.warnings) { Write-Host "Cảnh báo: $warning" }
+      foreach ($skip in $next.skipped) { Write-Host "Bỏ qua $($skip.taskId): $($skip.reason)" }
+      $TaskId = $next.taskId
+      Write-Host "Tự chọn task $TaskId. Lượt này chỉ làm task này."
+    }
+    if (-not $next.id -or $next.taskId -ne $TaskId -or $next.id -in $skipIds -or $null -eq $next.secured) {
+      throw "Unexpected task:next result for $TaskId."
+    }
+    if ($next.secured) { break }
+    $batch += $next
+    $skipIds += $next.id
+  }
+
+  if ($batch.Count) {
+    $branch = $batch[0].branch
+    $ids = $batch.id -join ', '
+    $tiers = $batch.tier -join ', '
+    Write-Host "== $ids · $tiers =="
+    $instruction = "Đọc docs/agent/run-task.md, chỉ thực hiện mục 'Thực hiện một nhóm' cho ($ids), tier tương ứng $tiers. " +
+      "Dùng nhánh $branch và một PR có tiêu đề kết thúc bằng ($ids). Không chọn thêm ID. " +
+      'Chỉ dùng một subagent review khi có tier Complex hoặc thay đổi auth, RLS, chấm điểm hay migration. ' +
+      'Còn lại tự xem diff. Tuân thủ điều kiện dừng và báo cáo cuối lượt.'
+
+    if ($Agent -eq 'codex') { codex exec --full-auto $instruction }
+    else { claude -p $instruction }
+    if ($LASTEXITCODE -ne 0) { throw "$Agent dừng ở $ids (exit $LASTEXITCODE)." }
+
+    $prArgs = @('pr', 'list', '--base', 'main', '--head', $branch, '--state', 'all', '--limit', '1', '--json', 'state,title')
+    $pr = Invoke-TaskCommand gh $prArgs | ConvertFrom-Json
+    if ($pr.state -ne 'MERGED' -or -not $pr.title.EndsWith("($ids)")) {
+      Write-Host "Chưa xác minh được PR đã merge với đủ ID ($ids). Dừng để người dùng kiểm tra."
+      break
+    }
+    $done += $batch.id
+  }
+
   if ($next.secured) { Write-Host "$($next.id) là subtask 🔒: dừng để người làm có kinh nghiệm hoặc mentor xử lý."; break }
-
-  Write-Host "== $($next.id) · $($next.title) · $($next.tier) =="
-  $instruction = "Đọc docs/agent/run-task.md và chỉ làm bước 4 đến 12 cho subtask $($next.id), nhánh $($next.branch). " +
-    'Tuân thủ điều kiện dừng. Không thêm dòng ghi công AI. Kết thúc bằng khối bàn giao.'
-
-  if ($Agent -eq 'codex') { codex exec --full-auto $instruction }
-  else { claude -p $instruction }
-  if ($LASTEXITCODE -ne 0) { throw "$Agent dừng ở $($next.id) (exit $LASTEXITCODE)." }
-
-  $merged = gh pr list --state merged --head $next.branch --json number --jq 'length'
-  if ($merged -ne '1') { Write-Host "$($next.id) chưa được merge: dừng để người dùng xem PR."; break }
-  $done += $next.id
+  if ($next.done) { Write-Host 'Không còn subtask nào để làm.'; break }
 }
 
 Write-Host "Đã merge: $($done -join ', ')"

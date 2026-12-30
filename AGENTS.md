@@ -1,21 +1,18 @@
 # V-ACT Learning Platform agent instructions
 
-This file is the shared source of agent instructions for Codex, Claude Code, and Gemini CLI. Open only the tracker entry, source sections, and files needed for the current task. Keep live status in the tracker and detailed specifications in the referenced artifacts.
+Codex, Claude Code, and Gemini CLI share these instructions. Read only the task entry and files needed for the current change.
 
 ## Language and communication
 
-- Communicate with the user in Vietnamese unless they request another language. Use Vietnamese for implementation plans, technical analysis, code explanations, progress, error reports, blockers, and task summaries. Retain standard English technical terms where useful.
-- Use English for source code, identifiers, code comments, API routes, database identifiers, branch names, commit messages, and PR titles.
-- Use Vietnamese for PR descriptions, PR comments, code review comments, and GitHub issues. Follow the existing Vietnamese conventions for product documentation, task tracker entries, and user-facing UI copy.
-- Preserve technical terms, file names, identifiers, commands, error messages, terminal output, and code snippets when quoting or referencing them. Explain them in Vietnamese as needed.
+- Communicate in Vietnamese unless the user requests another language. Preserve quoted commands, errors, code, and technical terms.
+- Use English for code, identifiers, comments, API routes, database names, branches, commits, and PR titles.
+- Use Vietnamese for PR descriptions, reviews, comments, GitHub issues, product docs, tracker entries, and UI copy.
 
 ## Sources of truth and conflicts
 
-- **Task scope and intended behavior.** The current request defines the authorized scope and deliverable. Use confirmed product and architecture decisions, then the applicable design sections, to determine intended behavior. Treat examples and proposals as such.
-- **Implemented behavior.** Inspect source, configuration, API contracts, and ordered database migrations. Migrations define the versioned schema for a clean database. Verify deployed state separately when it matters. Manifests define runtime requirements and dependency ranges. The lockfile records resolved versions.
-- **Verification and progress.** Tests document expectations. Executed results provide evidence for the cases they cover. The tracker records acceptance criteria, dependencies, and progress. The roadmap supplies sequence and planned work. Verify progress claims against the repository, test results, and required approvals.
-- **UI design.** Use the style guide for visual conventions and the prototype for interaction and layout intent. Verify production behavior against approved requirements in the actual application.
-- When sources disagree, name the affected source or section, explain expected versus observed behavior, and check any recorded decision. Continue independent work where possible. Get confirmation before changing established architecture, business rules, security boundaries, schema semantics, or public contracts.
+- Follow the user's scope, confirmed decisions, and applicable design sections. Check acceptance criteria and dependencies in the task catalog, sequence in the roadmap, and merged IDs on `tracker-progress`. Verify implementation and reviews against code, test results, and approvals.
+- Inspect source, contracts, configuration, manifests, and lockfile. Ordered migrations define a clean DB. Verify deployed state separately when relevant.
+- When sources disagree, explain the discrepancy, check recorded decisions, and continue independent work. Get confirmation before changing established architecture, business rules, security boundaries, schema semantics, or public contracts.
 
 ## Project overview
 
@@ -26,10 +23,6 @@ This file is the shared source of agent instructions for Codex, Claude Code, and
 
 ## Repository and technology
 
-The implementation notes below are a baseline. Verify current status against the relevant source, configuration, migrations, tests, and task tracker before relying on them.
-
-- The working foundation is a pnpm workspace with a React navigation shell, a Hono API with health and OpenAPI routes, shared Zod contracts, API smoke tests, and GitHub Actions CI. Treat route placeholders, prototype screens, and empty module directories as scaffolding.
-- Supabase has a local baseline migration and mock profile seed. The ERDs and migration checklists describe broader design work. Auth integration, broader business persistence, SQL/RLS tests, Playwright, and same-origin deployment require their own implementation and verification.
 - Use the Node version supported by root `package.json` and the pnpm version pinned in its `packageManager` field. Match the Node runtime in `.github/workflows/ci.yml` when reproducing CI.
 - Word v2.2 §22 describes the target stack, including Supabase PostgreSQL, Auth, Storage, and SQL/RPC. Check workspace manifests and task scope before using a library listed in the design.
 - `scripts/ai/` is reserved for local batch processing. The AI roadmap covers pgvector, retrieval, and local RAG. Use licensed inputs and keep local datasets, embeddings, and downloaded models outside Git.
@@ -63,21 +56,9 @@ The implementation notes below are a baseline. Verify current status against the
 
 ## Repository skills
 
-Read the relevant `SKILL.md` before planning or implementing a matching task. Use the index to select the smallest set of skills, then open only the references, templates, data, or scripts the task needs.
+For UI work, read `.agents/skills/ui-ux-pro-max/SKILL.md` first. Add only relevant `.agents/skills/<name>/SKILL.md` files for styling (`ui-styling`), tokens (`design-system`), identity (`brand`), banners (`banner-design`), visual assets (`design`), or presentations (`slides`). Skip UI skills for backend, DB, or logic-only changes. Project rules, style guide, design system, and approved prototype take precedence. Verify production behavior against approved requirements. Report missing local skills and use existing project guidance.
 
-| Skill           | Local path                                                                     | Use when                                                                                                                               |
-| --------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `ui-ux-pro-max` | [.agents/skills/ui-ux-pro-max/SKILL.md](.agents/skills/ui-ux-pro-max/SKILL.md) | Designing, building, or reviewing UI, including pages, components, visual design, responsive layouts, interactions, and accessibility. |
-| `ui-styling`    | [.agents/skills/ui-styling/SKILL.md](.agents/skills/ui-styling/SKILL.md)       | Implementing component styling, themes, layouts, or accessibility patterns with the project's established stack.                       |
-| `design-system` | [.agents/skills/design-system/SKILL.md](.agents/skills/design-system/SKILL.md) | Creating or revising design tokens, shared component specifications, or slide token conventions.                                       |
-| `brand`         | [.agents/skills/brand/SKILL.md](.agents/skills/brand/SKILL.md)                 | Working on visual identity, tone of voice, brand assets, or style guide consistency.                                                   |
-| `banner-design` | [.agents/skills/banner-design/SKILL.md](.agents/skills/banner-design/SKILL.md) | Designing banners, promotional graphics, or hero artwork.                                                                              |
-| `design`        | [.agents/skills/design/SKILL.md](.agents/skills/design/SKILL.md)               | Handling broader visual deliverables such as logos, icons, identity systems, or coordinated assets that span specialties.              |
-| `slides`        | [.agents/skills/slides/SKILL.md](.agents/skills/slides/SKILL.md)               | Producing HTML presentations with narrative structure, charts, and responsive layouts.                                                 |
-
-- Use `ui-ux-pro-max` for UI work and add specialty guidance when relevant. Backend, database, and logic-only work without UI impact needs no UI/UX skill. Apply V-ACT's business rules, architecture, security, style guide, design system, and approved prototype ahead of generic skill advice.
-- Review scripts before execution, including inputs, writes, network calls, credentials, dependencies, and cost. Some workflows reference companion tools absent from this checkout. Check availability and use an approved alternative or report the limitation.
-- Optional local skills live in `.agents/skills/`. Git ignores this directory, so it may be absent in a fresh clone. If discovery is unavailable but the files are present, read the relevant path directly. If the files are absent, report that and use the project's existing guidance for the work it supports.
+Before running scripts, check inputs, writes, network calls, credentials, dependencies, cost, and tool availability. Use an approved alternative or report missing tools.
 
 ## Frontend guidelines
 
@@ -99,7 +80,7 @@ Read the relevant `SKILL.md` before planning or implementing a matching task. Us
 - Follow Word §28 and §39 for UUID entity keys, UTC timestamps with `timestamptz`, numeric scores and weights, PK/FK, CHECK and UNIQUE constraints, and referential integrity. Use indexes for access paths and avoid duplicating indexes already provided by keys.
 - Keep authoritative answer keys and scoring rules in `private`. Keep business tables outside Data API exposure and expose only approved views or RPCs through `api`. Grant least privilege. Use RLS with explicit policies and grants for exposed or directly accessible tables.
 - Make multi-row publishing and attempt writes atomic in SQL RPCs. Lock the attempt before checking DB time, revision, ownership, and submitted state. Keep mutation receipts keyed by `(attempt_id, operation, mutation_id)`. Preserve committed expiry finalization when mapping its outcome to HTTP.
-- Prefer invoker rights. For justified `SECURITY DEFINER` functions, use a minimal owner, fixed `search_path`, fully qualified objects, explicit `auth.uid()` and resource checks, and restricted `EXECUTE` grants. Review migration compatibility with existing data and verify a clean local reset once the baseline is available.
+- Prefer invoker rights. For justified `SECURITY DEFINER` functions, use a minimal owner, fixed `search_path`, fully qualified objects, explicit `auth.uid()` and resource checks, and restricted `EXECUTE` grants. Review migration compatibility with existing data and verify a clean local reset.
 
 ## Resource and cost efficiency
 
@@ -110,7 +91,7 @@ Read the relevant `SKILL.md` before planning or implementing a matching task. Us
 ## Security guidelines
 
 - Use Wrangler and CI secret storage where applicable. Only public configuration such as the Supabase URL and publishable key belongs in the browser. Keep tokens, credentials, student data, exam answer keys, and production backups out of source, logs, fixtures, and Git.
-- For the planned Supabase Auth integration, verify bearer tokens on protected routes using JWKS and validate issuer, audience, expiry, and subject. Enforce role and resource checks in Hono and the database. Test authorization via both Hono and any exposed Data API surface.
+- For Supabase Auth, verify bearer tokens on protected routes using JWKS and validate issuer, audience, expiry, and subject. Enforce role and resource checks in Hono and the database. Test authorization via both Hono and any exposed Data API surface.
 - Use parameterized SQL/RPC calls and allowlisted filters. Sanitize rendered HTML, apply the approved CSP, and follow the task's rate-limit requirements. Use private Storage buckets, constrained uploads with MIME/signature/size checks, and scoped signed URLs.
 - Keep personal and attempt responses out of shared caches. Omit protected fields from the response itself and check leakage through errors, logs, exports, and caches.
 
@@ -126,18 +107,16 @@ Stay within the authorized scope. Avoid broad rewrites. Get explicit authorizati
 
 ### Run a whole task
 
-When asked to "run-task <TaskID>" (Claude Code and Gemini CLI: `/run-task <TaskID>`), follow [docs/agent/run-task.md](docs/agent/run-task.md). Without a Task ID, pick the task with `pnpm task:next --auto` and finish only that task in the run unless the user allows more. Use `pnpm task:next <TaskID>` for the next open subtask and `pnpm task:prompt <ID>` (`--review`, `--plan`) for its prompt. Work one subtask per branch and PR, merge with `gh pr merge --squash --delete-branch` only when CI is green, and stop at 🔒 subtasks, repeated failures, or decisions outside the task scope.
+For `run-task [TaskID]` or `/run-task [TaskID]`, follow [run-task.md](docs/agent/run-task.md). Without an ID, use `pnpm task:next --auto` once. Stay on that task unless explicitly authorized otherwise.
+
+- Group 2–4 consecutive open subtasks of the same task on one branch and PR when possible. A single subtask is fine. Call `pnpm task:next <TaskID> --json --done <IDs>` with merged and tentatively selected IDs to find each successor. Never include or skip a 🔒 item. Stop there, on repeated failure, or for out-of-scope decisions.
+- Use one review subagent only if any tier is `Complex` or the diff touches auth, RLS, scoring, or migrations. Otherwise review the diff yourself. Keep required human reviews. Merge only after green CI via `gh pr merge --squash --delete-branch`.
 
 ### Handoff
 
-Use the existing [task tracker](../artifacts/project-management.html) or relevant task artifact. Make each handoff usable without private chat history and include the information below.
+Summarize IDs, scope, changes, key files and decisions, checks and results, blockers, and next steps in the PR or task report. After merge, the `Task progress` Action records IDs in `tracker-progress:docs/artifacts/progress.json`. No browser update or import is required.
 
-- Task ID, objective, implementation status, and completed changes.
-- Relevant files and important decisions, with references to the source or approval.
-- Verification commands and actual results, including checks that were blocked or skipped.
-- Known issues, blockers, remaining work, and the recommended next step.
-
-The tracker stores workspace progress in the browser. Use its existing update/export path and preserve the [repository task catalog](docs/artifacts/tasks.json). The workspace copy `../artifacts/tasks.json` is canonical. Run `pnpm sync:tasks` to refresh the repository snapshot and `pnpm sync:tasks --check` to detect drift. Document approved design changes and technical debt in the relevant existing artifact when in scope. If the tracker is unavailable, record the handoff in an existing task artifact or include it and the pending tracker update in the task report.
+Keep the [task catalog](docs/artifacts/tasks.json) separate from progress. Sync from canonical `../artifacts/tasks.json` with `pnpm sync:tasks` and check drift with `pnpm sync:tasks --check`. Record approved design changes and technical debt in the relevant artifact when in scope.
 
 ## Testing and quality
 
@@ -149,8 +128,8 @@ The tracker stores workspace progress in the browser. Use its existing update/ex
 
 ## Git workflow
 
-- Follow the roadmap's one subtask, one small branch, one PR convention when authorized. Use task-based names such as `feature/T009-2-deploy-preview` and short, descriptive commits. When opening a PR, use [the PR template](.github/pull_request_template.md) as the default structure. Keep small PRs brief and omit irrelevant optional sections. Limit follow-up PR comments to relevant updates in Vietnamese.
-- End every PR title with its task ID in parentheses, for example `feat(web): add topic tree (T068.2)` or `(T015.4, T015.5)`. CI job `task-id` checks the ID against `docs/artifacts/tasks.json`. Label PRs that belong to no task `no-task`. On merge, `Task progress` records the IDs in `docs/artifacts/progress.json` on branch `tracker-progress`; import that file in the tracker.
+- Use one branch and PR per subtask or group of 2–4 consecutive subtasks of the same task. Never group 🔒 subtasks. Use the first ID's branch (e.g. `feature/T009-2-deploy-preview`), short commits, and the [PR template](.github/pull_request_template.md). Keep follow-up comments brief and relevant.
+- End task PR titles with every included ID in parentheses, e.g. `feat(web): add topic details (T018.1, T018.2, T018.3)`. CI checks IDs against `docs/artifacts/tasks.json`. Label PRs without a task `no-task`.
 - Report checks individually. Use `Passed` or `Failed` only for observed results, `Blocked` when a prerequisite prevents verification, `Not Run` for applicable checks without a completed result, and `N/A` for out-of-scope checks. Mark checklist items complete only when evidence confirms them.
 - Do not add AI agents (Claude, Codex, Gemini) as co-authors or contributors in commits or PRs; no Co-Authored-By trailers or AI attribution lines.
 - Keep local `.agents/` skills out of commits and pushes. Mention relevant skills by name in the PR when useful.
@@ -158,9 +137,7 @@ The tracker stores workspace progress in the browser. Use its existing update/ex
 
 ## Design references and portability
 
-The design hub, task catalog, and T001/T002 artifacts are available in `docs/artifacts/` for standalone clones. The task catalog is a reference snapshot. Live progress stays in the tracker. Use the repository copy of the Word v2.2 design for reference. The tracker and the separate Word roadmap require the full project workspace or separately supplied copies. Start with the relevant repository artifacts, README, UI design, ERDs, contracts, tests, and migrations. If an external source is missing, report the path and required section or task ID. Use verified local evidence for independent work and request the approved excerpt before any decision that depends on the missing source.
-
-The approved Word design and confirmed decisions govern intended behavior. `docs/reference/` holds the repository copy of the approved Word design. `docs/artifacts/` holds reference copies for browsing, including a hub adapted for repository-local navigation. When syncing an approved update, identify the source and revision, compare matching files or embedded source hashes, preserve repository-local links, and verify the affected references. Record unresolved differences and seek confirmation before syncing disputed content.
+The approved Word v2.2 design in `docs/reference/` and confirmed decisions govern intended behavior. Use `docs/artifacts/` for repository-local references. When syncing, compare revisions and files or embedded hashes, preserve local links, and confirm disputed content first. If a source is missing, report the path and section or ID, continue independent work, and request the approved excerpt for dependent decisions.
 
 - The [Word v2.2 design](docs/reference/VACT_Learning_Platform_Tai_lieu_thiet_ke_v2_2.docx) and [design hub](docs/artifacts/product-design-hub.html) cover product scope and navigation (§4–21), architecture (§22–27), data and ERD (§28–39), API (§43–52), and security and deployment (§53–56). See §58 and the tracker entry for the task's acceptance criteria.
 - The [detailed roadmap](<../V-ACT%20Learning%20Platform%20%E2%80%94%20Roadmap%20chi%20ti%E1%BA%BFt%20cho%20fresher%20(v2.2).docx>) documents the delivery sequence and PR checklist.
@@ -187,4 +164,4 @@ pnpm --filter web preview
 
 - Verify local API health at `http://127.0.0.1:8787/api/v1/health` and OpenAPI at `/api/v1/openapi.json`.
 - Follow the README to start Supabase locally. A local reset reapplies migrations and mock seed. Confirm the target and that the local DB can be discarded before resetting. Run `pnpm gen:types` after schema changes to regenerate the shared types from the local database.
-- The API build runs Wrangler in dry-run mode. T009 and §56 describe real Wrangler deployment after preview assets, environment bindings, and smoke checks are configured. The current repository has no deploy script or deploy workflow. Keep preview and production isolated.
+- The API build runs Wrangler in dry-run mode. T009 and §56 describe real Wrangler deployment after preview assets, environment bindings, and smoke checks are configured. Keep preview and production isolated.
