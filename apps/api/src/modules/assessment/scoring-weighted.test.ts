@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gradeAttemptAnswers, type ScorableQuestion } from './scoring';
-import { WEIGHTED_FIVE_QUESTION_EXAM } from './scoring-fixtures';
+import { WEIGHTED_FIVE_QUESTION_EXAM } from '@vact/shared/fixtures/scoring';
 
 describe('T038.3 weighted-point exam scoring against hand-calculated fixtures', () => {
   for (const scenario of WEIGHTED_FIVE_QUESTION_EXAM.scenarios) {

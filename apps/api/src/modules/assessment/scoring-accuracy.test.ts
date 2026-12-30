@@ -3,7 +3,7 @@ import { AttemptScoringError, gradeAttemptAnswers } from './scoring';
 import {
   PRACTICE_FIVE_QUESTION_EXAM,
   UNIFORM_FIVE_QUESTION_EXAM,
-} from './scoring-fixtures';
+} from '@vact/shared/fixtures/scoring';
 
 describe('T038.2 correct, wrong, and blank scoring against hand-calculated fixtures', () => {
   for (const exam of [
