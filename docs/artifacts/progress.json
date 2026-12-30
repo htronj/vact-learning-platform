@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "vact-task-progress",
-  "updatedAt": "2026-12-30T14:27:29Z",
+  "updatedAt": "2026-12-30T14:28:50Z",
   "items": {
     "T001": {
       "status": "done",
@@ -1301,6 +1301,12 @@
       "pr": 146,
       "mergedAt": "2026-12-30T14:06:19Z",
       "mergeSha": "889e41f10872655f788a92d54ea290ea2c242c1e"
+    },
+    "T041.1": {
+      "status": "done",
+      "pr": 149,
+      "mergedAt": "2026-12-30T14:28:50Z",
+      "mergeSha": "26bc99022e6e1e28a94cb1fcf6eb880cdafe9f0a"
     },
     "T067.1": {
       "status": "done",
