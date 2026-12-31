@@ -131,3 +131,64 @@ export function evaluateTopicMastery(
     remainingQuestions: 0,
   };
 }
+
+export type MasteryBand =
+  'insufficient_data' | 'foundation' | 'review' | 'proficient' | 'mastered';
+
+export interface MasteryInterpretation {
+  readonly band: MasteryBand;
+  readonly rangeLabel: '0–39' | '40–59' | '60–79' | '80–100' | null;
+  readonly label: string;
+  readonly suggestedAction: string | null;
+}
+
+/**
+ * Maps a numeric mastery score (`0..100`) or `null` to its Word v2.2 §40
+ * Vietnamese interpretation band. Decimal boundaries use half-open intervals
+ * (`[0, 40)`, `[40, 60)`, `[60, 80)`, `[80, 100]`) so no score falls into a gap.
+ */
+export function interpretMasteryScore(
+  masteryScore: number | null,
+): MasteryInterpretation {
+  if (masteryScore === null) {
+    return {
+      band: 'insufficient_data',
+      rangeLabel: null,
+      label: INSUFFICIENT_MASTERY_LABEL,
+      suggestedAction: INSUFFICIENT_MASTERY_ACTION,
+    };
+  }
+
+  assertAccuracyRange(masteryScore, 'masteryScore');
+
+  if (masteryScore < 40) {
+    return {
+      band: 'foundation',
+      rangeLabel: '0–39',
+      label: 'Ưu tiên kiến thức nền',
+      suggestedAction: null,
+    };
+  }
+  if (masteryScore < 60) {
+    return {
+      band: 'review',
+      rangeLabel: '40–59',
+      label: 'Cần ôn tập thêm',
+      suggestedAction: null,
+    };
+  }
+  if (masteryScore < 80) {
+    return {
+      band: 'proficient',
+      rangeLabel: '60–79',
+      label: 'Khá, cần củng cố',
+      suggestedAction: null,
+    };
+  }
+  return {
+    band: 'mastered',
+    rangeLabel: '80–100',
+    label: 'Thành thạo tốt, duy trì',
+    suggestedAction: null,
+  };
+}
