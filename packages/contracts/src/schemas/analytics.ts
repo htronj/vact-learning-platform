@@ -115,3 +115,50 @@ export type DashboardRecentActivityItem = z.infer<
 export type StudentDashboardResponse = z.infer<
   typeof studentDashboardResponseSchema
 >;
+
+export const analyticsPeriodSchema = z.enum(['day', 'week', 'month', 'all']);
+export const analyticsBucketUnitSchema = z.enum(['day', 'week']);
+
+export const analyticsScorePointSchema = z
+  .object({
+    attemptId: z.string().uuid(),
+    examId: z.string().uuid().nullable(),
+    examTitle: z.string().nullable(),
+    mode: attemptModeSchema,
+    rawScore: z.number().nonnegative(),
+    maxScore: z.number().nonnegative(),
+    recordedAt: z.string().datetime({ offset: true }),
+  })
+  .strict();
+
+export const analyticsQuestionPointSchema = z
+  .object({
+    bucketStart: z.string().date(),
+    answeredCount: z.number().int().nonnegative(),
+    correctCount: z.number().int().nonnegative(),
+    wrongCount: z.number().int().nonnegative(),
+    blankCount: z.number().int().nonnegative(),
+  })
+  .strict();
+
+export const studentAnalyticsChartsResponseSchema = z
+  .object({
+    period: analyticsPeriodSchema,
+    bucketUnit: analyticsBucketUnitSchema,
+    rangeStart: z.string().date().nullable(),
+    rangeEnd: z.string().date(),
+    scoreSeries: z.array(analyticsScorePointSchema),
+    questionSeries: z.array(analyticsQuestionPointSchema),
+    serverNow: z.string().datetime({ offset: true }),
+  })
+  .strict();
+
+export type AnalyticsPeriod = z.infer<typeof analyticsPeriodSchema>;
+export type AnalyticsBucketUnit = z.infer<typeof analyticsBucketUnitSchema>;
+export type AnalyticsScorePoint = z.infer<typeof analyticsScorePointSchema>;
+export type AnalyticsQuestionPoint = z.infer<
+  typeof analyticsQuestionPointSchema
+>;
+export type StudentAnalyticsChartsResponse = z.infer<
+  typeof studentAnalyticsChartsResponseSchema
+>;

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import type {
   AttemptStatus,
   DashboardRecentActivityItem,
@@ -8,6 +9,7 @@ import { Link, useOutletContext } from 'react-router';
 import { Icon } from '../../components/icon';
 import { MasteryBadge } from '../../components/mastery-badge';
 import type { AppOutletContext } from '../../layouts/app-layout';
+import { AnalyticsChartsSection } from '../analytics/analytics-charts';
 import {
   dashboardFailureKind,
   studentDashboardQueryOptions,
@@ -303,9 +305,11 @@ function DashboardOnboarding({
 export function StudentDashboardView({
   accountName,
   data,
+  chartsSlot,
 }: {
   accountName?: string | null;
   data: StudentDashboardResponse;
+  chartsSlot?: ReactNode;
 }) {
   if (!data.hasData) {
     return <DashboardOnboarding accountName={accountName} data={data} />;
@@ -660,6 +664,8 @@ export function StudentDashboardView({
         </section>
       </div>
 
+      {chartsSlot}
+
       <section className="card" aria-labelledby="dashboard-recent-heading">
         <div className="between wrap">
           <h2 id="dashboard-recent-heading">Hoạt động gần đây</h2>
@@ -823,5 +829,18 @@ export function HomePage() {
     );
   }
 
-  return <StudentDashboardView accountName={account.name} data={query.data} />;
+  return (
+    <StudentDashboardView
+      accountName={account.name}
+      data={query.data}
+      chartsSlot={
+        query.data.hasData && account.userId ? (
+          <AnalyticsChartsSection
+            key={account.userId}
+            userId={account.userId}
+          />
+        ) : undefined
+      }
+    />
+  );
 }

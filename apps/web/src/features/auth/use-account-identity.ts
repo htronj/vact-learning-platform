@@ -70,6 +70,9 @@ export function useAccountIdentity(): AccountIdentity | null | undefined {
             queryClient.removeQueries({
               queryKey: ['student-dashboard', progressOwner],
             });
+            queryClient.removeQueries({
+              queryKey: ['student-analytics-charts', progressOwner],
+            });
             queryClient.removeQueries({ queryKey: ['attempt'] });
           }
           progressOwner = user?.id;
@@ -89,6 +92,7 @@ export function useAccountIdentity(): AccountIdentity | null | undefined {
               'published-lesson',
               'library-resources',
               'student-dashboard',
+              'student-analytics-charts',
             ]) {
               queryClient.removeQueries({ queryKey: [key] });
             }
