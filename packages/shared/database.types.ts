@@ -1940,6 +1940,49 @@ export type Database = {
           },
         ];
       };
+      review_schedules: {
+        Row: {
+          id: string;
+          interval_days: number;
+          next_review_at: string;
+          question_id: string;
+          repetition_count: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          interval_days?: number;
+          next_review_at: string;
+          question_id: string;
+          repetition_count?: number;
+          user_id: string;
+        };
+        Update: {
+          id?: string;
+          interval_days?: number;
+          next_review_at?: string;
+          question_id?: string;
+          repetition_count?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'review_schedules_question_id_fkey';
+            columns: ['question_id'];
+            isOneToOne: false;
+            referencedRelation: 'questions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'review_schedules_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
       roles: {
         Row: {
           id: string;
@@ -1955,6 +1998,59 @@ export type Database = {
           name?: string;
         };
         Relationships: [];
+      };
+      student_mistakes: {
+        Row: {
+          last_wrong_at: string;
+          latest_wrong_attempt_question_id: string | null;
+          mistake_reason: string | null;
+          question_id: string;
+          resolved_at: string | null;
+          user_id: string;
+          wrong_count: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          last_wrong_at: string;
+          latest_wrong_attempt_question_id?: string | null;
+          mistake_reason?: string | null;
+          question_id: string;
+          resolved_at?: string | null;
+          user_id: string;
+          wrong_count?: number;
+        };
+        Update: {
+          last_wrong_at?: string;
+          latest_wrong_attempt_question_id?: string | null;
+          mistake_reason?: string | null;
+          question_id?: string;
+          resolved_at?: string | null;
+          user_id?: string;
+          wrong_count?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'student_mistakes_latest_wrong_attempt_question_id_fkey';
+            columns: ['latest_wrong_attempt_question_id'];
+            isOneToOne: false;
+            referencedRelation: 'attempt_questions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'student_mistakes_question_id_fkey';
+            columns: ['question_id'];
+            isOneToOne: false;
+            referencedRelation: 'questions';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'student_mistakes_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
       };
       student_settings: {
         Row: {
