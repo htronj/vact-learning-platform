@@ -465,4 +465,151 @@ describe('T049.2 Deterministic 7-day study plan generator', () => {
     expect(pastExam.planDays).toBe(7);
     expect(pastExam.items).toHaveLength(7);
   });
+
+  it('T051.2/T051.3/T051.4 removes improved weak topic from priority and never creates duplicate slots on regenerate', () => {
+    const before = generateSevenDayStudyPlan({
+      startDate: '2026-12-31',
+      referenceNowIso: '2026-12-31T08:00:00.000Z',
+      dailyStudyMinutes: 45,
+      targetScore: 900,
+      topics: [
+        {
+          topicId: 't-retest',
+          topicName: 'Hình học',
+          subjectCode: 'math',
+          sortOrder: 1,
+          masteryScore: 30,
+          importanceScore: 90,
+          lastPracticedAt: '2026-12-20T08:00:00.000Z',
+        },
+        {
+          topicId: 't-other',
+          topicName: 'Đọc hiểu',
+          subjectCode: 'vi',
+          sortOrder: 2,
+          masteryScore: 45,
+          importanceScore: 80,
+          lastPracticedAt: '2026-12-22T08:00:00.000Z',
+        },
+      ],
+    });
+    expect(before.recommendations[0].topicId).toBe('t-retest');
+    expect(before.recommendations[0].recommendationType).toBe('priority');
+
+    // After retest boosts mastery from 30 -> 88 and updates lastPracticedAt,
+    // the improved topic leaves the priority group.
+    const after = generateSevenDayStudyPlan({
+      startDate: '2026-12-31',
+      referenceNowIso: '2026-12-31T08:00:00.000Z',
+      dailyStudyMinutes: 45,
+      targetScore: 900,
+      topics: [
+        {
+          topicId: 't-retest',
+          topicName: 'Hình học',
+          subjectCode: 'math',
+          sortOrder: 1,
+          masteryScore: 88,
+          importanceScore: 90,
+          lastPracticedAt: '2026-12-31T07:50:00.000Z',
+        },
+        {
+          topicId: 't-other',
+          topicName: 'Đọc hiểu',
+          subjectCode: 'vi',
+          sortOrder: 2,
+          masteryScore: 45,
+          importanceScore: 80,
+          lastPracticedAt: '2026-12-22T08:00:00.000Z',
+        },
+      ],
+    });
+    const retestRec = after.recommendations.find(
+      (r) => r.topicId === 't-retest',
+    );
+    expect(retestRec?.recommendationType).toBe('maintain');
+    expect(after.items).toHaveLength(7);
+    expect(after.items[0].topicId).toBe('t-other');
+    expect(new Set(before.items.map((i) => i.taskType))).toEqual(
+      new Set(['theory', 'practice', 'review', 'retest']),
+    );
+    expect(new Set(after.items.map((i) => i.taskType))).toEqual(
+      new Set(['theory', 'practice', 'review', 'retest']),
+    );
+
+    // Transition from diagnostic (null mastery) to scored topic once data arrives.
+    const diagToScored = generateSevenDayStudyPlan({
+      startDate: '2026-12-31',
+      referenceNowIso: '2026-12-31T08:00:00.000Z',
+      dailyStudyMinutes: 45,
+      targetScore: 900,
+      topics: [
+        {
+          topicId: 't-new',
+          topicName: 'Logic',
+          subjectCode: 'sci',
+          sortOrder: 1,
+          masteryScore: null,
+          importanceScore: 80,
+          lastPracticedAt: null,
+        },
+      ],
+    });
+    expect(diagToScored.recommendations[0].recommendationType).toBe(
+      'diagnostic',
+    );
+    const scoredNow = generateSevenDayStudyPlan({
+      startDate: '2026-12-31',
+      referenceNowIso: '2026-12-31T08:00:00.000Z',
+      dailyStudyMinutes: 45,
+      targetScore: 900,
+      topics: [
+        {
+          topicId: 't-new',
+          topicName: 'Logic',
+          subjectCode: 'sci',
+          sortOrder: 1,
+          masteryScore: 85,
+          importanceScore: 80,
+          lastPracticedAt: '2026-12-31T07:00:00.000Z',
+        },
+      ],
+    });
+    expect(scoredNow.recommendations[0].recommendationType).toBe('maintain');
+
+    // Deterministic regeneration produces identical unique slots with zero duplicates.
+    const secondRun = generateSevenDayStudyPlan({
+      startDate: '2026-12-31',
+      referenceNowIso: '2026-12-31T08:00:00.000Z',
+      dailyStudyMinutes: 45,
+      targetScore: 900,
+      topics: [
+        {
+          topicId: 't-retest',
+          topicName: 'Hình học',
+          subjectCode: 'math',
+          sortOrder: 1,
+          masteryScore: 88,
+          importanceScore: 90,
+          lastPracticedAt: '2026-12-31T07:50:00.000Z',
+        },
+        {
+          topicId: 't-other',
+          topicName: 'Đọc hiểu',
+          subjectCode: 'vi',
+          sortOrder: 2,
+          masteryScore: 45,
+          importanceScore: 80,
+          lastPracticedAt: '2026-12-22T08:00:00.000Z',
+        },
+      ],
+    });
+    expect(secondRun.items).toEqual(after.items);
+    const keys = new Set(
+      secondRun.items.map(
+        (item) => `${item.topicId}|${item.scheduledDate}|${item.taskType}`,
+      ),
+    );
+    expect(keys.size).toBe(secondRun.items.length);
+  });
 });
