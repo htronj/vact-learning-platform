@@ -7,6 +7,7 @@
       "types": "./database.types.ts"
     },
     "./shuffle": "./src/shuffle.ts",
+    "./mastery": "./src/mastery.ts",
     "./fixtures/*": "./fixtures/*.ts"
   },
   "scripts": {
