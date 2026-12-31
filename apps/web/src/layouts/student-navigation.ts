@@ -41,8 +41,6 @@ export const studentNavGroups: readonly StudentNavGroup[] = [
         to: '/roadmap',
         label: 'Lộ trình của tôi',
         icon: 'map',
-        comingSoonDescription:
-          'Lộ trình ôn tập cá nhân hóa theo mục tiêu điểm, ngày thi và chuyên đề cần ưu tiên đang được xây dựng.',
       },
     ],
   },
