@@ -83,13 +83,28 @@ function formatDayHeading(isoDate: string, dayIndex: number): string {
 export function computeVietnamCountdownDays(
   examDate: string | null,
   serverNow: string,
+  timeZone = 'Asia/Ho_Chi_Minh',
 ): number | null {
   if (!examDate) return null;
   const nowObj = new Date(serverNow);
   if (Number.isNaN(nowObj.getTime())) return null;
-  const todayVn = vietnamDateFormatter.format(nowObj);
+  let formatter = vietnamDateFormatter;
+  const trimmedZone = timeZone?.trim();
+  if (trimmedZone && trimmedZone !== 'Asia/Ho_Chi_Minh') {
+    try {
+      formatter = new Intl.DateTimeFormat('en-CA', {
+        timeZone: trimmedZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      });
+    } catch {
+      formatter = vietnamDateFormatter;
+    }
+  }
+  const todayLocal = formatter.format(nowObj);
   const targetMs = Date.parse(`${examDate}T00:00:00Z`);
-  const todayMs = Date.parse(`${todayVn}T00:00:00Z`);
+  const todayMs = Date.parse(`${todayLocal}T00:00:00Z`);
   if (Number.isNaN(targetMs) || Number.isNaN(todayMs)) return null;
   return Math.ceil((targetMs - todayMs) / 86_400_000);
 }
@@ -162,6 +177,7 @@ export function StudentRoadmapView({
   const daysRemaining = computeVietnamCountdownDays(
     settings.examDate,
     serverNow,
+    settings.timeZone,
   );
   const totalItems = plan?.items.length ?? 0;
   const completedItems =

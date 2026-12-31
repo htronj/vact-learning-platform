@@ -276,6 +276,62 @@ describe('T049.3 Study plan API routes', () => {
     );
     expect(noBodyRes.status).toBe(200);
     expect(noBodyRes.headers.get('Cache-Control')).toBe('no-store');
+
+    vi.restoreAllMocks();
+    let tzCaptured: { p_start_date?: string; p_end_date?: string } | null =
+      null;
+    mockRpcs(true, {
+      get_study_plan_inputs: () =>
+        Response.json({
+          ...sampleInputsPayload,
+          settings: {
+            ...sampleInputsPayload.settings,
+            exam_date: '2027-01-03',
+            time_zone: 'Asia/Ho_Chi_Minh',
+          },
+          server_now: '2026-12-31T18:30:00.000Z',
+        }),
+      save_my_study_plan: (bodyText) => {
+        tzCaptured = JSON.parse(bodyText);
+        return Response.json(samplePlanPayload);
+      },
+    });
+    const tzRes = await callApi('/api/v1/study-plan/generate', 'POST', token);
+    expect(tzRes.status).toBe(200);
+    expect(tzCaptured!.p_start_date).toBe('2027-01-01');
+    expect(tzCaptured!.p_end_date).toBe('2027-01-03');
+
+    // West-of-UTC rollover and invalid time_zone normalization on response.
+    vi.restoreAllMocks();
+    let laCaptured: { p_start_date?: string } | null = null;
+    mockRpcs(true, {
+      get_study_plan_inputs: () =>
+        Response.json({
+          ...sampleInputsPayload,
+          settings: {
+            ...sampleInputsPayload.settings,
+            time_zone: 'America/Los_Angeles',
+          },
+          server_now: '2026-12-31T18:30:00.000Z',
+        }),
+      save_my_study_plan: (bodyText) => {
+        laCaptured = JSON.parse(bodyText);
+        return Response.json({
+          ...samplePlanPayload,
+          settings: {
+            ...samplePlanPayload.settings,
+            time_zone: 'Invalid/Zone',
+          },
+        });
+      },
+    });
+    const laRes = await callApi('/api/v1/study-plan/generate', 'POST', token);
+    expect(laRes.status).toBe(200);
+    expect(laCaptured!.p_start_date).toBe('2026-12-31');
+    expect(
+      studentStudyPlanResponseSchema.parse(await laRes.json()).settings
+        .timeZone,
+    ).toBe('Asia/Ho_Chi_Minh');
   });
 
   it('enforces 401 unauthenticated, 403 unauthorized role, and RPC 42501 -> 403', async () => {

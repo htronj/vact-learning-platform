@@ -11,7 +11,11 @@ import {
   type StudentStudyPlanResponse,
 } from '@vact/contracts';
 import type { Database } from '@vact/shared';
-import { generateSevenDayStudyPlan } from '@vact/shared/study-plan';
+import {
+  generateSevenDayStudyPlan,
+  localDateForTimezone,
+  resolveStudyTimeZone,
+} from '@vact/shared/study-plan';
 import { z } from 'zod';
 import type { SupabaseBindings } from './preview-examples';
 
@@ -82,6 +86,7 @@ const rpcStudyPlanSchema = z
         target_score: numericNullableSchema.nullable(),
         exam_date: z.string().date().nullable(),
         daily_study_minutes: z.number().int().nonnegative().nullable(),
+        time_zone: z.string().min(1).default('Asia/Ho_Chi_Minh'),
       })
       .strict(),
     server_now: z.string().datetime({ offset: true }),
@@ -95,6 +100,7 @@ const rpcStudyPlanInputsSchema = z
         target_score: numericNullableSchema.nullable(),
         exam_date: z.string().date().nullable(),
         daily_study_minutes: z.number().int().nonnegative().nullable(),
+        time_zone: z.string().min(1).default('Asia/Ho_Chi_Minh'),
       })
       .strict(),
     topics: z.array(
@@ -164,6 +170,7 @@ function mapStudyPlanPayload(raw: z.infer<typeof rpcStudyPlanSchema>) {
       targetScore: raw.settings.target_score,
       examDate: raw.settings.exam_date,
       dailyStudyMinutes: raw.settings.daily_study_minutes,
+      timeZone: resolveStudyTimeZone(raw.settings.time_zone),
     },
     serverNow: raw.server_now,
   });
@@ -220,12 +227,18 @@ export async function generateAndSaveStudyPlan(
   if (!parsedInputs.success) return { ok: false, kind: 'unavailable' };
 
   const startDate =
-    requestedStartDate ?? parsedInputs.data.server_now.slice(0, 10);
+    requestedStartDate ??
+    localDateForTimezone(
+      parsedInputs.data.server_now,
+      parsedInputs.data.settings.time_zone,
+    );
   const generated = generateSevenDayStudyPlan({
     startDate,
     referenceNowIso: parsedInputs.data.server_now,
     dailyStudyMinutes: parsedInputs.data.settings.daily_study_minutes,
     targetScore: parsedInputs.data.settings.target_score,
+    examDate: parsedInputs.data.settings.exam_date,
+    timeZone: parsedInputs.data.settings.time_zone,
     topics: parsedInputs.data.topics.map((topic) => ({
       topicId: topic.topic_id,
       topicName: topic.topic_name,

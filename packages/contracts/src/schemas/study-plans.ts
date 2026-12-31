@@ -76,6 +76,7 @@ export const studyPlanSettingsSchema = z
     targetScore: z.number().nonnegative().nullable(),
     examDate: z.string().date().nullable(),
     dailyStudyMinutes: z.number().int().nonnegative().nullable(),
+    timeZone: z.string().min(1).default('Asia/Ho_Chi_Minh'),
   })
   .strict();
 
