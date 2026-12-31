@@ -20,6 +20,31 @@ export type RecommendationStatus = 'ranked' | 'insufficient_data';
 
 export type RecommendationActionLevel = 'priority' | 'normal' | 'maintain';
 
+export const RECOMMENDATION_ACTION_LABELS: Readonly<
+  Record<RecommendationActionLevel, string>
+> = {
+  priority: 'Ưu tiên đưa vào lộ trình',
+  normal: 'Ôn tập thông thường',
+  maintain: 'Duy trì định kỳ',
+};
+
+/**
+ * Piecewise-linear milestones mapping elapsed days since last practice to
+ * revision need score `F` in `[0, 100]` (T047.3).
+ * Never-practiced (`null`) and `>= 21` days both map to `100`.
+ */
+export const FORGETTING_SCORE_TABLE: readonly {
+  readonly days: number;
+  readonly score: number;
+}[] = [
+  { days: 0, score: 0 },
+  { days: 1, score: 10 },
+  { days: 3, score: 30 },
+  { days: 7, score: 60 },
+  { days: 14, score: 85 },
+  { days: 21, score: 100 },
+];
+
 export interface RecommendationTopicInput {
   readonly topicId: string;
   readonly sortOrder: number;
@@ -128,7 +153,70 @@ export function calculatePriorityScore(
   };
 }
 
-function classifyActionLevel(priorityScore: number): RecommendationActionLevel {
+/**
+ * Computes the revision-need score `F` in `[0, 100]` using piecewise linear
+ * interpolation over `FORGETTING_SCORE_TABLE` (T047.3).
+ * `null` (never practiced) returns `100`; negative/non-finite inputs throw.
+ */
+export function calculateForgettingScore(
+  daysSinceLastPractice: number | null,
+): number {
+  if (daysSinceLastPractice === null) return 100;
+  if (!Number.isFinite(daysSinceLastPractice) || daysSinceLastPractice < 0) {
+    throw new RangeError(
+      'daysSinceLastPractice must be null or a finite non-negative number.',
+    );
+  }
+
+  const first = FORGETTING_SCORE_TABLE[0];
+  const last = FORGETTING_SCORE_TABLE[FORGETTING_SCORE_TABLE.length - 1];
+  if (daysSinceLastPractice <= first.days) return first.score;
+  if (daysSinceLastPractice >= last.days) return last.score;
+
+  for (let i = 0; i < FORGETTING_SCORE_TABLE.length - 1; i += 1) {
+    const start = FORGETTING_SCORE_TABLE[i];
+    const end = FORGETTING_SCORE_TABLE[i + 1];
+    if (
+      daysSinceLastPractice >= start.days &&
+      daysSinceLastPractice <= end.days
+    ) {
+      const ratio =
+        (daysSinceLastPractice - start.days) / (end.days - start.days);
+      return round2(start.score + ratio * (end.score - start.score));
+    }
+  }
+
+  return last.score;
+}
+
+/**
+ * Returns whole elapsed UTC days between `lastPracticedAtIso` and
+ * `referenceNowIso`, or `null` when never practiced.
+ */
+export function daysBetweenUtcDates(
+  lastPracticedAtIso: string | null,
+  referenceNowIso: string,
+): number | null {
+  if (lastPracticedAtIso === null) return null;
+  const lastMs = Date.parse(lastPracticedAtIso);
+  const refMs = Date.parse(referenceNowIso);
+  if (Number.isNaN(lastMs) || Number.isNaN(refMs)) {
+    throw new RangeError('Timestamps must be valid ISO date strings.');
+  }
+  if (lastMs >= refMs) return 0;
+  return Math.floor((refMs - lastMs) / 86_400_000);
+}
+
+/**
+ * Classifies a priority score `P` in `[0, 100]` into its action level (T047.4):
+ * - `>= 70`: `'priority'`
+ * - `45..69.99`: `'normal'`
+ * - `< 45`: `'maintain'`
+ */
+export function classifyActionLevel(
+  priorityScore: number,
+): RecommendationActionLevel {
+  assertScoreInRange('priorityScore', priorityScore);
   if (priorityScore >= 70) return 'priority';
   if (priorityScore >= 45) return 'normal';
   return 'maintain';

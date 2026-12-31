@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FORGETTING_SCORE_TABLE,
+  RECOMMENDATION_ACTION_LABELS,
   RECOMMENDATION_ALGORITHM_VERSION,
+  calculateForgettingScore,
   calculatePriorityScore,
+  classifyActionLevel,
+  daysBetweenUtcDates,
   recommend,
   type RecommendationInput,
 } from './recommendation';
@@ -127,6 +132,119 @@ describe('T046 Pure deterministic recommendation module', () => {
         forgettingScore: 33.3,
       }).priorityScore,
     ).toBe(39.98);
+  });
+
+  it('maps elapsed days to forgetting score F monotonically (T047.3)', () => {
+    expect(FORGETTING_SCORE_TABLE).toEqual([
+      { days: 0, score: 0 },
+      { days: 1, score: 10 },
+      { days: 3, score: 30 },
+      { days: 7, score: 60 },
+      { days: 14, score: 85 },
+      { days: 21, score: 100 },
+    ]);
+
+    expect(calculateForgettingScore(null)).toBe(100);
+    expect(calculateForgettingScore(0)).toBe(0);
+    expect(calculateForgettingScore(1)).toBe(10);
+    expect(calculateForgettingScore(2)).toBe(20);
+    expect(calculateForgettingScore(3)).toBe(30);
+    expect(calculateForgettingScore(7)).toBe(60);
+    expect(calculateForgettingScore(14)).toBe(85);
+    expect(calculateForgettingScore(21)).toBe(100);
+    expect(calculateForgettingScore(30)).toBe(100);
+
+    // Adjacent-day monotonicity across the entire curve.
+    for (let day = 0; day < 21; day += 1) {
+      expect(calculateForgettingScore(day + 1)).toBeGreaterThan(
+        calculateForgettingScore(day),
+      );
+    }
+
+    expect(daysBetweenUtcDates(null, '2026-12-31T08:00:00.000Z')).toBeNull();
+    expect(
+      daysBetweenUtcDates(
+        '2027-01-01T00:00:00.000Z',
+        '2026-12-31T08:00:00.000Z',
+      ),
+    ).toBe(0);
+    expect(
+      daysBetweenUtcDates(
+        '2026-12-24T08:00:00.000Z',
+        '2026-12-31T08:00:00.000Z',
+      ),
+    ).toBe(7);
+
+    expect(() => calculateForgettingScore(-1)).toThrow(RangeError);
+    expect(() => calculateForgettingScore(Number.NaN)).toThrow(RangeError);
+  });
+
+  it('classifies action levels strictly at boundaries 44, 45, 69, 70 (T047.4)', () => {
+    expect(classifyActionLevel(0)).toBe('maintain');
+    expect(classifyActionLevel(44)).toBe('maintain');
+    expect(classifyActionLevel(44.99)).toBe('maintain');
+    expect(classifyActionLevel(45)).toBe('normal');
+    expect(classifyActionLevel(69)).toBe('normal');
+    expect(classifyActionLevel(69.99)).toBe('normal');
+    expect(classifyActionLevel(70)).toBe('priority');
+    expect(classifyActionLevel(100)).toBe('priority');
+    expect(RECOMMENDATION_ACTION_LABELS).toEqual({
+      priority: 'Ưu tiên đưa vào lộ trình',
+      normal: 'Ôn tập thông thường',
+      maintain: 'Duy trì định kỳ',
+    });
+    expect(() => classifyActionLevel(-0.1)).toThrow(RangeError);
+    expect(() => classifyActionLevel(100.1)).toThrow(RangeError);
+  });
+
+  it('breaks equal priority ties by masteryScore asc, sortOrder asc, then topicId asc (T047.5)', () => {
+    const tiedTopics = [
+      {
+        topicId: 'topic-b',
+        sortOrder: 2,
+        masteryScore: 40,
+        importanceScore: 50,
+        forgettingScore: 50,
+      },
+      {
+        topicId: 'topic-a',
+        sortOrder: 2,
+        masteryScore: 40,
+        importanceScore: 50,
+        forgettingScore: 50,
+      },
+      {
+        topicId: 'topic-early-order',
+        sortOrder: 1,
+        masteryScore: 40,
+        importanceScore: 50,
+        forgettingScore: 50,
+      },
+      {
+        topicId: 'topic-higher-mastery',
+        sortOrder: 0,
+        masteryScore: 50,
+        importanceScore: 70,
+        forgettingScore: 45,
+      },
+    ];
+    const expectedOrder = [
+      'topic-early-order',
+      'topic-a',
+      'topic-b',
+      'topic-higher-mastery',
+    ];
+
+    const permutations = [
+      tiedTopics,
+      [...tiedTopics].reverse(),
+      [tiedTopics[2], tiedTopics[3], tiedTopics[0], tiedTopics[1]],
+    ];
+    for (const perm of permutations) {
+      const result = recommend({ topics: perm });
+      expect(result.topics.every((t) => t.priorityScore === 55)).toBe(true);
+      expect(result.topics.map((t) => t.topicId)).toEqual(expectedOrder);
+    }
   });
 
   it('rejects out-of-range inputs deterministically', () => {
