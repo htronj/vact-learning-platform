@@ -371,6 +371,7 @@ export type Database = {
         Returns: undefined;
       };
       get_attempt_payload: { Args: { p_attempt_id: string }; Returns: Json };
+      get_attempt_review: { Args: { p_attempt_id: string }; Returns: Json };
       get_attempt_shuffle_seed: {
         Args: { p_exam_id: string; p_exam_version_id?: string };
         Returns: Json;
@@ -1043,8 +1044,10 @@ export type Database = {
           created_at: string;
           duration_minutes: number | null;
           exam_id: string;
+          feedback_release_at: string | null;
           id: string;
           published_at: string | null;
+          score_release_at: string | null;
           scoring_method: string;
           version_no: number;
           version_status: string;
@@ -1054,8 +1057,10 @@ export type Database = {
           created_at?: string;
           duration_minutes?: number | null;
           exam_id: string;
+          feedback_release_at?: string | null;
           id?: string;
           published_at?: string | null;
+          score_release_at?: string | null;
           scoring_method?: string;
           version_no?: number;
           version_status?: string;
@@ -1064,8 +1069,10 @@ export type Database = {
           created_at?: string;
           duration_minutes?: number | null;
           exam_id?: string;
+          feedback_release_at?: string | null;
           id?: string;
           published_at?: string | null;
+          score_release_at?: string | null;
           scoring_method?: string;
           version_no?: number;
           version_status?: string;

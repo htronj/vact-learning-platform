@@ -105,7 +105,10 @@ describe('T023.5 Question Bank Student isolation (API)', () => {
         url.includes('/rest/v1/rpc/create_question_version') ||
         url.includes('/rest/v1/rpc/list_question_versions')
       ) {
-        return Response.json({ message: 'should never be called' }, { status: 500 });
+        return Response.json(
+          { message: 'should never be called' },
+          { status: 500 },
+        );
       }
       return Response.json({ message: 'unexpected' }, { status: 500 });
     });
@@ -123,50 +126,51 @@ describe('T023.5 Question Bank Student isolation (API)', () => {
     mockStudentSupabase(restCalls);
     const token = await signToken(studentId, '10m');
 
-    const requests: Array<{ label: string; path: string; init: RequestInit }> = [
-      {
-        label: 'GET /api/v1/admin/questions',
-        path: '/api/v1/admin/questions',
-        init: { headers: { Authorization: `Bearer ${token}` } },
-      },
-      {
-        label: 'POST /api/v1/admin/questions',
-        path: '/api/v1/admin/questions',
-        init: {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
+    const requests: Array<{ label: string; path: string; init: RequestInit }> =
+      [
+        {
+          label: 'GET /api/v1/admin/questions',
+          path: '/api/v1/admin/questions',
+          init: { headers: { Authorization: `Bearer ${token}` } },
+        },
+        {
+          label: 'POST /api/v1/admin/questions',
+          path: '/api/v1/admin/questions',
+          init: {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(validPayload),
           },
-          body: JSON.stringify(validPayload),
         },
-      },
-      {
-        label: 'PUT /api/v1/admin/questions/:id',
-        path: `/api/v1/admin/questions/${teacherQuestionId}`,
-        init: {
-          method: 'PUT',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
+        {
+          label: 'PUT /api/v1/admin/questions/:id',
+          path: `/api/v1/admin/questions/${teacherQuestionId}`,
+          init: {
+            method: 'PUT',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(validPayload),
           },
-          body: JSON.stringify(validPayload),
         },
-      },
-      {
-        label: 'GET /api/v1/admin/questions/:id/versions',
-        path: `/api/v1/admin/questions/${teacherQuestionId}/versions`,
-        init: { headers: { Authorization: `Bearer ${token}` } },
-      },
-      {
-        label: 'POST /api/v1/admin/questions/:id/versions',
-        path: `/api/v1/admin/questions/${teacherQuestionId}/versions`,
-        init: {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
+        {
+          label: 'GET /api/v1/admin/questions/:id/versions',
+          path: `/api/v1/admin/questions/${teacherQuestionId}/versions`,
+          init: { headers: { Authorization: `Bearer ${token}` } },
         },
-      },
-    ];
+        {
+          label: 'POST /api/v1/admin/questions/:id/versions',
+          path: `/api/v1/admin/questions/${teacherQuestionId}/versions`,
+          init: {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        },
+      ];
 
     for (const req of requests) {
       const res = await app.request(req.path, req.init, env());
@@ -191,7 +195,12 @@ describe('T023.5 Question Bank Student isolation (API)', () => {
     mockStudentSupabase(restCalls);
     const expiredToken = await signToken(studentId, '-60s');
 
-    const targets: Array<{ label: string; path: string; method: string; body?: string }> = [
+    const targets: Array<{
+      label: string;
+      path: string;
+      method: string;
+      body?: string;
+    }> = [
       { label: 'GET list', path: '/api/v1/admin/questions', method: 'GET' },
       {
         label: 'POST create',
@@ -252,7 +261,11 @@ describe('T023.5 Question Bank Student isolation (API)', () => {
     };
     const paths = doc.paths ?? {};
     const nonAdminEntries = Object.entries(paths).filter(
-      ([path]) => !path.startsWith('/api/v1/admin/'),
+      ([path]) =>
+        !path.startsWith('/api/v1/admin/') &&
+        // Release-policy-gated Review Mode (T039.2) documents optional feedback
+        // fields that are physically omitted until finalization & feedback_release_at.
+        path !== '/api/v1/attempts/{attemptId}/review',
     );
 
     expect(nonAdminEntries.length).toBeGreaterThan(0);
