@@ -3576,3 +3576,110 @@ dialog .icon-button {
 .question-group-preview-pane {
   min-width: 0;
 }
+
+/* T053.2 / T053.3: Mistakes notebook UI */
+.mistakes-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+.mistakes-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.mistakes-filter-field select {
+  min-height: 40px;
+}
+.mistakes-card {
+  align-items: flex-start;
+  gap: 12px;
+}
+.mistakes-card-body {
+  min-width: 0;
+  gap: 6px;
+}
+.mistakes-excerpt,
+.mistakes-question-text,
+.mistakes-saved-reason {
+  overflow-wrap: anywhere;
+}
+.mistakes-detail {
+  margin-top: 12px;
+  max-width: 68ch;
+}
+.mistakes-passage {
+  background: var(--surface-alt);
+}
+.mistakes-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.mistakes-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.mistakes-option.is-correct {
+  border-color: var(--success);
+  background: var(--success-soft, var(--surface-alt));
+}
+.mistakes-option.is-wrong {
+  border-color: var(--danger);
+  background: var(--danger-soft, var(--surface-alt));
+}
+.mistakes-option-key {
+  font-weight: 700;
+}
+.mistakes-textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+}
+.button.primary[aria-pressed='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+.button.primary[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: var(--hover);
+}
+.mistakes-similar-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.mistakes-similar-item {
+  display: grid;
+  gap: 6px;
+}
+.mistakes-pagination {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 760px) {
+  .mistakes-filter-field select,
+  .mistakes-card > button,
+  .mistakes-pagination button,
+  .mistakes-reason-box button,
+  .mistakes-detail button,
+  .mistakes-page .button {
+    min-height: 44px;
+  }
+}
