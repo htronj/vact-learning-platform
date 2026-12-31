@@ -406,6 +406,10 @@ export type Database = {
           title: string;
         }[];
       };
+      get_student_analytics_charts: {
+        Args: { p_period?: string };
+        Returns: Json;
+      };
       get_student_dashboard: {
         Args: Record<PropertyKey, never>;
         Returns: Json;

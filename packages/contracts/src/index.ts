@@ -1,5 +1,9 @@
 export { adminAccessResponseSchema } from './schemas/admin-access';
 export {
+  analyticsBucketUnitSchema,
+  analyticsPeriodSchema,
+  analyticsQuestionPointSchema,
+  analyticsScorePointSchema,
   dashboardInProgressAttemptSchema,
   dashboardRecentActivityItemSchema,
   dashboardScoreItemSchema,
@@ -7,7 +11,12 @@ export {
   dashboardSubjectStatSchema,
   dashboardSummarySchema,
   dashboardTopicMasteryItemSchema,
+  studentAnalyticsChartsResponseSchema,
   studentDashboardResponseSchema,
+  type AnalyticsBucketUnit,
+  type AnalyticsPeriod,
+  type AnalyticsQuestionPoint,
+  type AnalyticsScorePoint,
   type DashboardInProgressAttempt,
   type DashboardRecentActivityItem,
   type DashboardScoreItem,
@@ -15,6 +24,7 @@ export {
   type DashboardSubjectStat,
   type DashboardSummary,
   type DashboardTopicMasteryItem,
+  type StudentAnalyticsChartsResponse,
   type StudentDashboardResponse,
 } from './schemas/analytics';
 export {
