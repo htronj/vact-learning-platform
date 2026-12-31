@@ -17,6 +17,7 @@ import type { SupabaseJwtBindings } from './infrastructure/supabase-jwt';
 import { requireBearer } from './middleware/require-bearer';
 import { requireRole } from './middleware/require-role';
 import { attemptRoutes } from './modules/assessment/attempt-routes';
+import { dashboardRoutes } from './modules/analytics/dashboard-routes';
 import { examRoutes } from './modules/assessment/exam-routes';
 import { adminTopicRoutes } from './modules/curriculum/admin-topic-routes';
 import { lessonRoutes } from './modules/content/lesson-routes';
@@ -271,6 +272,7 @@ app.openapi(
 );
 
 app.route('/', attemptRoutes);
+app.route('/', dashboardRoutes);
 app.route('/', examRoutes);
 app.route('/', adminTopicRoutes);
 app.route('/', lessonRoutes);

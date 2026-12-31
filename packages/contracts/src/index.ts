@@ -1,5 +1,23 @@
 export { adminAccessResponseSchema } from './schemas/admin-access';
 export {
+  dashboardInProgressAttemptSchema,
+  dashboardRecentActivityItemSchema,
+  dashboardScoreItemSchema,
+  dashboardSettingsSchema,
+  dashboardSubjectStatSchema,
+  dashboardSummarySchema,
+  dashboardTopicMasteryItemSchema,
+  studentDashboardResponseSchema,
+  type DashboardInProgressAttempt,
+  type DashboardRecentActivityItem,
+  type DashboardScoreItem,
+  type DashboardSettings,
+  type DashboardSubjectStat,
+  type DashboardSummary,
+  type DashboardTopicMasteryItem,
+  type StudentDashboardResponse,
+} from './schemas/analytics';
+export {
   ATTEMPT_ERRORS,
   attemptHistoryItemSchema,
   attemptIdParamsSchema,
