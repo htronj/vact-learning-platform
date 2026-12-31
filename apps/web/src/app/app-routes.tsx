@@ -12,6 +12,7 @@ import { LessonEditorPage } from '../features/content/lesson-editor-page';
 import { LessonListPage } from '../features/content/lesson-list-page';
 import { LessonPage } from '../features/content/lesson-page';
 import { QuestionBankPage } from '../features/question-bank/question-bank-page';
+import { HomePage } from '../features/workspace/home-page';
 import type { AccountIdentity } from '../features/auth/use-account-identity';
 import {
   ComingSoonPage,
@@ -37,9 +38,6 @@ const LibraryPage = lazy(async () => ({
 const demoPages =
   import.meta.env.MODE !== 'production-site'
     ? {
-        Home: lazy(async () => ({
-          default: (await import('../features/workspace/home-page')).HomePage,
-        })),
         Learn: lazy(async () => ({
           default: (await import('../features/workspace/learn-page')).LearnPage,
         })),
@@ -181,18 +179,7 @@ export function AppRoutes({
         </Route>
 
         <Route element={<AppLayout />}>
-          <Route
-            index
-            element={
-              demo ? (
-                <demo.Home />
-              ) : (
-                <EmptyPage title="V-ACT Learning Platform">
-                  Ôn tập cho kỳ thi đánh giá năng lực.
-                </EmptyPage>
-              )
-            }
-          />
+          <Route index element={<HomePage />} />
           <Route
             path="login"
             element={
