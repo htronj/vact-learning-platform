@@ -406,6 +406,10 @@ export type Database = {
           title: string;
         }[];
       };
+      get_student_dashboard: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       has_current_role: { Args: { role_name: string }; Returns: boolean };
       import_question_drafts: {
         Args: {
