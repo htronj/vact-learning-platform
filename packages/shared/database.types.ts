@@ -841,6 +841,49 @@ export type Database = {
           },
         ];
       };
+      attempt_topic_results: {
+        Row: {
+          accuracy: number | null;
+          attempt_id: string;
+          blank_weight: number;
+          correct_weight: number;
+          topic_id: string;
+          total_weight: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          accuracy?: number | null;
+          attempt_id: string;
+          blank_weight?: number;
+          correct_weight?: number;
+          topic_id: string;
+          total_weight?: number;
+        };
+        Update: {
+          accuracy?: number | null;
+          attempt_id?: string;
+          blank_weight?: number;
+          correct_weight?: number;
+          topic_id?: string;
+          total_weight?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'attempt_topic_results_attempt_id_fkey';
+            columns: ['attempt_id'];
+            isOneToOne: false;
+            referencedRelation: 'attempts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'attempt_topic_results_topic_id_fkey';
+            columns: ['topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       attempts: {
         Row: {
           exam_version_id: string | null;
@@ -953,6 +996,48 @@ export type Database = {
           {
             foreignKeyName: 'content_import_jobs_created_by_fkey';
             columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
+      daily_learning_stats: {
+        Row: {
+          blank_count: number;
+          correct_count: number;
+          questions_answered: number;
+          study_date: string;
+          study_seconds: number;
+          updated_at: string;
+          user_id: string;
+          wrong_count: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          blank_count?: number;
+          correct_count?: number;
+          questions_answered?: number;
+          study_date: string;
+          study_seconds?: number;
+          updated_at?: string;
+          user_id: string;
+          wrong_count?: number;
+        };
+        Update: {
+          blank_count?: number;
+          correct_count?: number;
+          questions_answered?: number;
+          study_date?: string;
+          study_seconds?: number;
+          updated_at?: string;
+          user_id?: string;
+          wrong_count?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'daily_learning_stats_user_id_fkey';
+            columns: ['user_id'];
             isOneToOne: false;
             referencedRelation: 'profiles';
             referencedColumns: ['user_id'];
@@ -1761,6 +1846,55 @@ export type Database = {
             foreignKeyName: 'student_settings_user_id_fkey';
             columns: ['user_id'];
             isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
+      student_subject_stats: {
+        Row: {
+          accuracy: number | null;
+          subject_id: string;
+          total_answered: number;
+          total_blank: number;
+          total_correct: number;
+          total_wrong: number;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accuracy?: number | null;
+          subject_id: string;
+          total_answered?: number;
+          total_blank?: number;
+          total_correct?: number;
+          total_wrong?: number;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          accuracy?: number | null;
+          subject_id?: string;
+          total_answered?: number;
+          total_blank?: number;
+          total_correct?: number;
+          total_wrong?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'student_subject_stats_subject_id_fkey';
+            columns: ['subject_id'];
+            isOneToOne: false;
+            referencedRelation: 'subjects';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'student_subject_stats_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
             referencedRelation: 'profiles';
             referencedColumns: ['user_id'];
           },
