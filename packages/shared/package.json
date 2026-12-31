@@ -8,6 +8,7 @@
     },
     "./shuffle": "./src/shuffle.ts",
     "./mastery": "./src/mastery.ts",
+    "./recommendation": "./src/recommendation.ts",
     "./fixtures/*": "./fixtures/*.ts"
   },
   "scripts": {
