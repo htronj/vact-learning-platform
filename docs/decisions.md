@@ -68,3 +68,15 @@ Căn cứ Word v2.2 §53, §58 và [ma trận T014](T014-Ma-tran-phan-quyen.md).
   - RLS chỉ cho ghi dòng có `user_id = auth.uid()` trên bài học hiện trong `api.lessons`. Bài nháp, bài thuộc chuyên đề ẩn và bài không tồn tại đều trả 404.
   - Quyền cột chỉ gồm `status` và `progress_percent`. Trigger đặt `updated_at` và `completed_at` từ server, nên kể cả ghi thẳng vào bảng cũng không đặt lùi được thời điểm hoàn thành.
   - Phần trăm có quá 2 chữ số thập phân bị từ chối, không làm tròn. Ghi sau thắng: người học có thể quay lại `in_progress`, khi đó `completed_at` bị xoá.
+
+## T049.5 — Điều chỉnh mục lộ trình
+
+**Trạng thái: chốt tạm, chờ T060.2 mở quyền theo lớp.**
+
+- Endpoint `PATCH /api/v1/study-plan/items/{id}` gọi RPC `api.update_study_plan_item` (`SECURITY DEFINER`, role `study_plan_item_editor` tối thiểu quyền, `search_path = ''`).
+- Do repo chưa có bảng lớp học/thành viên lớp (`classes`/`class_members`) trước `T060.2`, quyền ghi được áp dụng theo nguyên tắc fail-closed và không lộ sự tồn tại bản ghi:
+  - `Admin` được phép điều chỉnh mục lộ trình đã xác minh.
+  - `Teacher` (chưa kèm `Admin`) bị từ chối `403`/`42501` (`teacher class scope verification pending T060.2`) trước khi đọc bản ghi.
+  - `Student` và người gọi thiếu vai trò luôn bị từ chối `403`/`42501`.
+- Khi `T060.2` hoàn thiện bảng lớp học và quan hệ giáo viên–học sinh, cần bổ sung kiểm tra tư cách lớp vào nhánh `Teacher` của `api.update_study_plan_item`, policy RLS tương ứng, **và** lọc nhánh `visible` đệ quy cho `topic` (chặn/mask topic nháp hoặc nhánh ẩn) đối với `Teacher`.
+- `Admin` được phép chỉnh sửa mục lộ trình kể cả trên kế hoạch `archived`/`completed` nếu cần hiệu chỉnh dữ liệu hỗ trợ; phạm vi ngày vẫn bị khóa trong `[start_date, end_date]` (`start_date`/`end_date` bất biến theo quyền cột, giữ least-privilege `SELECT`-only trên `core.study_plans`).

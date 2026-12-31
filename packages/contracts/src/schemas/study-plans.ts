@@ -100,6 +100,43 @@ export const generateStudyPlanBodySchema = z
   })
   .strict();
 
+export const studyPlanItemIdParamsSchema = z
+  .object({
+    id: z.string().uuid(),
+  })
+  .strict();
+
+export const patchStudyPlanItemBodySchema = z
+  .object({
+    scheduledDate: z
+      .string()
+      .date()
+      .refine((d) => d >= '2020-01-01' && d <= '2100-12-31', {
+        message: 'scheduledDate must be between 2020-01-01 and 2100-12-31',
+      })
+      .optional(),
+    targetQuestions: z.number().int().min(0).max(500).optional(),
+    taskType: studyPlanTaskTypeSchema.optional(),
+    reason: z.string().trim().min(1).max(1000).optional(),
+    status: studyPlanItemStatusSchema.optional(),
+  })
+  .strict()
+  .refine(
+    (value) =>
+      value.scheduledDate !== undefined ||
+      value.targetQuestions !== undefined ||
+      value.taskType !== undefined ||
+      value.reason !== undefined ||
+      value.status !== undefined,
+    { message: 'At least one field must be provided' },
+  );
+
+export const patchStudyPlanItemResponseSchema = z
+  .object({
+    item: studyPlanItemSchema,
+  })
+  .strict();
+
 export type StudyPlanTaskType = z.infer<typeof studyPlanTaskTypeSchema>;
 export type StudyPlanItemStatus = z.infer<typeof studyPlanItemStatusSchema>;
 export type StudyPlanItem = z.infer<typeof studyPlanItemSchema>;
@@ -111,3 +148,10 @@ export type StudentStudyPlanResponse = z.infer<
   typeof studentStudyPlanResponseSchema
 >;
 export type GenerateStudyPlanBody = z.infer<typeof generateStudyPlanBodySchema>;
+export type StudyPlanItemIdParams = z.infer<typeof studyPlanItemIdParamsSchema>;
+export type PatchStudyPlanItemBody = z.infer<
+  typeof patchStudyPlanItemBodySchema
+>;
+export type PatchStudyPlanItemResponse = z.infer<
+  typeof patchStudyPlanItemResponseSchema
+>;

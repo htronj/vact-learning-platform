@@ -1,13 +1,17 @@
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import {
   generateStudyPlanBodySchema,
+  patchStudyPlanItemBodySchema,
+  patchStudyPlanItemResponseSchema,
   problemDetailsSchema,
   studentStudyPlanResponseSchema,
+  studyPlanItemIdParamsSchema,
 } from '@vact/contracts';
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { SupabaseBindings } from '../../infrastructure/preview-examples';
 import {
+  adjustStudyPlanItem,
   generateAndSaveStudyPlan,
   readMyStudyPlan,
 } from '../../infrastructure/study-plans';
@@ -20,7 +24,7 @@ type StudyPlanEnv = {
   Variables: { requestId: string; userId: string; accessToken: string };
 };
 
-const problem = <Status extends 400 | 403 | 409 | 503>(
+const problem = <Status extends 400 | 403 | 404 | 409 | 503>(
   c: Context<StudyPlanEnv>,
   status: Status,
   code: string,
@@ -166,6 +170,93 @@ studyPlanRoutes.openapi(
         );
       }
       console.error('Study plan generation failed', {
+        code: 'STUDY_PLAN_UNAVAILABLE',
+        rpcCode: outcome.rpcCode,
+        requestId: c.var.requestId,
+      });
+      return problem(
+        c,
+        503,
+        'STUDY_PLAN_UNAVAILABLE',
+        'Study plan temporarily unavailable',
+      );
+    }
+
+    return c.json(outcome.data, 200);
+  },
+);
+
+studyPlanRoutes.openapi(
+  createRoute({
+    method: 'patch',
+    path: '/api/v1/study-plan/items/{id}',
+    summary:
+      'Adjust a study plan item (Admin verified; Teacher pending T060.2)',
+    middleware: [requireBearer, requireRole('Teacher', 'Admin')] as const,
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: studyPlanItemIdParamsSchema,
+      body: {
+        required: true,
+        content: {
+          'application/json': { schema: patchStudyPlanItemBodySchema },
+        },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Updated study plan item',
+        content: {
+          'application/json': { schema: patchStudyPlanItemResponseSchema },
+        },
+      },
+      400: errorResponse('Invalid study plan item update'),
+      401: errorResponse('Missing or invalid access token'),
+      403: errorResponse('Authorized scope required'),
+      404: errorResponse('Study plan item not found'),
+      409: errorResponse('Duplicate study plan slot conflict'),
+      503: errorResponse('Study plan temporarily unavailable'),
+    },
+  }),
+  async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const { id } = c.req.valid('param');
+    const body = c.req.valid('json');
+    const outcome = await adjustStudyPlanItem(
+      c.env,
+      c.var.accessToken,
+      id,
+      body,
+    );
+    if (!outcome.ok) {
+      if (outcome.kind === 'forbidden') {
+        return problem(
+          c,
+          403,
+          'FORBIDDEN',
+          'Authorized role or class scope required',
+        );
+      }
+      if (outcome.kind === 'not_found') {
+        return problem(
+          c,
+          404,
+          'STUDY_PLAN_ITEM_NOT_FOUND',
+          'Study plan item not found',
+        );
+      }
+      if (outcome.kind === 'conflict') {
+        return problem(c, 409, 'STUDY_PLAN_CONFLICT', 'Study plan conflict');
+      }
+      if (outcome.kind === 'invalid') {
+        return problem(
+          c,
+          400,
+          'INVALID_STUDY_PLAN_REQUEST',
+          'Invalid study plan request',
+        );
+      }
+      console.error('Study plan item adjustment failed', {
         code: 'STUDY_PLAN_UNAVAILABLE',
         rpcCode: outcome.rpcCode,
         requestId: c.var.requestId,
