@@ -263,9 +263,11 @@ describe('T023.5 Question Bank Student isolation (API)', () => {
     const nonAdminEntries = Object.entries(paths).filter(
       ([path]) =>
         !path.startsWith('/api/v1/admin/') &&
-        // Release-policy-gated Review Mode (T039.2) documents optional feedback
-        // fields that are physically omitted until finalization & feedback_release_at.
-        path !== '/api/v1/attempts/{attemptId}/review',
+        // Release-policy-gated Review Mode (T039.2) and Mistakes detail (T053.1)
+        // document optional feedback fields that are physically omitted until
+        // finalization, score_release_at, and feedback_release_at.
+        path !== '/api/v1/attempts/{attemptId}/review' &&
+        path !== '/api/v1/mistakes/{questionId}',
     );
 
     expect(nonAdminEntries.length).toBeGreaterThan(0);
