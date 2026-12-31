@@ -183,6 +183,61 @@ export const submitAttemptResponseSchema = z
   .strict();
 export type SubmitAttemptResponse = z.infer<typeof submitAttemptResponseSchema>;
 
+const strictIntQueryParam = (fallback: number, min: number, max?: number) => {
+  const numSchema =
+    max !== undefined
+      ? z.number().int().safe().min(min).max(max)
+      : z.number().int().safe().min(min);
+  return z
+    .union([
+      z.string().regex(/^\d+$/).transform(Number).pipe(numSchema),
+      numSchema,
+    ])
+    .optional()
+    .default(fallback);
+};
+
+export const listAttemptsQuerySchema = z.object({
+  limit: strictIntQueryParam(20, 1, 50),
+  offset: strictIntQueryParam(0, 0, 2_147_483_647),
+  status: attemptStatusSchema.optional(),
+  mode: attemptModeSchema.optional(),
+});
+export type ListAttemptsQuery = z.infer<typeof listAttemptsQuerySchema>;
+
+export const attemptHistoryItemSchema = z
+  .object({
+    attemptId: z.string().uuid(),
+    examId: z.string().uuid().nullable(),
+    examTitle: z.string().nullable(),
+    examVersionId: z.string().uuid().nullable(),
+    mode: attemptModeSchema,
+    status: attemptStatusSchema,
+    startedAt: z.string().datetime({ offset: true }),
+    expiresAt: z.string().datetime({ offset: true }).nullable(),
+    submittedAt: z.string().datetime({ offset: true }).nullable(),
+    finalizedAt: z.string().datetime({ offset: true }).nullable(),
+    questionCount: z.number().int().min(0),
+    rawScore: z.number().min(0).nullable(),
+    maxScore: z.number().min(0),
+    correctCount: z.number().int().min(0).nullable(),
+    wrongCount: z.number().int().min(0).nullable(),
+    blankCount: z.number().int().min(0).nullable(),
+    revision: z.number().int().min(0),
+  })
+  .strict();
+export type AttemptHistoryItem = z.infer<typeof attemptHistoryItemSchema>;
+
+export const listAttemptsResponseSchema = z
+  .object({
+    items: z.array(attemptHistoryItemSchema),
+    total: z.number().int().min(0),
+    limit: z.number().int().min(1).max(50),
+    offset: z.number().int().min(0),
+  })
+  .strict();
+export type ListAttemptsResponse = z.infer<typeof listAttemptsResponseSchema>;
+
 export const ATTEMPT_ERRORS = {
   ATTEMPT_FORBIDDEN: {
     status: 403,

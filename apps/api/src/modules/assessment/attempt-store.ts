@@ -6,6 +6,8 @@ import {
   resolveAttemptRpcError,
   type AttemptErrorCode,
   type AttemptMode,
+  type ListAttemptsQuery,
+  type ListAttemptsResponse,
   type SaveAttemptAnswerItem,
   type SaveAttemptAnswersBody,
   type SaveAttemptAnswersResponse,
@@ -291,6 +293,61 @@ const submitAttemptRowSchema = z
     isReplay: row.is_replay,
   }));
 
+const attemptHistoryItemRowSchema = z
+  .object({
+    attempt_id: z.string().uuid(),
+    exam_id: z.string().uuid().nullable(),
+    exam_title: z.string().nullable(),
+    exam_version_id: z.string().uuid().nullable(),
+    mode: attemptModeSchema,
+    status: attemptStatusSchema,
+    started_at: z.string().datetime({ offset: true }),
+    expires_at: z.string().datetime({ offset: true }).nullable(),
+    submitted_at: z.string().datetime({ offset: true }).nullable(),
+    finalized_at: z.string().datetime({ offset: true }).nullable(),
+    question_count: z.number().int().min(0),
+    raw_score: numericNonNegativeSchema.nullable(),
+    max_score: numericNonNegativeSchema,
+    correct_count: z.number().int().min(0).nullable(),
+    wrong_count: z.number().int().min(0).nullable(),
+    blank_count: z.number().int().min(0).nullable(),
+    revision: z.number().int().min(0),
+  })
+  .strict();
+
+const listAttemptsRowSchema = z
+  .object({
+    items: z.array(attemptHistoryItemRowSchema),
+    total: z.number().int().min(0),
+    limit: z.number().int().min(1).max(50),
+    offset: z.number().int().min(0),
+  })
+  .strict()
+  .transform((row): ListAttemptsResponse => ({
+    items: row.items.map((item) => ({
+      attemptId: item.attempt_id,
+      examId: item.exam_id,
+      examTitle: item.exam_title,
+      examVersionId: item.exam_version_id,
+      mode: item.mode,
+      status: item.status,
+      startedAt: item.started_at,
+      expiresAt: item.expires_at,
+      submittedAt: item.submitted_at,
+      finalizedAt: item.finalized_at,
+      questionCount: item.question_count,
+      rawScore: item.raw_score,
+      maxScore: item.max_score,
+      correctCount: item.correct_count,
+      wrongCount: item.wrong_count,
+      blankCount: item.blank_count,
+      revision: item.revision,
+    })),
+    total: row.total,
+    limit: row.limit,
+    offset: row.offset,
+  }));
+
 export function createAttemptStore(
   env: SupabaseBindings | undefined,
   accessToken: string,
@@ -487,6 +544,27 @@ export function createAttemptStore(
 
       const row = Array.isArray(data) ? data[0] : data;
       const parsed = submitAttemptRowSchema.safeParse(row);
+      if (!parsed.success) {
+        return { ok: false, kind: 'unavailable' };
+      }
+      return { ok: true, data: parsed.data };
+    },
+
+    async listMyAttempts(
+      query: ListAttemptsQuery,
+    ): Promise<AttemptResult<ListAttemptsResponse>> {
+      const { data, error } = await client.rpc('list_my_attempts', {
+        p_limit: query.limit,
+        p_offset: query.offset,
+        ...(query.status ? { p_status: query.status } : {}),
+        ...(query.mode ? { p_mode: query.mode } : {}),
+      });
+
+      if (error) {
+        return { ok: false, kind: resolveAttemptRpcError(error) };
+      }
+
+      const parsed = listAttemptsRowSchema.safeParse(data);
       if (!parsed.success) {
         return { ok: false, kind: 'unavailable' };
       }
