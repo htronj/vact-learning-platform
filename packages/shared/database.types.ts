@@ -466,6 +466,15 @@ export type Database = {
           version_status: string;
         }[];
       };
+      list_my_attempts: {
+        Args: {
+          p_limit?: number;
+          p_mode?: string;
+          p_offset?: number;
+          p_status?: string;
+        };
+        Returns: Json;
+      };
       list_question_group_versions: {
         Args: { p_group_id: string };
         Returns: {

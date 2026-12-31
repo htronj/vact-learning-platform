@@ -2,6 +2,8 @@ import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import {
   ATTEMPT_ERRORS,
   attemptIdParamsSchema,
+  listAttemptsQuerySchema,
+  listAttemptsResponseSchema,
   problemDetailsSchema,
   saveAttemptAnswersBodySchema,
   saveAttemptAnswersResponseSchema,
@@ -141,6 +143,78 @@ attemptRoutes.onError((error, c) => {
   }
   throw error;
 });
+
+attemptRoutes.openapi(
+  createRoute({
+    method: 'get',
+    path: '/api/v1/attempts',
+    summary: 'List paginated attempt history belonging to the signed-in caller',
+    middleware: [requireBearer] as const,
+    security: [{ bearerAuth: [] }],
+    request: {
+      query: listAttemptsQuerySchema,
+    },
+    responses: {
+      200: {
+        description:
+          'Paginated owner-scoped attempt history (scores suppressed until finalized)',
+        content: {
+          'application/json': { schema: listAttemptsResponseSchema },
+        },
+      },
+      400: {
+        description: 'Invalid pagination or filter query parameters',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      401: {
+        description: 'Missing or invalid access token',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      403: {
+        description: 'Caller does not have an assigned role',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      503: {
+        description: 'Attempts temporarily unavailable',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+    },
+  }),
+  async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const store = createAttemptStore(c.env, c.var.accessToken);
+    if (!store) return unavailable(c);
+
+    try {
+      const query = c.req.valid('query');
+      const result = await store.listMyAttempts(query);
+      if (!result.ok) {
+        if (result.kind === 'invalid') return invalidAttempt(c);
+        if (result.kind === 'ATTEMPT_FORBIDDEN') {
+          return problem(
+            c,
+            403,
+            result.kind,
+            ATTEMPT_ERRORS[result.kind].title,
+          );
+        }
+        return unavailable(c);
+      }
+      return c.json(result.data, 200);
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      return unavailable(c);
+    }
+  },
+);
 
 attemptRoutes.openapi(
   createRoute({
