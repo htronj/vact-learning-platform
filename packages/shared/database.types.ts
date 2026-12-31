@@ -1900,6 +1900,58 @@ export type Database = {
           },
         ];
       };
+      student_topic_stats: {
+        Row: {
+          attempts_count: number;
+          blank_weight: number;
+          correct_weight: number;
+          last_practiced_at: string | null;
+          mastery_score: number | null;
+          topic_id: string;
+          total_weight: number;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts_count?: number;
+          blank_weight?: number;
+          correct_weight?: number;
+          last_practiced_at?: string | null;
+          mastery_score?: number | null;
+          topic_id: string;
+          total_weight?: number;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          attempts_count?: number;
+          blank_weight?: number;
+          correct_weight?: number;
+          last_practiced_at?: string | null;
+          mastery_score?: number | null;
+          topic_id?: string;
+          total_weight?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'student_topic_stats_topic_id_fkey';
+            columns: ['topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'student_topic_stats_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
       subjects: {
         Row: {
           code: string;
