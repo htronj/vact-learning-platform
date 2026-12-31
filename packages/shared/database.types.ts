@@ -16,6 +16,7 @@ export type Database = {
         Row: {
           description: string | null;
           id: string;
+          importance_score: number;
           name: string;
           parent_id: string | null;
           sort_order: number;
@@ -26,6 +27,7 @@ export type Database = {
         Insert: {
           description?: string | null;
           id?: string | null;
+          importance_score?: number | null;
           name?: string | null;
           parent_id?: string | null;
           sort_order?: number | null;
@@ -35,6 +37,7 @@ export type Database = {
         Update: {
           description?: string | null;
           id?: string | null;
+          importance_score?: number | null;
           name?: string | null;
           parent_id?: string | null;
           sort_order?: number | null;
@@ -299,6 +302,7 @@ export type Database = {
         Row: {
           description: string | null;
           id: string;
+          importance_score: number;
           name: string;
           parent_id: string | null;
           sort_order: number;
@@ -645,6 +649,10 @@ export type Database = {
       set_resource_bookmark: {
         Args: { p_resource_id: string; p_saved: boolean };
         Returns: undefined;
+      };
+      set_topic_importance: {
+        Args: { p_importance_score: number; p_topic_id: string };
+        Returns: Json;
       };
       start_attempt: {
         Args: {
@@ -2110,6 +2118,7 @@ export type Database = {
         Row: {
           description: string | null;
           id: string;
+          importance_score: number;
           name: string;
           parent_id: string | null;
           sort_order: number;
@@ -2120,6 +2129,7 @@ export type Database = {
         Insert: {
           description?: string | null;
           id?: string;
+          importance_score?: number;
           name: string;
           parent_id?: string | null;
           sort_order?: number;
@@ -2129,6 +2139,7 @@ export type Database = {
         Update: {
           description?: string | null;
           id?: string;
+          importance_score?: number;
           name?: string;
           parent_id?: string | null;
           sort_order?: number;

@@ -2,24 +2,28 @@ import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import {
   knowledgeMapResponseSchema,
   problemDetailsSchema,
+  setTopicImportanceBodySchema,
   subjectTopicsResponseSchema,
   topicDetailResponseSchema,
   topicIdParamsSchema,
+  topicImportanceResponseSchema,
 } from '@vact/contracts';
 import type { Context } from 'hono';
 import type { SupabaseBindings } from '../../infrastructure/preview-examples';
 import type { SupabaseJwtBindings } from '../../infrastructure/supabase-jwt';
 import { requireBearer } from '../../middleware/require-bearer';
+import { requireRole } from '../../middleware/require-role';
 import { readKnowledgeMap } from './read-knowledge-map';
 import { readSubjectTopics } from './read-subject-topics';
 import { readTopicDetail } from './read-topic-detail';
+import { setTopicImportance } from './set-topic-importance';
 
 type TopicEnv = {
   Bindings: SupabaseBindings & SupabaseJwtBindings;
   Variables: { requestId: string; userId: string; accessToken: string };
 };
 
-const problem = <Status extends 400 | 404 | 503>(
+const problem = <Status extends 400 | 403 | 404 | 503>(
   c: Context<TopicEnv>,
   status: Status,
   code: string,
@@ -186,6 +190,89 @@ topicRoutes.openapi(
   (result, c) => {
     if (!result.success) {
       return problem(c, 400, 'INVALID_SUBJECT_ID', 'Invalid subject id');
+    }
+  },
+);
+
+topicRoutes.openapi(
+  createRoute({
+    method: 'patch',
+    path: '/api/v1/topics/{id}/importance',
+    summary: 'Update a topic importance score (Teacher or Admin only)',
+    middleware: [requireBearer, requireRole('Teacher', 'Admin')] as const,
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: topicIdParamsSchema,
+      body: {
+        required: true,
+        content: {
+          'application/json': { schema: setTopicImportanceBodySchema },
+        },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Updated topic importance score',
+        content: {
+          'application/json': { schema: topicImportanceResponseSchema },
+        },
+      },
+      400: errorResponse('Invalid topic id or importance score'),
+      401: errorResponse('Missing or invalid access token'),
+      403: errorResponse('Teacher or administrator role required'),
+      404: errorResponse('Topic not found'),
+      503: errorResponse('Topics temporarily unavailable'),
+    },
+  }),
+  async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const { id } = c.req.valid('param');
+    const { importanceScore } = c.req.valid('json');
+    const outcome = await setTopicImportance(
+      id,
+      importanceScore,
+      c.var.accessToken,
+      c.env,
+    );
+    if (outcome.ok) return c.json(outcome.data, 200);
+    if (outcome.kind === 'invalid') {
+      return problem(
+        c,
+        400,
+        'INVALID_TOPIC_IMPORTANCE',
+        'Invalid importance score',
+      );
+    }
+    if (outcome.kind === 'forbidden') {
+      return problem(
+        c,
+        403,
+        'FORBIDDEN',
+        'Teacher or administrator role required',
+      );
+    }
+    if (outcome.kind === 'missing') {
+      return problem(c, 404, 'TOPIC_NOT_FOUND', 'Topic not found');
+    }
+    console.error('Topic importance update failed', {
+      code: 'TOPICS_UNAVAILABLE',
+      requestId: c.var.requestId,
+    });
+    return problem(
+      c,
+      503,
+      'TOPICS_UNAVAILABLE',
+      'Topics temporarily unavailable',
+    );
+  },
+  (result, c) => {
+    if (!result.success) {
+      return problem(
+        c,
+        400,
+        'INVALID_TOPIC_IMPORTANCE',
+        'Invalid topic id or importance score',
+      );
     }
   },
 );
