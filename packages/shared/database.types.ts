@@ -728,6 +728,17 @@ export type Database = {
           wrong_count: number;
         }[];
       };
+      update_study_plan_item: {
+        Args: {
+          p_item_id: string;
+          p_reason?: string;
+          p_scheduled_date?: string;
+          p_status?: string;
+          p_target_questions?: number;
+          p_task_type?: string;
+        };
+        Returns: Json;
+      };
     };
     Enums: {
       [_ in never]: never;

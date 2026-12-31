@@ -1,10 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
 import {
+  patchStudyPlanItemResponseSchema,
   recommendationTypeSchema,
   studentStudyPlanResponseSchema,
   studyPlanItemStatusSchema,
   studyPlanStatusSchema,
   studyPlanTaskTypeSchema,
+  type PatchStudyPlanItemBody,
+  type PatchStudyPlanItemResponse,
   type StudentStudyPlanResponse,
 } from '@vact/contracts';
 import type { Database } from '@vact/shared';
@@ -277,6 +280,101 @@ export async function generateAndSaveStudyPlan(
   const parsed = rpcStudyPlanSchema.safeParse(saveReply.data);
   if (!parsed.success) return { ok: false, kind: 'unavailable' };
   const validated = mapStudyPlanPayload(parsed.data);
+  if (!validated.success) return { ok: false, kind: 'unavailable' };
+  return { ok: true, data: validated.data };
+}
+
+const rpcUpdateStudyPlanItemSchema = z
+  .object({
+    item: z
+      .object({
+        id: z.string().uuid(),
+        topic_id: z.string().uuid(),
+        topic_name: z.string().min(1),
+        subject_code: z.string().min(1),
+        lesson_id: z.string().uuid().nullable(),
+        lesson_title: z.string().nullable(),
+        task_type: studyPlanTaskTypeSchema,
+        scheduled_date: z.string().date(),
+        target_questions: z.number().int().nonnegative(),
+        reason: z.string().min(1),
+        status: studyPlanItemStatusSchema,
+      })
+      .strict(),
+  })
+  .strict();
+
+export type UpdateStudyPlanItemOutcome =
+  | { readonly ok: true; readonly data: PatchStudyPlanItemResponse }
+  | {
+      readonly ok: false;
+      readonly kind:
+        'invalid' | 'not_found' | 'conflict' | 'forbidden' | 'unavailable';
+      readonly rpcCode?: string;
+    };
+
+export async function adjustStudyPlanItem(
+  env: SupabaseBindings,
+  accessToken: string,
+  itemId: string,
+  patch: PatchStudyPlanItemBody,
+): Promise<UpdateStudyPlanItemOutcome> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
+    return { ok: false, kind: 'unavailable' };
+  }
+  const supabase = createApiClient(env, accessToken);
+  const reply = await supabase.rpc('update_study_plan_item', {
+    p_item_id: itemId,
+    ...(patch.scheduledDate !== undefined
+      ? { p_scheduled_date: patch.scheduledDate }
+      : {}),
+    ...(patch.targetQuestions !== undefined
+      ? { p_target_questions: patch.targetQuestions }
+      : {}),
+    ...(patch.taskType !== undefined ? { p_task_type: patch.taskType } : {}),
+    ...(patch.reason !== undefined ? { p_reason: patch.reason } : {}),
+    ...(patch.status !== undefined ? { p_status: patch.status } : {}),
+  });
+
+  if (reply.error) {
+    if (reply.error.code === '42501') {
+      return { ok: false, kind: 'forbidden', rpcCode: reply.error.code };
+    }
+    if (reply.error.code === 'P0002') {
+      return { ok: false, kind: 'not_found', rpcCode: reply.error.code };
+    }
+    if (reply.error.code === '23505') {
+      return { ok: false, kind: 'conflict', rpcCode: reply.error.code };
+    }
+    if (
+      reply.error.code === '22023' ||
+      reply.error.code === '22P02' ||
+      reply.error.code === '23502' ||
+      reply.error.code === '23514'
+    ) {
+      return { ok: false, kind: 'invalid', rpcCode: reply.error.code };
+    }
+    return { ok: false, kind: 'unavailable', rpcCode: reply.error.code };
+  }
+
+  const parsed = rpcUpdateStudyPlanItemSchema.safeParse(reply.data);
+  if (!parsed.success) return { ok: false, kind: 'unavailable' };
+  const item = parsed.data.item;
+  const validated = patchStudyPlanItemResponseSchema.safeParse({
+    item: {
+      id: item.id,
+      topicId: item.topic_id,
+      topicName: item.topic_name,
+      subjectCode: item.subject_code,
+      lessonId: item.lesson_id,
+      lessonTitle: item.lesson_title,
+      taskType: item.task_type,
+      scheduledDate: item.scheduled_date,
+      targetQuestions: item.target_questions,
+      reason: item.reason,
+      status: item.status,
+    },
+  });
   if (!validated.success) return { ok: false, kind: 'unavailable' };
   return { ok: true, data: validated.data };
 }

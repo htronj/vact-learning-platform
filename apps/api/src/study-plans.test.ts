@@ -1,4 +1,5 @@
 import {
+  patchStudyPlanItemResponseSchema,
   problemDetailsSchema,
   studentStudyPlanResponseSchema,
 } from '@vact/contracts';
@@ -446,9 +447,160 @@ describe('T049.3 Study plan API routes', () => {
     const res = await app.request('/api/v1/openapi.json');
     expect(res.status).toBe(200);
     const doc = (await res.json()) as {
-      paths: Record<string, { get?: unknown; post?: unknown }>;
+      paths: Record<string, { get?: unknown; post?: unknown; patch?: unknown }>;
     };
     expect(doc.paths['/api/v1/study-plan']?.get).toBeDefined();
     expect(doc.paths['/api/v1/study-plan/generate']?.post).toBeDefined();
+    expect(doc.paths['/api/v1/study-plan/items/{id}']?.patch).toBeDefined();
+  });
+
+  it('handles T049.5 PATCH /api/v1/study-plan/items/{id} with fail-closed auth, non-leakage, exact RPC args, validation, 404, 409, and 503', async () => {
+    const patchPath = `/api/v1/study-plan/items/${itemId}`;
+    const callPatch = (
+      body: unknown,
+      token?: string,
+      rawBody?: string,
+      path = patchPath,
+      envOverride?: {
+        SUPABASE_URL?: string;
+        SUPABASE_PUBLISHABLE_KEY?: string;
+      },
+    ) =>
+      app.request(
+        path,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: rawBody !== undefined ? rawBody : JSON.stringify(body),
+        },
+        {
+          SUPABASE_URL: project,
+          SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+          ...envOverride,
+        },
+      );
+
+    const expectProblem = async (res: Response, status: number) => {
+      expect(res.status).toBe(status);
+      expect(res.headers.get('Content-Type')).toContain(
+        'application/problem+json',
+      );
+      expect(res.headers.get('Cache-Control')).toBe('no-store');
+      const problem = problemDetailsSchema.parse(await res.json());
+      expect(problem.requestId).toBe(res.headers.get('X-Request-Id'));
+      return problem;
+    };
+
+    expect((await callPatch({ targetQuestions: 15 })).status).toBe(401);
+
+    const token = await signToken(studentId);
+    mockRpcs(false, {});
+    await expectProblem(await callPatch({ targetQuestions: 15 }, token), 403);
+
+    vi.restoreAllMocks();
+    mockRpcs(true, {
+      update_study_plan_item: () =>
+        Response.json(
+          {
+            code: '42501',
+            message: 'teacher class scope verification pending T060.2',
+          },
+          { status: 403 },
+        ),
+    });
+    const teacherPending = await callPatch({ targetQuestions: 15 }, token);
+    const teacherProblem = await expectProblem(teacherPending, 403);
+    expect(JSON.stringify(teacherProblem)).not.toContain('T060.2');
+
+    vi.restoreAllMocks();
+    let capturedPatchArgs: Record<string, unknown> | null = null;
+    mockRpcs(true, {
+      update_study_plan_item: (bodyText) => {
+        capturedPatchArgs = JSON.parse(bodyText);
+        return Response.json({ item: samplePlanPayload.plan.items[0] });
+      },
+    });
+    const okRes = await callPatch(
+      { targetQuestions: 15, reason: '  Adjusted  ' },
+      token,
+    );
+    expect(okRes.status).toBe(200);
+    expect(okRes.headers.get('Cache-Control')).toBe('no-store');
+    expect(
+      patchStudyPlanItemResponseSchema.parse(await okRes.json()).item.id,
+    ).toBe(itemId);
+    expect(capturedPatchArgs).toEqual({
+      p_item_id: itemId,
+      p_target_questions: 15,
+      p_reason: 'Adjusted',
+    });
+
+    await expectProblem(
+      await callPatch(
+        { targetQuestions: 10 },
+        token,
+        undefined,
+        '/api/v1/study-plan/items/not-a-uuid',
+      ),
+      400,
+    );
+
+    for (const badBody of [
+      {},
+      { targetQuestions: -1 },
+      { targetQuestions: 1.5 },
+      { targetQuestions: 501 },
+      { reason: '   ' },
+      { reason: 'a'.repeat(1001) },
+      { taskType: 'invalid' },
+      { status: 'invalid' },
+      { scheduledDate: '2019-12-31' },
+      { scheduledDate: '9999-12-30' },
+      { targetQuestions: null },
+      { targetQuestions: 10, extra: true },
+    ]) {
+      await expectProblem(await callPatch(badBody, token), 400);
+    }
+
+    await expectProblem(await callPatch(undefined, token, '{broken'), 400);
+
+    vi.restoreAllMocks();
+    mockRpcs(true, {
+      update_study_plan_item: () =>
+        Response.json({ code: '22023', message: 'invalid' }, { status: 400 }),
+    });
+    await expectProblem(await callPatch({ targetQuestions: 12 }, token), 400);
+
+    vi.restoreAllMocks();
+    mockRpcs(true, {
+      update_study_plan_item: () =>
+        Response.json({ code: 'P0002', message: 'not found' }, { status: 404 }),
+    });
+    await expectProblem(await callPatch({ targetQuestions: 12 }, token), 404);
+
+    vi.restoreAllMocks();
+    mockRpcs(true, {
+      update_study_plan_item: () =>
+        Response.json({ code: '23505', message: 'conflict' }, { status: 409 }),
+    });
+    await expectProblem(await callPatch({ targetQuestions: 12 }, token), 409);
+
+    vi.restoreAllMocks();
+    mockRpcs(true, {
+      update_study_plan_item: () => Response.json({ invalid: true }),
+    });
+    await expectProblem(await callPatch({ targetQuestions: 12 }, token), 503);
+
+    vi.restoreAllMocks();
+    mockRpcs(true, {});
+    await expectProblem(
+      await callPatch({ targetQuestions: 12 }, token, undefined, patchPath, {
+        SUPABASE_PUBLISHABLE_KEY: '',
+      }),
+      503,
+    );
   });
 });
