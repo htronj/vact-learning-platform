@@ -106,6 +106,7 @@ const samplePlanData: StudentStudyPlanResponse = {
     targetScore: 950,
     examDate: '2027-01-10',
     dailyStudyMinutes: 45,
+    timeZone: 'Asia/Ho_Chi_Minh',
   },
   serverNow: '2026-12-31T08:00:00.000Z',
 };
@@ -188,6 +189,20 @@ describe('T049.4 RoadmapPage and study plan client', () => {
       computeVietnamCountdownDays('2027-01-01', '2026-12-31T18:00:00.000Z'),
     ).toBe(0);
     expect(
+      computeVietnamCountdownDays(
+        '2027-01-01',
+        '2026-12-31T18:00:00.000Z',
+        ' America/Los_Angeles ',
+      ),
+    ).toBe(1);
+    expect(
+      computeVietnamCountdownDays(
+        '2027-01-01',
+        '2026-12-31T18:00:00.000Z',
+        'Invalid/Zone',
+      ),
+    ).toBe(0);
+    expect(
       computeVietnamCountdownDays('2026-12-30', '2026-12-31T08:00:00.000Z'),
     ).toBe(-1);
 
@@ -201,6 +216,7 @@ describe('T049.4 RoadmapPage and study plan client', () => {
               targetScore: null,
               examDate: '2027-01-01',
               dailyStudyMinutes: null,
+              timeZone: 'Asia/Ho_Chi_Minh',
             },
             serverNow: '2026-12-31T18:00:00.000Z',
           }}
@@ -219,6 +235,7 @@ describe('T049.4 RoadmapPage and study plan client', () => {
               targetScore: null,
               examDate: '2026-12-20',
               dailyStudyMinutes: null,
+              timeZone: 'Asia/Ho_Chi_Minh',
             },
             serverNow: '2026-12-31T08:00:00.000Z',
           }}

@@ -80,3 +80,19 @@ Căn cứ Word v2.2 §53, §58 và [ma trận T014](T014-Ma-tran-phan-quyen.md).
   - `Student` và người gọi thiếu vai trò luôn bị từ chối `403`/`42501`.
 - Khi `T060.2` hoàn thiện bảng lớp học và quan hệ giáo viên–học sinh, cần bổ sung kiểm tra tư cách lớp vào nhánh `Teacher` của `api.update_study_plan_item`, policy RLS tương ứng, **và** lọc nhánh `visible` đệ quy cho `topic` (chặn/mask topic nháp hoặc nhánh ẩn) đối với `Teacher`.
 - `Admin` được phép chỉnh sửa mục lộ trình kể cả trên kế hoạch `archived`/`completed` nếu cần hiệu chỉnh dữ liệu hỗ trợ; phạm vi ngày vẫn bị khóa trong `[start_date, end_date]` (`start_date`/`end_date` bất biến theo quyền cột, giữ least-privilege `SELECT`-only trên `core.study_plans`).
+
+## T050 — Quy đổi thời lượng, múi giờ và hạn thi
+
+- **Bảng quy đổi `daily_study_minutes` (T050.1):**
+
+| `daily_study_minutes`         | Số câu mỗi nhiệm vụ luyện tập | Số nhiệm vụ tối đa/ngày |
+| ----------------------------- | ----------------------------: | ----------------------: |
+| Mặc định (`null` hoặc `<= 0`) |                            10 |                       1 |
+| `1–20` phút                   |                             5 |                       1 |
+| `21–35` phút                  |                             8 |                       1 |
+| `36–50` phút                  |                            10 |                       1 |
+| `51–75` phút                  |                            15 |                       2 |
+| `> 75` phút                   |                            20 |                       2 |
+
+- **Múi giờ (T050.2):** `core.student_settings.time_zone` được trả ra trong `api.get_my_study_plan()` và `api.get_study_plan_inputs()` (mặc định `'Asia/Ho_Chi_Minh'` khi trống hoặc không hợp lệ). Khi sinh lộ trình mà không truyền `startDate`, ngày bắt đầu ("hôm nay") được tính theo múi giờ địa phương của học sinh để đổi nhiệm vụ đúng sau nửa đêm địa phương.
+- **Hạn thi (T050.3):** Khi `exam_date` cách `startDate` trong khoảng `diffDays = 1..5` (tức còn `2..6` ngày tính cả ngày bắt đầu), lộ trình nén số ngày xuống `planDays = diffDays + 1` và giữ nguyên thứ tự ưu tiên chuyên đề; khi `exam_date` là hôm nay (`diffDays = 0`), sinh 1 nhiệm vụ `retest` nước rút cho chuyên đề ưu tiên cao nhất. Khi chưa đặt, đã qua hoặc `diffDays >= 6`, giữ chu trình đủ 7 ngày. `maxTasksPerDay: 2` là trần năng lực mỗi ngày để các phiên bản lập lịch đa nhiệm tiếp theo sử dụng.

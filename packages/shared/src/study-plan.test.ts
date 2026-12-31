@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_STUDY_TIME_ZONE,
+  STUDY_TIME_BUDGET_TABLE,
   generateSevenDayStudyPlan,
+  localDateForTimezone,
+  resolveStudyTimeZone,
+  studyBudgetForMinutes,
   targetQuestionsForMinutes,
 } from './study-plan';
 
@@ -285,5 +290,179 @@ describe('T049.2 Deterministic 7-day study plan generator', () => {
     });
     expect(empty.items).toEqual([]);
     expect(empty.recommendations).toEqual([]);
+  });
+
+  it('T050.1/T050.2/T050.3 schedules by time budget, student time_zone midnight, and urgent exam_date', () => {
+    expect(STUDY_TIME_BUDGET_TABLE).toHaveLength(5);
+    expect(studyBudgetForMinutes(null)).toEqual({
+      targetQuestionsPerTask: 10,
+      maxTasksPerDay: 1,
+    });
+    expect(studyBudgetForMinutes(0)).toEqual({
+      targetQuestionsPerTask: 10,
+      maxTasksPerDay: 1,
+    });
+    expect(studyBudgetForMinutes(-5)).toEqual({
+      targetQuestionsPerTask: 10,
+      maxTasksPerDay: 1,
+    });
+    expect(studyBudgetForMinutes(20)).toEqual({
+      targetQuestionsPerTask: 5,
+      maxTasksPerDay: 1,
+    });
+    expect(studyBudgetForMinutes(21)).toEqual({
+      targetQuestionsPerTask: 8,
+      maxTasksPerDay: 1,
+    });
+    expect(studyBudgetForMinutes(35)).toEqual({
+      targetQuestionsPerTask: 8,
+      maxTasksPerDay: 1,
+    });
+    expect(studyBudgetForMinutes(36)).toEqual({
+      targetQuestionsPerTask: 10,
+      maxTasksPerDay: 1,
+    });
+    expect(studyBudgetForMinutes(50)).toEqual({
+      targetQuestionsPerTask: 10,
+      maxTasksPerDay: 1,
+    });
+    expect(studyBudgetForMinutes(51)).toEqual({
+      targetQuestionsPerTask: 15,
+      maxTasksPerDay: 2,
+    });
+    expect(studyBudgetForMinutes(75)).toEqual({
+      targetQuestionsPerTask: 15,
+      maxTasksPerDay: 2,
+    });
+    expect(studyBudgetForMinutes(76)).toEqual({
+      targetQuestionsPerTask: 20,
+      maxTasksPerDay: 2,
+    });
+
+    // Timezone rollover: 2026-12-31T18:30:00Z is already 2027-01-01 in Asia/Ho_Chi_Minh,
+    // still 2026-12-31 in UTC and America/Los_Angeles.
+    const instant = '2026-12-31T18:30:00.000Z';
+    expect(localDateForTimezone(instant, 'Asia/Ho_Chi_Minh')).toBe(
+      '2027-01-01',
+    );
+    expect(localDateForTimezone(instant, 'UTC')).toBe('2026-12-31');
+    expect(localDateForTimezone(instant, 'America/Los_Angeles')).toBe(
+      '2026-12-31',
+    );
+    expect(resolveStudyTimeZone(null)).toBe(DEFAULT_STUDY_TIME_ZONE);
+    expect(resolveStudyTimeZone(undefined)).toBe(DEFAULT_STUDY_TIME_ZONE);
+    expect(resolveStudyTimeZone('   ')).toBe(DEFAULT_STUDY_TIME_ZONE);
+    expect(resolveStudyTimeZone(' America/Los_Angeles ')).toBe(
+      'America/Los_Angeles',
+    );
+    expect(resolveStudyTimeZone('Invalid/Zone')).toBe(DEFAULT_STUDY_TIME_ZONE);
+    expect(localDateForTimezone(instant, 'Invalid/Zone')).toBe('2027-01-01');
+
+    const topics = [
+      {
+        topicId: 't-top',
+        topicName: 'Hàm số',
+        subjectCode: 'math',
+        sortOrder: 1,
+        masteryScore: 25,
+        importanceScore: 95,
+        lastPracticedAt: '2026-12-20T08:00:00.000Z',
+      },
+      {
+        topicId: 't-second',
+        topicName: 'Đọc hiểu',
+        subjectCode: 'vi',
+        sortOrder: 2,
+        masteryScore: 55,
+        importanceScore: 70,
+        lastPracticedAt: '2026-12-28T08:00:00.000Z',
+      },
+    ];
+
+    // Exam today (diffDays = 0 -> 1 sprint retest item for highest-priority topic).
+    const sameDay = generateSevenDayStudyPlan({
+      startDate: '2026-12-31',
+      referenceNowIso: '2026-12-31T08:00:00.000Z',
+      dailyStudyMinutes: 30,
+      targetScore: 900,
+      examDate: '2026-12-31',
+      topics,
+    });
+    expect(sameDay.planDays).toBe(1);
+    expect(sameDay.endDate).toBe('2026-12-31');
+    expect(sameDay.items).toHaveLength(1);
+    expect(sameDay.items[0].topicId).toBe('t-top');
+    expect(sameDay.items[0].taskType).toBe('retest');
+
+    // Urgent 3-day horizon keeps exact priority ordering and emits fewer items.
+    const threeDays = generateSevenDayStudyPlan({
+      startDate: '2026-12-31',
+      referenceNowIso: '2026-12-31T08:00:00.000Z',
+      dailyStudyMinutes: 30,
+      targetScore: 900,
+      examDate: '2027-01-02',
+      topics,
+    });
+    expect(threeDays.planDays).toBe(3);
+    expect(threeDays.endDate).toBe('2027-01-02');
+    expect(threeDays.items).toHaveLength(3);
+    expect(threeDays.items[0].topicId).toBe('t-top');
+    expect(threeDays.items[2].topicId).toBe('t-second');
+
+    // diffDays = 5 -> 6 days; diffDays = 6 -> full 7 days; invalid rollover ignored.
+    const sixDays = generateSevenDayStudyPlan({
+      startDate: '2026-12-31',
+      referenceNowIso: '2026-12-31T08:00:00.000Z',
+      dailyStudyMinutes: 30,
+      targetScore: 900,
+      examDate: '2027-01-05',
+      topics,
+    });
+    expect(sixDays.planDays).toBe(6);
+    expect(sixDays.items).toHaveLength(6);
+
+    const sevenDays = generateSevenDayStudyPlan({
+      startDate: '2026-12-31',
+      referenceNowIso: '2026-12-31T08:00:00.000Z',
+      dailyStudyMinutes: 30,
+      targetScore: 900,
+      examDate: '2027-01-06',
+      topics,
+    });
+    expect(sevenDays.planDays).toBe(7);
+    expect(sevenDays.items).toHaveLength(7);
+
+    const rolloverExam = generateSevenDayStudyPlan({
+      startDate: '2026-02-26',
+      referenceNowIso: '2026-02-26T08:00:00.000Z',
+      dailyStudyMinutes: 30,
+      targetScore: 900,
+      examDate: '2026-02-31',
+      topics,
+    });
+    expect(rolloverExam.planDays).toBe(7);
+
+    // Far future or past exam_date keeps full 7-day plan.
+    const farFuture = generateSevenDayStudyPlan({
+      startDate: '2026-12-31',
+      referenceNowIso: '2026-12-31T08:00:00.000Z',
+      dailyStudyMinutes: 45,
+      targetScore: 900,
+      examDate: '2027-05-09',
+      topics,
+    });
+    expect(farFuture.planDays).toBe(7);
+    expect(farFuture.items).toHaveLength(7);
+
+    const pastExam = generateSevenDayStudyPlan({
+      startDate: '2026-12-31',
+      referenceNowIso: '2026-12-31T08:00:00.000Z',
+      dailyStudyMinutes: 45,
+      targetScore: 900,
+      examDate: '2026-12-01',
+      topics,
+    });
+    expect(pastExam.planDays).toBe(7);
+    expect(pastExam.items).toHaveLength(7);
   });
 });
