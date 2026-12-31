@@ -9,6 +9,7 @@
     "./shuffle": "./src/shuffle.ts",
     "./mastery": "./src/mastery.ts",
     "./recommendation": "./src/recommendation.ts",
+    "./adaptive-practice": "./src/adaptive-practice.ts",
     "./fixtures/*": "./fixtures/*.ts"
   },
   "scripts": {
