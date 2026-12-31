@@ -10,6 +10,7 @@
     "./mastery": "./src/mastery.ts",
     "./recommendation": "./src/recommendation.ts",
     "./adaptive-practice": "./src/adaptive-practice.ts",
+    "./study-plan": "./src/study-plan.ts",
     "./fixtures/*": "./fixtures/*.ts"
   },
   "scripts": {

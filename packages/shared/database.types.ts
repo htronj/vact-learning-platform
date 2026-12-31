@@ -392,6 +392,7 @@ export type Database = {
         Args: { p_exam_id: string; p_version_id?: string };
         Returns: Json;
       };
+      get_my_study_plan: { Args: Record<PropertyKey, never>; Returns: Json };
       get_pending_resource_upload: {
         Args: { p_resource_id: string };
         Returns: {
@@ -415,6 +416,10 @@ export type Database = {
         Returns: Json;
       };
       get_student_dashboard: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      get_study_plan_inputs: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
       };
@@ -578,6 +583,17 @@ export type Database = {
           server_now: string;
           status: string;
         }[];
+      };
+      save_my_study_plan: {
+        Args: {
+          p_algorithm_version: string;
+          p_end_date: string;
+          p_items: Json;
+          p_recommendations?: Json;
+          p_start_date: string;
+          p_title: string;
+        };
+        Returns: Json;
       };
       save_question_draft: {
         Args: {
@@ -1774,6 +1790,58 @@ export type Database = {
           },
         ];
       };
+      recommendations: {
+        Row: {
+          algorithm_version: string;
+          created_at: string;
+          id: string;
+          priority_score: number | null;
+          reason: string;
+          recommendation_type: string;
+          status: string;
+          topic_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          algorithm_version?: string;
+          created_at?: string;
+          id?: string;
+          priority_score?: number | null;
+          reason: string;
+          recommendation_type: string;
+          status?: string;
+          topic_id: string;
+          user_id: string;
+        };
+        Update: {
+          algorithm_version?: string;
+          created_at?: string;
+          id?: string;
+          priority_score?: number | null;
+          reason?: string;
+          recommendation_type?: string;
+          status?: string;
+          topic_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'recommendations_topic_id_fkey';
+            columns: ['topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'recommendations_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
       resource_bookmarks: {
         Row: {
           created_at: string;
@@ -2004,6 +2072,138 @@ export type Database = {
           },
           {
             foreignKeyName: 'student_topic_stats_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
+      study_plan_item_attempts: {
+        Row: {
+          attempt_id: string;
+          plan_item_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempt_id: string;
+          plan_item_id: string;
+        };
+        Update: {
+          attempt_id?: string;
+          plan_item_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'study_plan_item_attempts_attempt_id_fkey';
+            columns: ['attempt_id'];
+            isOneToOne: false;
+            referencedRelation: 'attempts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'study_plan_item_attempts_plan_item_id_fkey';
+            columns: ['plan_item_id'];
+            isOneToOne: false;
+            referencedRelation: 'study_plan_items';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      study_plan_items: {
+        Row: {
+          id: string;
+          lesson_id: string | null;
+          plan_id: string;
+          reason: string;
+          scheduled_date: string;
+          status: string;
+          target_questions: number;
+          task_type: string;
+          topic_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          lesson_id?: string | null;
+          plan_id: string;
+          reason: string;
+          scheduled_date: string;
+          status?: string;
+          target_questions?: number;
+          task_type: string;
+          topic_id: string;
+        };
+        Update: {
+          id?: string;
+          lesson_id?: string | null;
+          plan_id?: string;
+          reason?: string;
+          scheduled_date?: string;
+          status?: string;
+          target_questions?: number;
+          task_type?: string;
+          topic_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'study_plan_items_lesson_id_fkey';
+            columns: ['lesson_id'];
+            isOneToOne: false;
+            referencedRelation: 'lessons';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'study_plan_items_plan_id_fkey';
+            columns: ['plan_id'];
+            isOneToOne: false;
+            referencedRelation: 'study_plans';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'study_plan_items_topic_id_fkey';
+            columns: ['topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      study_plans: {
+        Row: {
+          algorithm_version: string;
+          end_date: string;
+          generated_at: string;
+          id: string;
+          start_date: string;
+          status: string;
+          title: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          algorithm_version?: string;
+          end_date: string;
+          generated_at?: string;
+          id?: string;
+          start_date: string;
+          status?: string;
+          title: string;
+          user_id: string;
+        };
+        Update: {
+          algorithm_version?: string;
+          end_date?: string;
+          generated_at?: string;
+          id?: string;
+          start_date?: string;
+          status?: string;
+          title?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'study_plans_user_id_fkey';
             columns: ['user_id'];
             isOneToOne: false;
             referencedRelation: 'profiles';

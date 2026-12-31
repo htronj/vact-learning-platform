@@ -1,3 +1,22 @@
+export {
+  generateStudyPlanBodySchema,
+  persistedRecommendationSchema,
+  recommendationTypeSchema,
+  studentStudyPlanResponseSchema,
+  studyPlanItemSchema,
+  studyPlanItemStatusSchema,
+  studyPlanSchema,
+  studyPlanSettingsSchema,
+  studyPlanStatusSchema,
+  studyPlanTaskTypeSchema,
+  type GenerateStudyPlanBody,
+  type PersistedRecommendation,
+  type StudentStudyPlanResponse,
+  type StudyPlan,
+  type StudyPlanItem,
+  type StudyPlanItemStatus,
+  type StudyPlanTaskType,
+} from './schemas/study-plans';
 export { adminAccessResponseSchema } from './schemas/admin-access';
 export {
   analyticsBucketUnitSchema,
