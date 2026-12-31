@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   RECOMMENDATION_ALGORITHM_VERSION,
+  calculatePriorityScore,
   recommend,
   type RecommendationInput,
 } from './recommendation';
@@ -88,7 +89,56 @@ describe('T046 Pure deterministic recommendation module', () => {
     expect(recommend(reversed)).toEqual(baseline);
   });
 
+  it('computes P = 0.5W + 0.3I + 0.2F with W = 100 - M (T047.1)', () => {
+    expect(
+      calculatePriorityScore({
+        masteryScore: 30,
+        importanceScore: 90,
+        forgettingScore: 40,
+      }),
+    ).toEqual({
+      masteryScore: 30,
+      weaknessScore: 70,
+      importanceScore: 90,
+      forgettingScore: 40,
+      priorityScore: 70,
+    });
+
+    expect(
+      calculatePriorityScore({
+        masteryScore: 100,
+        importanceScore: 0,
+        forgettingScore: 0,
+      }).priorityScore,
+    ).toBe(0);
+
+    expect(
+      calculatePriorityScore({
+        masteryScore: 0,
+        importanceScore: 100,
+        forgettingScore: 100,
+      }).priorityScore,
+    ).toBe(100);
+
+    expect(
+      calculatePriorityScore({
+        masteryScore: 66.67,
+        importanceScore: 55.5,
+        forgettingScore: 33.3,
+      }).priorityScore,
+    ).toBe(39.98);
+  });
+
   it('rejects out-of-range inputs deterministically', () => {
+    for (const bad of [-1, 101, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() =>
+        calculatePriorityScore({
+          masteryScore: bad,
+          importanceScore: 50,
+          forgettingScore: 50,
+        }),
+      ).toThrow(RangeError);
+    }
     expect(() =>
       recommend({
         topics: [

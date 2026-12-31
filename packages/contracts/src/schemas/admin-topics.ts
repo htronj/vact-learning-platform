@@ -44,8 +44,23 @@ export const adminTopicsResponseSchema = z.object({
   totalPages: z.number().int().nonnegative(),
 });
 
+export const setTopicImportanceBodySchema = z.strictObject({
+  importanceScore: z.number().finite().min(0).max(100),
+});
+
+export const topicImportanceResponseSchema = z.strictObject({
+  topicId: z.uuid(),
+  importanceScore: z.number().finite().min(0).max(100),
+});
+
 export type Topic = z.infer<typeof topicSchema>;
 export type CreateTopic = z.infer<typeof createTopicSchema>;
 export type UpdateTopic = z.infer<typeof updateTopicSchema>;
 export type AdminTopicsQuery = z.infer<typeof adminTopicsQuerySchema>;
 export type AdminTopicsResponse = z.infer<typeof adminTopicsResponseSchema>;
+export type SetTopicImportanceBody = z.infer<
+  typeof setTopicImportanceBodySchema
+>;
+export type TopicImportanceResponse = z.infer<
+  typeof topicImportanceResponseSchema
+>;

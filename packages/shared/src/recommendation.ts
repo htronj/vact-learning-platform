@@ -78,6 +78,56 @@ function assertTopicInput(topic: RecommendationTopicInput): void {
   assertScoreInRange('forgettingScore', topic.forgettingScore);
 }
 
+export interface PriorityScoreInput {
+  /** Mastery score in [0, 100]. */
+  readonly masteryScore: number;
+  /** Topic importance score in [0, 100]. */
+  readonly importanceScore: number;
+  /** Forgetting / revision need score in [0, 100]. */
+  readonly forgettingScore: number;
+}
+
+export interface PriorityScoreBreakdown {
+  readonly masteryScore: number;
+  readonly weaknessScore: number;
+  readonly importanceScore: number;
+  readonly forgettingScore: number;
+  readonly priorityScore: number;
+}
+
+/**
+ * Computes the priority score `P = 0.5W + 0.3I + 0.2F` with `W = 100 - M`.
+ * All inputs must be finite numbers in `[0, 100]`.
+ */
+export function calculatePriorityScore(
+  input: PriorityScoreInput,
+): PriorityScoreBreakdown {
+  assertScoreInRange('masteryScore', input.masteryScore);
+  assertScoreInRange('importanceScore', input.importanceScore);
+  assertScoreInRange('forgettingScore', input.forgettingScore);
+
+  const mHundredths = Math.round((input.masteryScore + Number.EPSILON) * 100);
+  const wHundredths = 10_000 - mHundredths;
+  const iHundredths = Math.round(
+    (input.importanceScore + Number.EPSILON) * 100,
+  );
+  const fHundredths = Math.round(
+    (input.forgettingScore + Number.EPSILON) * 100,
+  );
+
+  // Exact integer math in thousandths to eliminate IEEE-754 half-up drift (e.g. 39.975 -> 39.98).
+  const pThousandths = 5 * wHundredths + 3 * iHundredths + 2 * fHundredths;
+  const priorityScore = Math.floor((pThousandths + 5) / 10) / 100;
+
+  return {
+    masteryScore: mHundredths / 100,
+    weaknessScore: wHundredths / 100,
+    importanceScore: iHundredths / 100,
+    forgettingScore: fHundredths / 100,
+    priorityScore,
+  };
+}
+
 function classifyActionLevel(priorityScore: number): RecommendationActionLevel {
   if (priorityScore >= 70) return 'priority';
   if (priorityScore >= 45) return 'normal';
@@ -133,26 +183,22 @@ export function recommend(input: RecommendationInput): RecommendationResult {
       };
     }
 
-    const mastery = round2(topic.masteryScore);
-    const weakness = round2(100 - mastery);
-    const importance = round2(topic.importanceScore);
-    const forgetting = round2(topic.forgettingScore);
-    const priority = round2(
-      PRIORITY_WEIGHT_WEAKNESS * weakness +
-        PRIORITY_WEIGHT_IMPORTANCE * importance +
-        PRIORITY_WEIGHT_FORGETTING * forgetting,
-    );
+    const breakdown = calculatePriorityScore({
+      masteryScore: topic.masteryScore,
+      importanceScore: topic.importanceScore,
+      forgettingScore: topic.forgettingScore,
+    });
 
     return {
       topicId: topic.topicId,
       sortOrder: topic.sortOrder,
       status: 'ranked',
-      masteryScore: mastery,
-      weaknessScore: weakness,
-      importanceScore: importance,
-      forgettingScore: forgetting,
-      priorityScore: priority,
-      actionLevel: classifyActionLevel(priority),
+      masteryScore: breakdown.masteryScore,
+      weaknessScore: breakdown.weaknessScore,
+      importanceScore: breakdown.importanceScore,
+      forgettingScore: breakdown.forgettingScore,
+      priorityScore: breakdown.priorityScore,
+      actionLevel: classifyActionLevel(breakdown.priorityScore),
       rank: 0,
     };
   });

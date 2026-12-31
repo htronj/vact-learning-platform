@@ -75,12 +75,16 @@ export {
   adminTopicsQuerySchema,
   adminTopicsResponseSchema,
   createTopicSchema,
+  setTopicImportanceBodySchema,
+  topicImportanceResponseSchema,
   topicSchema,
   updateTopicSchema,
   type AdminTopicsQuery,
   type AdminTopicsResponse,
   type CreateTopic,
+  type SetTopicImportanceBody,
   type Topic,
+  type TopicImportanceResponse,
   type UpdateTopic,
 } from './schemas/admin-topics';
 export {
