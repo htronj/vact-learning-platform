@@ -15,15 +15,12 @@ export function ExamStimulusPanel({
 }: {
   group: ExamStimulusGroup;
   stacked: boolean;
-  onToggleStacked: () => void;
+  onToggleStacked?: () => void;
   renderFigure?: (figure: ExamStimulusFigure) => ReactNode;
 }) {
   const headingId = useId();
   return (
-    <section
-      className="card exam-stimulus-card"
-      aria-labelledby={headingId}
-    >
+    <section className="card exam-stimulus-card" aria-labelledby={headingId}>
       <div className="between wrap">
         <div>
           <h2 id={headingId}>{group.title}</h2>
@@ -31,14 +28,16 @@ export function ExamStimulusPanel({
             Dùng chung cho {group.questionOrders.length} câu hỏi
           </p>
         </div>
-        <button
-          type="button"
-          className="button small split-toggle"
-          aria-pressed={stacked}
-          onClick={onToggleStacked}
-        >
-          {stacked ? 'Xem 2 cột' : 'Xem trên/dưới'}
-        </button>
+        {onToggleStacked && (
+          <button
+            type="button"
+            className="button small split-toggle"
+            aria-pressed={stacked}
+            onClick={onToggleStacked}
+          >
+            {stacked ? 'Xem 2 cột' : 'Xem trên/dưới'}
+          </button>
+        )}
       </div>
 
       {group.passage && (

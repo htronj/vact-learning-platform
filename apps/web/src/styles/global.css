@@ -304,7 +304,8 @@ small {
   font-variant-numeric: tabular-nums;
 }
 .badge.primary,
-.symbol.primary {
+.symbol.primary,
+.feedback.info {
   background: var(--primary-soft);
   color: var(--primary);
 }

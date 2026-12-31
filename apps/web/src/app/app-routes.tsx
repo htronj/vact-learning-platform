@@ -1,5 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router';
+import { AttemptHistoryPage } from '../features/assessment/attempt-history-page';
+import { AttemptReviewPage } from '../features/assessment/attempt-review-page';
 import { ExamRoomPage } from '../features/assessment/exam-room-page';
 import { AccountProvider } from '../features/auth/account-context';
 import { ForbiddenPage } from '../features/auth/forbidden-page';
@@ -245,6 +247,8 @@ export function AppRoutes({
               )
             }
           />
+          <Route path="exam/history" element={<AttemptHistoryPage />} />
+          <Route path="exam/:id/review" element={<AttemptReviewPage />} />
           <Route
             path="exam/:id"
             element={<ExamRoomPage demo={Boolean(demo)} />}
