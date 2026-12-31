@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "vact-task-progress",
-  "updatedAt": "2026-12-31T08:45:51Z",
+  "updatedAt": "2026-12-31T08:49:01Z",
   "items": {
     "T001": {
       "status": "done",
@@ -1383,6 +1383,13 @@
       "mergedAt": "2026-12-31T08:40:34Z",
       "mergeSha": "bf6524aad584768754f1aa00adf644f3be1f82e9"
     },
+    "T042": {
+      "status": "done",
+      "pr": 164,
+      "mergedAt": "2026-12-31T08:49:01Z",
+      "mergeSha": "ad9ef4e264d22ddd8aa40cef4d67d54fbe044eab",
+      "rollup": true
+    },
     "T042.1": {
       "status": "done",
       "pr": 163,
@@ -1400,6 +1407,24 @@
       "pr": 163,
       "mergedAt": "2026-12-31T08:45:51Z",
       "mergeSha": "cc7f076b60a35a414587d73baf6921877f0fbda0"
+    },
+    "T042.4": {
+      "status": "done",
+      "pr": 164,
+      "mergedAt": "2026-12-31T08:49:01Z",
+      "mergeSha": "ad9ef4e264d22ddd8aa40cef4d67d54fbe044eab"
+    },
+    "T042.5": {
+      "status": "done",
+      "pr": 164,
+      "mergedAt": "2026-12-31T08:49:01Z",
+      "mergeSha": "ad9ef4e264d22ddd8aa40cef4d67d54fbe044eab"
+    },
+    "T042.6": {
+      "status": "done",
+      "pr": 164,
+      "mergedAt": "2026-12-31T08:49:01Z",
+      "mergeSha": "ad9ef4e264d22ddd8aa40cef4d67d54fbe044eab"
     },
     "T047.1": {
       "status": "done",
