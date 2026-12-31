@@ -11,6 +11,7 @@ import { TopicPage } from '../features/curriculum/topic-page';
 import { LessonEditorPage } from '../features/content/lesson-editor-page';
 import { LessonListPage } from '../features/content/lesson-list-page';
 import { LessonPage } from '../features/content/lesson-page';
+import { RoadmapPage } from '../features/recommendation/roadmap-page';
 import { QuestionBankPage } from '../features/question-bank/question-bank-page';
 import { HomePage } from '../features/workspace/home-page';
 import type { AccountIdentity } from '../features/auth/use-account-identity';
@@ -256,6 +257,7 @@ export function AppRoutes({
               )
             }
           />
+          <Route path="roadmap" element={<RoadmapPage />} />
           {studentComingSoonItems.map((item) => (
             <Route
               key={item.to}
