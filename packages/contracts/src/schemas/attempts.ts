@@ -169,18 +169,33 @@ export const submitAttemptResponseSchema = z
   .object({
     attemptId: z.string().uuid(),
     status: attemptStatusSchema,
-    rawScore: z.number().min(0),
+    rawScore: z.number().min(0).nullable(),
     maxScore: z.number().min(0),
-    correctCount: z.number().int().min(0),
-    wrongCount: z.number().int().min(0),
-    blankCount: z.number().int().min(0),
+    correctCount: z.number().int().min(0).nullable(),
+    wrongCount: z.number().int().min(0).nullable(),
+    blankCount: z.number().int().min(0).nullable(),
     submittedAt: z.string().datetime({ offset: true }),
     finalizedAt: z.string().datetime({ offset: true }),
     serverNow: z.string().datetime({ offset: true }),
     revision: z.number().int().min(0),
     isReplay: z.boolean(),
   })
-  .strict();
+  .strict()
+  .superRefine((data, ctx) => {
+    const nullFlags = [
+      data.rawScore === null,
+      data.correctCount === null,
+      data.wrongCount === null,
+      data.blankCount === null,
+    ];
+    if (nullFlags.some(Boolean) && !nullFlags.every(Boolean)) {
+      ctx.addIssue({
+        code: 'custom',
+        message:
+          'rawScore, correctCount, wrongCount, and blankCount must all be null or all be non-null',
+      });
+    }
+  });
 export type SubmitAttemptResponse = z.infer<typeof submitAttemptResponseSchema>;
 
 const strictIntQueryParam = (fallback: number, min: number, max?: number) => {
@@ -238,6 +253,115 @@ export const listAttemptsResponseSchema = z
   .strict();
 export type ListAttemptsResponse = z.infer<typeof listAttemptsResponseSchema>;
 
+export const attemptReviewQuestionSchema = z
+  .object({
+    attemptQuestionId: z.string().uuid(),
+    sortOrder: z.number().int().positive(),
+    points: z.number().positive(),
+    subjectCode: z.string().min(1),
+    subjectName: z.string().min(1),
+    content: z.string(),
+    difficulty: z.string().nullable(),
+    estimatedSeconds: z.number().int().positive().nullable(),
+    groupVersionId: z.string().uuid().nullable(),
+    groupTitle: z.string().nullable(),
+    groupContent: z.string().nullable(),
+    options: z.array(studentAttemptOptionSchema),
+    selectedOptionId: z.string().uuid().nullable(),
+    isMarked: z.boolean(),
+    timeSpentSeconds: z.number().int().min(0),
+    answeredAt: z.string().datetime({ offset: true }).nullable(),
+    correctOptionId: z.string().uuid().optional(),
+    isCorrect: z.boolean().optional(),
+    awardedPoints: z.number().min(0).optional(),
+    explanation: z.string().nullable().optional(),
+    hint: z.string().nullable().optional(),
+  })
+  .strict();
+export type AttemptReviewQuestion = z.infer<typeof attemptReviewQuestionSchema>;
+
+export const attemptReviewResponseSchema = z
+  .object({
+    attemptId: z.string().uuid(),
+    examId: z.string().uuid().nullable(),
+    examTitle: z.string().nullable(),
+    examVersionId: z.string().uuid().nullable(),
+    mode: attemptModeSchema,
+    status: z.enum(['EXPIRED', 'GRADED']),
+    ...attemptTimingSchema.shape,
+    submittedAt: z.string().datetime({ offset: true }).nullable(),
+    finalizedAt: z.string().datetime({ offset: true }),
+    maxScore: z.number().min(0),
+    questionCount: z.number().int().min(0),
+    scoreReleased: z.boolean(),
+    feedbackReleased: z.boolean(),
+    scoreReleaseAt: z.string().datetime({ offset: true }).nullable(),
+    feedbackReleaseAt: z.string().datetime({ offset: true }).nullable(),
+    revision: z.number().int().min(0),
+    rawScore: z.number().min(0).optional(),
+    correctCount: z.number().int().min(0).optional(),
+    wrongCount: z.number().int().min(0).optional(),
+    blankCount: z.number().int().min(0).optional(),
+    questions: z.array(attemptReviewQuestionSchema),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    const scoreKeys = [
+      'rawScore',
+      'correctCount',
+      'wrongCount',
+      'blankCount',
+    ] as const;
+    for (const key of scoreKeys) {
+      const present = Object.prototype.hasOwnProperty.call(data, key);
+      if (data.scoreReleased && (!present || data[key] === undefined)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `Missing released score field: ${key}`,
+        });
+      }
+      if (!data.scoreReleased && present) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `Unexpected unreleased score field: ${key}`,
+        });
+      }
+    }
+
+    if (data.feedbackReleased && !data.scoreReleased) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'feedbackReleased cannot be true before scoreReleased',
+      });
+    }
+
+    const feedbackKeys = [
+      'correctOptionId',
+      'isCorrect',
+      'awardedPoints',
+      'explanation',
+      'hint',
+    ] as const;
+    for (const q of data.questions) {
+      for (const key of feedbackKeys) {
+        const present = Object.prototype.hasOwnProperty.call(q, key);
+        if (data.feedbackReleased && (!present || q[key] === undefined)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `Missing released feedback field: ${key}`,
+          });
+        }
+        if (!data.feedbackReleased && present) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `Unexpected unreleased feedback field: ${key}`,
+          });
+        }
+      }
+    }
+  });
+export type AttemptReviewResponse = z.infer<typeof attemptReviewResponseSchema>;
+
 export const ATTEMPT_ERRORS = {
   ATTEMPT_FORBIDDEN: {
     status: 403,
@@ -275,6 +399,10 @@ export const ATTEMPT_ERRORS = {
     status: 409,
     title: 'Lượt làm bài đã được nộp hoặc chấm nên không thể lưu thêm.',
   },
+  ATTEMPT_NOT_FINALIZED: {
+    status: 409,
+    title: 'Lượt làm bài chưa chốt nên chưa thể xem lại.',
+  },
   ATTEMPT_CONFLICT: {
     status: 409,
     title: 'Không thể thao tác lượt làm bài do xung đột trạng thái.',
@@ -291,6 +419,7 @@ const ATTEMPT_RPC_STATE_MESSAGES: Record<string, AttemptErrorCode> = {
   'revision conflict': 'ATTEMPT_REVISION_CONFLICT',
   'mutation payload conflict': 'ATTEMPT_MUTATION_CONFLICT',
   'attempt already finalized': 'ATTEMPT_ALREADY_FINALIZED',
+  'attempt not finalized': 'ATTEMPT_NOT_FINALIZED',
 };
 
 const ATTEMPT_RPC_NOT_FOUND_MESSAGES: Record<string, AttemptErrorCode> = {

@@ -2,6 +2,7 @@ import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import {
   ATTEMPT_ERRORS,
   attemptIdParamsSchema,
+  attemptReviewResponseSchema,
   listAttemptsQuerySchema,
   listAttemptsResponseSchema,
   problemDetailsSchema,
@@ -548,6 +549,83 @@ attemptRoutes.openapi(
         attemptId,
         headers['idempotency-key'] ?? null,
       );
+      if (!result.ok) {
+        return mapSaveAttemptFailure(c, result.kind);
+      }
+      return c.json(result.data, 200);
+    } catch (error) {
+      if (error instanceof HTTPException) throw error;
+      return unavailable(c);
+    }
+  },
+);
+
+attemptRoutes.openapi(
+  createRoute({
+    method: 'get',
+    path: '/api/v1/attempts/{attemptId}/review',
+    summary:
+      'Retrieve finalized attempt review strictly gated by release policy',
+    middleware: [requireBearer] as const,
+    security: [{ bearerAuth: [] }],
+    request: {
+      params: attemptIdParamsSchema,
+    },
+    responses: {
+      200: {
+        description:
+          'Attempt review payload with unreleased score/feedback fields physically omitted',
+        content: {
+          'application/json': { schema: attemptReviewResponseSchema },
+        },
+      },
+      400: {
+        description: 'Invalid attempt ID',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      401: {
+        description: 'Missing or invalid access token',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      403: {
+        description: 'Caller does not have an assigned role',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      404: {
+        description:
+          'Attempt not found (also returned for another user attempt)',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      409: {
+        description: 'Attempt is not yet finalized',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+      503: {
+        description: 'Attempts temporarily unavailable',
+        content: {
+          'application/problem+json': { schema: problemDetailsSchema },
+        },
+      },
+    },
+  }),
+  async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const store = createAttemptStore(c.env, c.var.accessToken);
+    if (!store) return unavailable(c);
+
+    try {
+      const { attemptId } = c.req.valid('param');
+      const result = await store.getAttemptReview(attemptId);
       if (!result.ok) {
         return mapSaveAttemptFailure(c, result.kind);
       }

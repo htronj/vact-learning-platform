@@ -184,6 +184,27 @@ describe('T037.5 submitStudentAttempt and score summary UI', () => {
     expect(zeroHtml).toContain('EXPIRED');
     expect(zeroHtml).toContain('Hết giờ · Đã chốt nộp bài');
     expect(zeroHtml).toContain('0 / 5');
+
+    const deferredHtml = renderToStaticMarkup(
+      <MemoryRouter>
+        <ExamSubmittedSummary
+          attempt={{ ...sampleExamAttempt, isSample: false }}
+          progress={progress}
+          markedCount={0}
+          submissionResult={makeSubmissionResult({
+            rawScore: null,
+            maxScore: 50,
+            correctCount: null,
+            wrongCount: null,
+            blankCount: null,
+          })}
+        />
+      </MemoryRouter>,
+    );
+    expect(deferredHtml).toContain(
+      'Điểm mô phỏng sẽ hiển thị khi đến thời điểm công bố của bài thi.',
+    );
+    expect(deferredHtml).not.toContain('0 / 50');
   });
 
   it('keeps sample-exam fallback summary when submissionResult is omitted and shows submit error in dialog', () => {

@@ -6,6 +6,8 @@ import {
   resolveAttemptRpcError,
   type AttemptErrorCode,
   type AttemptMode,
+  type AttemptReviewQuestion,
+  type AttemptReviewResponse,
   type ListAttemptsQuery,
   type ListAttemptsResponse,
   type SaveAttemptAnswerItem,
@@ -266,11 +268,11 @@ const submitAttemptRowSchema = z
   .object({
     attempt_id: z.string().uuid(),
     status: attemptStatusSchema,
-    raw_score: numericNonNegativeSchema,
+    raw_score: numericNonNegativeSchema.nullable(),
     max_score: numericNonNegativeSchema,
-    correct_count: z.number().int().min(0),
-    wrong_count: z.number().int().min(0),
-    blank_count: z.number().int().min(0),
+    correct_count: z.number().int().min(0).nullable(),
+    wrong_count: z.number().int().min(0).nullable(),
+    blank_count: z.number().int().min(0).nullable(),
     submitted_at: z.string().datetime({ offset: true }),
     finalized_at: z.string().datetime({ offset: true }),
     server_now: z.string().datetime({ offset: true }),
@@ -278,6 +280,21 @@ const submitAttemptRowSchema = z
     is_replay: z.boolean(),
   })
   .strict()
+  .superRefine((row, ctx) => {
+    const nullFlags = [
+      row.raw_score === null,
+      row.correct_count === null,
+      row.wrong_count === null,
+      row.blank_count === null,
+    ];
+    if (nullFlags.some(Boolean) && !nullFlags.every(Boolean)) {
+      ctx.addIssue({
+        code: 'custom',
+        message:
+          'raw_score, correct_count, wrong_count, and blank_count must all be null or all be non-null',
+      });
+    }
+  })
   .transform((row): SubmitAttemptResponse => ({
     attemptId: row.attempt_id,
     status: row.status,
@@ -347,6 +364,177 @@ const listAttemptsRowSchema = z
     limit: row.limit,
     offset: row.offset,
   }));
+
+const attemptReviewQuestionRowSchema = z
+  .object({
+    attempt_question_id: z.string().uuid(),
+    sort_order: z.number().int().positive(),
+    points: numericPositiveSchema,
+    subject_code: z.string().min(1),
+    subject_name: z.string().min(1),
+    content: z.string(),
+    difficulty: z.string().nullable(),
+    estimated_seconds: z.number().int().positive().nullable(),
+    group_version_id: z.string().uuid().nullable(),
+    group_title: z.string().nullable(),
+    group_content: z.string().nullable(),
+    options: z.array(studentAttemptOptionRowSchema),
+    selected_option_id: z.string().uuid().nullable(),
+    is_marked: z.boolean(),
+    time_spent_seconds: z.number().int().min(0),
+    answered_at: z.string().datetime({ offset: true }).nullable(),
+    correct_option_id: z.string().uuid().optional(),
+    is_correct: z.boolean().optional(),
+    awarded_points: numericNonNegativeSchema.optional(),
+    explanation: z.string().nullable().optional(),
+    hint: z.string().nullable().optional(),
+  })
+  .strict();
+
+const attemptReviewRowSchema = z
+  .object({
+    attempt_id: z.string().uuid(),
+    exam_id: z.string().uuid().nullable(),
+    exam_title: z.string().nullable(),
+    exam_version_id: z.string().uuid().nullable(),
+    mode: attemptModeSchema,
+    status: z.enum(['EXPIRED', 'GRADED']),
+    started_at: z.string().datetime({ offset: true }),
+    expires_at: z.string().datetime({ offset: true }).nullable(),
+    submitted_at: z.string().datetime({ offset: true }).nullable(),
+    finalized_at: z.string().datetime({ offset: true }),
+    server_now: z.string().datetime({ offset: true }),
+    max_score: numericNonNegativeSchema,
+    question_count: z.number().int().min(0),
+    score_released: z.boolean(),
+    feedback_released: z.boolean(),
+    score_release_at: z.string().datetime({ offset: true }).nullable(),
+    feedback_release_at: z.string().datetime({ offset: true }).nullable(),
+    revision: z.number().int().min(0),
+    raw_score: numericNonNegativeSchema.optional(),
+    correct_count: z.number().int().min(0).optional(),
+    wrong_count: z.number().int().min(0).optional(),
+    blank_count: z.number().int().min(0).optional(),
+    questions: z.array(attemptReviewQuestionRowSchema),
+  })
+  .strict()
+  .superRefine((row, ctx) => {
+    const scoreKeys = [
+      'raw_score',
+      'correct_count',
+      'wrong_count',
+      'blank_count',
+    ] as const;
+    for (const key of scoreKeys) {
+      const present = Object.prototype.hasOwnProperty.call(row, key);
+      if (row.score_released && (!present || row[key] === undefined)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `Missing released score field: ${key}`,
+        });
+      }
+      if (!row.score_released && present) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `Unexpected unreleased score field: ${key}`,
+        });
+      }
+    }
+
+    if (row.feedback_released && !row.score_released) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'feedback_released cannot be true before score_released',
+      });
+    }
+
+    const feedbackKeys = [
+      'correct_option_id',
+      'is_correct',
+      'awarded_points',
+      'explanation',
+      'hint',
+    ] as const;
+    for (const q of row.questions) {
+      for (const key of feedbackKeys) {
+        const present = Object.prototype.hasOwnProperty.call(q, key);
+        if (row.feedback_released && (!present || q[key] === undefined)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `Missing released feedback field: ${key}`,
+          });
+        }
+        if (!row.feedback_released && present) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `Unexpected unreleased feedback field: ${key}`,
+          });
+        }
+      }
+    }
+  })
+  .transform((row): AttemptReviewResponse => {
+    const base: AttemptReviewResponse = {
+      attemptId: row.attempt_id,
+      examId: row.exam_id,
+      examTitle: row.exam_title,
+      examVersionId: row.exam_version_id,
+      mode: row.mode,
+      status: row.status,
+      startedAt: row.started_at,
+      expiresAt: row.expires_at,
+      submittedAt: row.submitted_at,
+      finalizedAt: row.finalized_at,
+      serverNow: row.server_now,
+      maxScore: row.max_score,
+      questionCount: row.question_count,
+      scoreReleased: row.score_released,
+      feedbackReleased: row.feedback_released,
+      scoreReleaseAt: row.score_release_at,
+      feedbackReleaseAt: row.feedback_release_at,
+      revision: row.revision,
+      questions: row.questions.map((question): AttemptReviewQuestion => {
+        const qBase: AttemptReviewQuestion = {
+          attemptQuestionId: question.attempt_question_id,
+          sortOrder: question.sort_order,
+          points: question.points,
+          subjectCode: question.subject_code,
+          subjectName: question.subject_name,
+          content: question.content,
+          difficulty: question.difficulty,
+          estimatedSeconds: question.estimated_seconds,
+          groupVersionId: question.group_version_id,
+          groupTitle: question.group_title,
+          groupContent: question.group_content,
+          options: question.options.map((option) => ({
+            id: option.id,
+            content: option.content,
+          })),
+          selectedOptionId: question.selected_option_id,
+          isMarked: question.is_marked,
+          timeSpentSeconds: question.time_spent_seconds,
+          answeredAt: question.answered_at,
+        };
+        if (row.feedback_released) {
+          qBase.correctOptionId = question.correct_option_id;
+          qBase.isCorrect = question.is_correct;
+          qBase.awardedPoints = question.awarded_points;
+          qBase.explanation = question.explanation;
+          qBase.hint = question.hint;
+        }
+        return qBase;
+      }),
+    };
+
+    if (row.score_released) {
+      base.rawScore = row.raw_score;
+      base.correctCount = row.correct_count;
+      base.wrongCount = row.wrong_count;
+      base.blankCount = row.blank_count;
+    }
+
+    return base;
+  });
 
 export function createAttemptStore(
   env: SupabaseBindings | undefined,
@@ -565,6 +753,24 @@ export function createAttemptStore(
       }
 
       const parsed = listAttemptsRowSchema.safeParse(data);
+      if (!parsed.success) {
+        return { ok: false, kind: 'unavailable' };
+      }
+      return { ok: true, data: parsed.data };
+    },
+
+    async getAttemptReview(
+      attemptId: string,
+    ): Promise<AttemptResult<AttemptReviewResponse>> {
+      const { data, error } = await client.rpc('get_attempt_review', {
+        p_attempt_id: attemptId,
+      });
+
+      if (error) {
+        return { ok: false, kind: resolveAttemptRpcError(error) };
+      }
+
+      const parsed = attemptReviewRowSchema.safeParse(data);
       if (!parsed.success) {
         return { ok: false, kind: 'unavailable' };
       }

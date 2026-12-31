@@ -201,6 +201,44 @@ describe('T037.5 POST /api/v1/attempts/{attemptId}/submit', () => {
     expect(parsed.status).toBe('EXPIRED');
     expect(parsed.rawScore).toBe(0);
     expect(parsed.maxScore).toBe(10);
+
+    // Unreleased score (scheduled score_release_at in future) returns all 4 null.
+    rpcResponse = Response.json([
+      makeSubmitRow({
+        status: 'GRADED',
+        raw_score: null,
+        max_score: 10,
+        correct_count: null,
+        wrong_count: null,
+        blank_count: null,
+      }),
+    ]);
+    const deferred = await postSubmit(`/api/v1/attempts/${attemptId}/submit`, {
+      token,
+    });
+    expect(deferred.status).toBe(200);
+    const parsedDeferred = submitAttemptResponseSchema.parse(
+      await deferred.json(),
+    );
+    expect(parsedDeferred.rawScore).toBeNull();
+    expect(parsedDeferred.correctCount).toBeNull();
+    expect(parsedDeferred.wrongCount).toBeNull();
+    expect(parsedDeferred.blankCount).toBeNull();
+
+    // Partial null fails closed to 503.
+    rpcResponse = Response.json([
+      makeSubmitRow({
+        raw_score: null,
+        correct_count: 1,
+        wrong_count: 0,
+        blank_count: 0,
+      }),
+    ]);
+    const partialNull = await postSubmit(
+      `/api/v1/attempts/${attemptId}/submit`,
+      { token },
+    );
+    expect(partialNull.status).toBe(503);
   });
 
   it('maps 401, 403, 404, 400, 409 conflicts, and fails closed 503 on integrity errors or leaked fields', async () => {

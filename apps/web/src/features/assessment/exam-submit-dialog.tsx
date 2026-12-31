@@ -200,42 +200,52 @@ export function ExamSubmittedSummary({
         )}
 
         {submissionResult ? (
-          <>
-            <dl className="exam-submit-stats exam-numeric">
-              <div className="stat">
-                <dt className="muted small">Điểm mô phỏng</dt>
-                <dd>
-                  <strong>
-                    {formatScoreValue(submissionResult.rawScore)} /{' '}
-                    {formatScoreValue(submissionResult.maxScore)}
-                  </strong>
-                </dd>
-              </div>
-              <div className="stat">
-                <dt className="muted small">Đúng</dt>
-                <dd>
-                  <strong>{submissionResult.correctCount}</strong>
-                </dd>
-              </div>
-              <div className="stat">
-                <dt className="muted small">Sai</dt>
-                <dd>
-                  <strong>{submissionResult.wrongCount}</strong>
-                </dd>
-              </div>
-              <div className="stat">
-                <dt className="muted small">Bỏ trống</dt>
-                <dd>
-                  <strong>{submissionResult.blankCount}</strong>
-                </dd>
-              </div>
-            </dl>
+          submissionResult.rawScore !== null &&
+          submissionResult.correctCount !== null &&
+          submissionResult.wrongCount !== null &&
+          submissionResult.blankCount !== null ? (
+            <>
+              <dl className="exam-submit-stats exam-numeric">
+                <div className="stat">
+                  <dt className="muted small">Điểm mô phỏng</dt>
+                  <dd>
+                    <strong>
+                      {formatScoreValue(submissionResult.rawScore)} /{' '}
+                      {formatScoreValue(submissionResult.maxScore)}
+                    </strong>
+                  </dd>
+                </div>
+                <div className="stat">
+                  <dt className="muted small">Đúng</dt>
+                  <dd>
+                    <strong>{submissionResult.correctCount}</strong>
+                  </dd>
+                </div>
+                <div className="stat">
+                  <dt className="muted small">Sai</dt>
+                  <dd>
+                    <strong>{submissionResult.wrongCount}</strong>
+                  </dd>
+                </div>
+                <div className="stat">
+                  <dt className="muted small">Bỏ trống</dt>
+                  <dd>
+                    <strong>{submissionResult.blankCount}</strong>
+                  </dd>
+                </div>
+              </dl>
+              <p className="muted small">
+                Điểm mô phỏng được tính từ các đáp án đã lưu trên máy chủ. Đáp
+                án và giải thích chi tiết sẽ hiển thị theo chính sách công bố
+                của bài thi.
+              </p>
+            </>
+          ) : (
             <p className="muted small">
-              Điểm mô phỏng được tính từ các đáp án đã lưu trên máy chủ. Đáp án
-              và giải thích chi tiết sẽ hiển thị theo chính sách công bố của bài
-              thi.
+              Điểm mô phỏng sẽ hiển thị khi đến thời điểm công bố của bài thi.
+              Đáp án và giải thích chi tiết cũng tuân theo chính sách công bố.
             </p>
-          </>
+          )
         ) : (
           <>
             <dl className="exam-submit-stats exam-numeric">
