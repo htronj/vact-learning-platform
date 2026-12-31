@@ -12,6 +12,7 @@ import {
   mistakeDetailQueryOptions,
   mistakesListQueryKey,
   saveMyMistakeReason,
+  startMistakeReview,
 } from './mistakes-api';
 import {
   MistakeDetailBody,
@@ -248,6 +249,45 @@ describe('mistakes-api (T053.2, T053.3)', () => {
       mistakeReason: null,
     });
   });
+
+  it('starts a MISTAKE_REVIEW attempt with Idempotency-Key and no-store (T054.2)', async () => {
+    const attemptId = '00000000-0000-4000-8000-000000542901';
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      Response.json(
+        {
+          attemptId,
+          mode: 'MISTAKE_REVIEW',
+          status: 'IN_PROGRESS',
+          examVersionId: null,
+          questionCount: 2,
+          maxScore: 2,
+          serverNow: nowIso,
+          isReplay: false,
+        },
+        { status: 201 },
+      ),
+    );
+
+    const created = await startMistakeReview(
+      [q1, q2],
+      'idem-ui-1',
+      async () => 'tok-ui',
+    );
+    expect(created.attemptId).toBe(attemptId);
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/v1/mistakes/review-attempts',
+      expect.objectContaining({
+        method: 'POST',
+        cache: 'no-store',
+        headers: {
+          Authorization: 'Bearer tok-ui',
+          'Content-Type': 'application/json',
+          'Idempotency-Key': 'idem-ui-1',
+        },
+        body: JSON.stringify({ questionIds: [q1, q2] }),
+      }),
+    );
+  });
 });
 
 describe('MistakesPage UI rendering (T053.2, T053.3)', () => {
@@ -365,5 +405,37 @@ describe('MistakesPage UI rendering (T053.2, T053.3)', () => {
 
     const opts = mistakeDetailQueryOptions(userId1, q1);
     expect(opts.refetchOnWindowFocus).toBe(false);
+
+    const selectableHtml = renderToStaticMarkup(
+      <div>
+        <MistakeRowCard
+          item={unresolvedItem}
+          selected={true}
+          onToggleSelect={() => {}}
+          onOpen={() => {}}
+        />
+      </div>,
+    );
+    expect(selectableHtml).toContain('type="checkbox"');
+    expect(selectableHtml).toContain('checked=""');
+    expect(selectableHtml).toContain('để làm lại');
+
+    const retryBtnHtml = renderToStaticMarkup(
+      <QueryClientProvider client={client}>
+        <MistakeDetailBody
+          userId={userId1}
+          detail={releasedDetail}
+          onReasonUpdated={() => {}}
+          onRetrySingle={() => {}}
+          retrying={false}
+          retryError="Không tìm thấy câu sai này hoặc kết quả chưa được công bố."
+          activeUserIdRef={{ current: userId1 }}
+        />
+      </QueryClientProvider>,
+    );
+    expect(retryBtnHtml).toContain('Làm lại câu này');
+    expect(retryBtnHtml).toContain(
+      'Không tìm thấy câu sai này hoặc kết quả chưa được công bố.',
+    );
   });
 });

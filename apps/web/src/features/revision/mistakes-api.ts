@@ -3,19 +3,26 @@ import {
   listMistakesResponseSchema,
   mistakeDetailResponseSchema,
   setMistakeReasonResponseSchema,
+  startMistakeReviewResponseSchema,
   subjectsResponseSchema,
   subjectTopicsResponseSchema,
   type ListMistakesQuery,
   type ListMistakesResponse,
   type MistakeDetailResponse,
   type SetMistakeReasonResponse,
+  type StartMistakeReviewResponse,
   type SubjectsResponse,
   type SubjectTopicsResponse,
 } from '@vact/contracts';
 import { readAccessToken } from '../auth/access-token';
 
 export type MistakesFailure =
-  'unauthorized' | 'forbidden' | 'invalid' | 'not_found' | 'unavailable';
+  | 'unauthorized'
+  | 'forbidden'
+  | 'invalid'
+  | 'not_found'
+  | 'conflict'
+  | 'unavailable';
 
 export class MistakesRequestError extends Error {
   constructor(readonly kind: MistakesFailure) {
@@ -49,6 +56,7 @@ function mapStatusToFailure(status: number): MistakesFailure {
   if (status === 401) return 'unauthorized';
   if (status === 403) return 'forbidden';
   if (status === 404) return 'not_found';
+  if (status === 409) return 'conflict';
   if (status === 400) return 'invalid';
   return 'unavailable';
 }
@@ -148,6 +156,26 @@ export function saveMyMistakeReason(
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ reason }),
+    },
+    getToken,
+  );
+}
+
+export function startMistakeReview(
+  questionIds: readonly string[],
+  idempotencyKey: string,
+  getToken: () => Promise<string | undefined> = readAccessToken,
+): Promise<StartMistakeReviewResponse> {
+  return fetchJson(
+    '/api/v1/mistakes/review-attempts',
+    (data) => startMistakeReviewResponseSchema.safeParse(data),
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyKey,
+      },
+      body: JSON.stringify({ questionIds }),
     },
     getToken,
   );

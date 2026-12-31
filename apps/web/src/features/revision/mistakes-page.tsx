@@ -14,7 +14,7 @@ import type {
   MistakeStatusFilter,
   QuestionDifficulty,
 } from '@vact/contracts';
-import { Link, useOutletContext } from 'react-router';
+import { Link, useNavigate, useOutletContext } from 'react-router';
 import { Icon } from '../../components/icon';
 import type { AppOutletContext } from '../../layouts/app-layout';
 import { readAccessToken } from '../auth/access-token';
@@ -27,11 +27,13 @@ import {
   mistakeSubjectsQueryOptions,
   mistakeSubjectTopicsQueryOptions,
   saveMyMistakeReason,
+  startMistakeReview,
   type MistakesFailure,
 } from './mistakes-api';
 
 const PAGE_SIZE = 10;
 const MAX_REASON_LENGTH = 500;
+const MAX_REVIEW_QUESTIONS = 50;
 
 const DIFFICULTY_LABELS: Record<QuestionDifficulty, string> = {
   easy: 'Cơ bản',
@@ -87,6 +89,8 @@ function failureMessage(kind: MistakesFailure): string {
       return 'Không tìm thấy câu sai này hoặc kết quả chưa được công bố.';
     case 'invalid':
       return 'Dữ liệu lọc hoặc nguyên nhân sai chưa hợp lệ. Vui lòng kiểm tra lại.';
+    case 'conflict':
+      return 'Yêu cầu tạo lượt làm lại đang xung đột. Vui lòng thử lại.';
     default:
       return 'Không thể tải sổ tay lỗi sai lúc này. Vui lòng thử lại.';
   }
@@ -100,11 +104,17 @@ export function MistakeDetailBody({
   userId,
   detail,
   onReasonUpdated,
+  onRetrySingle,
+  retrying,
+  retryError,
   activeUserIdRef,
 }: {
   userId: string;
   detail: MistakeDetailResponse;
   onReasonUpdated: () => void;
+  onRetrySingle?: (questionId: string) => void;
+  retrying?: boolean;
+  retryError?: string | null;
   activeUserIdRef: MutableRefObject<string>;
 }) {
   const queryClient = useQueryClient();
@@ -178,18 +188,36 @@ export function MistakeDetailBody({
 
   return (
     <div className="stack mistakes-detail">
-      <div className="row wrap">
-        <span className="badge primary">Phiên bản v{detail.versionNo}</span>
-        <span className={`badge ${difficultyTone(detail.difficulty)}`}>
-          {difficultyLabel(detail.difficulty)}
-        </span>
-        <span className="badge danger">Sai {detail.wrongCount} lần</span>
-        {detail.resolvedAt ? (
-          <span className="badge success">Đã khắc phục</span>
-        ) : (
-          <span className="badge warning">Cần ôn</span>
-        )}
+      <div className="row wrap between">
+        <div className="row wrap">
+          <span className="badge primary">Phiên bản v{detail.versionNo}</span>
+          <span className={`badge ${difficultyTone(detail.difficulty)}`}>
+            {difficultyLabel(detail.difficulty)}
+          </span>
+          <span className="badge danger">Sai {detail.wrongCount} lần</span>
+          {detail.resolvedAt ? (
+            <span className="badge success">Đã khắc phục</span>
+          ) : (
+            <span className="badge warning">Cần ôn</span>
+          )}
+        </div>
+        {onRetrySingle ? (
+          <button
+            type="button"
+            className="button primary"
+            disabled={retrying}
+            onClick={() => onRetrySingle(detail.questionId)}
+          >
+            {retrying ? 'Đang tạo lượt…' : 'Làm lại câu này'}
+          </button>
+        ) : null}
       </div>
+
+      {retryError ? (
+        <p className="feedback warning small" role="alert">
+          {retryError}
+        </p>
+      ) : null}
 
       <p className="muted small">
         {detail.subjectName}
@@ -393,12 +421,18 @@ function MistakeDetailModal({
   questionId,
   onClose,
   onReasonUpdated,
+  onRetrySingle,
+  retrying,
+  retryError,
   activeUserIdRef,
 }: {
   userId: string;
   questionId: string;
   onClose: () => void;
   onReasonUpdated: () => void;
+  onRetrySingle: (questionId: string) => void;
+  retrying: boolean;
+  retryError: string | null;
   activeUserIdRef: MutableRefObject<string>;
 }) {
   const detailQuery = useQuery(mistakeDetailQueryOptions(userId, questionId));
@@ -437,6 +471,9 @@ function MistakeDetailModal({
           userId={userId}
           detail={detailQuery.data}
           onReasonUpdated={onReasonUpdated}
+          onRetrySingle={onRetrySingle}
+          retrying={retrying}
+          retryError={retryError}
           activeUserIdRef={activeUserIdRef}
         />
       )}
@@ -446,17 +483,34 @@ function MistakeDetailModal({
 
 export function MistakeRowCard({
   item,
+  selected = false,
+  onToggleSelect,
   onOpen,
 }: {
   item: MistakeListItem;
+  selected?: boolean;
+  onToggleSelect?: (questionId: string) => void;
   onOpen: (questionId: string) => void;
 }) {
   return (
     <article className="card mistake mistakes-card">
-      <Symbol
-        icon={item.resolvedAt ? 'check' : 'alert'}
-        tone={item.resolvedAt ? 'success' : 'danger'}
-      />
+      <div className="row mistakes-card-lead">
+        {onToggleSelect ? (
+          <label className="mistakes-checkbox-wrap">
+            <input
+              type="checkbox"
+              className="mistakes-checkbox"
+              checked={selected}
+              aria-label={`Chọn câu ${item.topicName ?? item.subjectName} phiên bản v${item.versionNo}: ${item.contentExcerpt.slice(0, 40)} để làm lại`}
+              onChange={() => onToggleSelect(item.questionId)}
+            />
+          </label>
+        ) : null}
+        <Symbol
+          icon={item.resolvedAt ? 'check' : 'alert'}
+          tone={item.resolvedAt ? 'success' : 'danger'}
+        />
+      </div>
       <div className="stack mistakes-card-body">
         <div className="row wrap">
           <span className="badge primary">
@@ -502,7 +556,9 @@ export function MistakeRowCard({
 }
 
 function MistakesContent({ userId }: { userId: string }) {
+  const navigate = useNavigate();
   const activeUserIdRef = useRef(userId);
+  const retryIdempotencyRef = useRef<{ sig: string; key: string } | null>(null);
   const [subjectId, setSubjectId] = useState('');
   const [topicId, setTopicId] = useState('');
   const [status, setStatus] = useState<MistakeStatusFilter>('all');
@@ -512,6 +568,8 @@ function MistakesContent({ userId }: { userId: string }) {
   const [selectedQuestionId, setSelectedQuestionId] = useState<string | null>(
     null,
   );
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [retryError, setRetryError] = useState<string | null>(null);
 
   useEffect(() => {
     activeUserIdRef.current = userId;
@@ -519,6 +577,77 @@ function MistakesContent({ userId }: { userId: string }) {
       activeUserIdRef.current = '';
     };
   }, [userId]);
+
+  const retryMutation = useMutation({
+    mutationFn: ({
+      requestUserId,
+      questionIds,
+    }: {
+      requestUserId: string;
+      questionIds: string[];
+    }) => {
+      // Preserve first-seen order to match server computeReviewPayloadHash.
+      const sig = questionIds.join(',');
+      if (
+        !retryIdempotencyRef.current ||
+        retryIdempotencyRef.current.sig !== sig
+      ) {
+        retryIdempotencyRef.current = { sig, key: crypto.randomUUID() };
+      }
+      return startMistakeReview(
+        questionIds,
+        retryIdempotencyRef.current.key,
+        () => readAccessToken(requestUserId),
+      );
+    },
+    onSuccess: (created, variables) => {
+      if (activeUserIdRef.current !== variables.requestUserId) return;
+      retryIdempotencyRef.current = null;
+      setRetryError(null);
+      setSelectedQuestionId(null);
+      void navigate(`/exam/${created.attemptId}`);
+    },
+    onError: (err, variables) => {
+      if (activeUserIdRef.current !== variables.requestUserId) return;
+      const kind = mistakesFailureKind(err);
+      if (kind === 'conflict') {
+        retryIdempotencyRef.current = null;
+      }
+      setRetryError(
+        kind === 'invalid'
+          ? `Số câu chọn không hợp lệ (từ 1 đến ${MAX_REVIEW_QUESTIONS} câu mỗi lượt).`
+          : failureMessage(kind),
+      );
+    },
+  });
+
+  function toggleSelect(qId: string) {
+    setRetryError(null);
+    setSelectedIds((prev) => {
+      if (prev.includes(qId)) {
+        return prev.filter((id) => id !== qId);
+      }
+      if (prev.length >= MAX_REVIEW_QUESTIONS) {
+        setRetryError(
+          `Mỗi lượt làm lại chỉ hỗ trợ tối đa ${MAX_REVIEW_QUESTIONS} câu.`,
+        );
+        return prev;
+      }
+      return [...prev, qId];
+    });
+  }
+
+  function handleStartRetry(questionIds: string[]) {
+    if (
+      questionIds.length === 0 ||
+      questionIds.length > MAX_REVIEW_QUESTIONS ||
+      retryMutation.isPending
+    ) {
+      return;
+    }
+    setRetryError(null);
+    retryMutation.mutate({ requestUserId: userId, questionIds });
+  }
 
   const filters: ListMistakesQuery = {
     ...(subjectId ? { subjectId } : {}),
@@ -721,11 +850,82 @@ function MistakesContent({ userId }: { userId: string }) {
         </section>
       ) : (
         <>
+          <section
+            className="card row wrap between mistakes-selection-bar"
+            aria-label="Chọn câu để làm lại"
+          >
+            <div className="row wrap">
+              <button
+                type="button"
+                className="button soft"
+                onClick={() => {
+                  const pageIds = items.map((i) => i.questionId);
+                  const allSelected = pageIds.every((id) =>
+                    selectedIds.includes(id),
+                  );
+                  if (allSelected) {
+                    setRetryError(null);
+                    setSelectedIds((prev) =>
+                      prev.filter((id) => !pageIds.includes(id)),
+                    );
+                  } else {
+                    setSelectedIds((prev) => {
+                      const additions = pageIds.filter(
+                        (id) => !prev.includes(id),
+                      );
+                      const remaining = MAX_REVIEW_QUESTIONS - prev.length;
+                      if (additions.length > remaining) {
+                        setRetryError(
+                          `Mỗi lượt làm lại chỉ hỗ trợ tối đa ${MAX_REVIEW_QUESTIONS} câu.`,
+                        );
+                      } else {
+                        setRetryError(null);
+                      }
+                      return [
+                        ...prev,
+                        ...additions.slice(0, Math.max(0, remaining)),
+                      ];
+                    });
+                  }
+                }}
+              >
+                {items.every((i) => selectedIds.includes(i.questionId))
+                  ? 'Bỏ chọn trang này'
+                  : 'Chọn tất cả trang này'}
+              </button>
+              <span className="muted small">
+                Đã chọn {selectedIds.length}/{MAX_REVIEW_QUESTIONS} câu
+              </span>
+            </div>
+            <button
+              type="button"
+              className="button primary"
+              disabled={
+                selectedIds.length === 0 ||
+                selectedIds.length > MAX_REVIEW_QUESTIONS ||
+                retryMutation.isPending
+              }
+              onClick={() => handleStartRetry(selectedIds)}
+            >
+              {retryMutation.isPending
+                ? 'Đang tạo lượt…'
+                : `Làm lại ${selectedIds.length > 0 ? `${selectedIds.length} ` : ''}câu đã chọn`}
+            </button>
+          </section>
+
+          {retryError ? (
+            <p className="feedback warning small" role="alert">
+              {retryError}
+            </p>
+          ) : null}
+
           <div className="stack" aria-label="Danh sách câu sai">
             {items.map((item) => (
               <MistakeRowCard
                 key={item.questionId}
                 item={item}
+                selected={selectedIds.includes(item.questionId)}
+                onToggleSelect={toggleSelect}
                 onOpen={(qId) => setSelectedQuestionId(qId)}
               />
             ))}
@@ -771,6 +971,9 @@ function MistakesContent({ userId }: { userId: string }) {
           onReasonUpdated={() => {
             void listQuery.refetch();
           }}
+          onRetrySingle={(qId) => handleStartRetry([qId])}
+          retrying={retryMutation.isPending}
+          retryError={retryError}
           activeUserIdRef={activeUserIdRef}
         />
       ) : null}

@@ -137,6 +137,29 @@ export const setMistakeReasonResponseSchema = z
   })
   .strict();
 
+export const startMistakeReviewBodySchema = z
+  .object({
+    questionIds: z.array(z.string().uuid()).min(1).max(50),
+  })
+  .strict();
+
+export const startMistakeReviewHeadersSchema = z.object({
+  'idempotency-key': z.string().trim().min(1).max(128).optional(),
+});
+
+export const startMistakeReviewResponseSchema = z
+  .object({
+    attemptId: z.string().uuid(),
+    mode: z.literal('MISTAKE_REVIEW'),
+    status: z.enum(['IN_PROGRESS', 'SUBMITTED', 'EXPIRED', 'GRADED']),
+    examVersionId: z.null(),
+    questionCount: z.number().int().min(1).max(50),
+    maxScore: z.number().positive(),
+    serverNow: z.string().datetime({ offset: true }),
+    isReplay: z.boolean(),
+  })
+  .strict();
+
 export type MistakeStatusFilter = z.infer<typeof mistakeStatusFilterSchema>;
 export type MistakeSort = z.infer<typeof mistakeSortSchema>;
 export type ListMistakesQuery = z.infer<typeof listMistakesQuerySchema>;
@@ -148,4 +171,10 @@ export type MistakeDetailResponse = z.infer<typeof mistakeDetailResponseSchema>;
 export type SetMistakeReasonBody = z.infer<typeof setMistakeReasonBodySchema>;
 export type SetMistakeReasonResponse = z.infer<
   typeof setMistakeReasonResponseSchema
+>;
+export type StartMistakeReviewBody = z.infer<
+  typeof startMistakeReviewBodySchema
+>;
+export type StartMistakeReviewResponse = z.infer<
+  typeof startMistakeReviewResponseSchema
 >;

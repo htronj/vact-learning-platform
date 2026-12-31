@@ -4,12 +4,14 @@ import {
   mistakeDetailResponseSchema,
   questionDifficultySchema,
   setMistakeReasonResponseSchema,
+  startMistakeReviewResponseSchema,
   type ListMistakesQuery,
   type ListMistakesResponse,
   type MistakeDetailResponse,
   type QuestionDifficulty,
   type SetMistakeReasonResponse,
   type SimilarQuestion,
+  type StartMistakeReviewResponse,
 } from '@vact/contracts';
 import type { Database } from '@vact/shared';
 import {
@@ -132,6 +134,19 @@ const rpcSetReasonSchema = z
   .object({
     question_id: z.string().uuid(),
     mistake_reason: z.string().nullable(),
+  })
+  .strict();
+
+const rpcStartMistakeReviewSchema = z
+  .object({
+    attempt_id: z.string().uuid(),
+    mode: z.literal('MISTAKE_REVIEW'),
+    status: z.enum(['IN_PROGRESS', 'SUBMITTED', 'EXPIRED', 'GRADED']),
+    exam_version_id: z.null(),
+    question_count: z.number().int().min(1).max(50),
+    max_score: numericNullableSchema,
+    server_now: z.string().datetime({ offset: true }),
+    is_replay: z.boolean(),
   })
   .strict();
 
@@ -331,7 +346,8 @@ type RpcOutcome<T> =
   | { readonly ok: true; readonly data: T }
   | {
       readonly ok: false;
-      readonly kind: 'invalid' | 'forbidden' | 'not_found' | 'unavailable';
+      readonly kind:
+        'invalid' | 'forbidden' | 'not_found' | 'conflict' | 'unavailable';
     };
 
 function createUserClient(env: SupabaseBindings, accessToken: string) {
@@ -351,7 +367,30 @@ function mapRpcError(error: { code?: string | null }): RpcOutcome<never> {
   if (error.code === '42501') return { ok: false, kind: 'forbidden' };
   if (error.code === '22023') return { ok: false, kind: 'invalid' };
   if (error.code === 'P0002') return { ok: false, kind: 'not_found' };
+  if (error.code === '23505') return { ok: false, kind: 'conflict' };
   return { ok: false, kind: 'unavailable' };
+}
+
+async function computeReviewPayloadHash(
+  questionIds: readonly string[],
+): Promise<string> {
+  // Canonicalize by lowercasing & deduplicating preserving first-seen order (matches SQL).
+  const seen = new Set<string>();
+  const canonical: string[] = [];
+  for (const id of questionIds) {
+    const lower = id.toLowerCase();
+    if (!seen.has(lower)) {
+      seen.add(lower);
+      canonical.push(lower);
+    }
+  }
+  const bytes = new TextEncoder().encode(
+    JSON.stringify({ mode: 'MISTAKE_REVIEW', questionIds: canonical }),
+  );
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('');
 }
 
 export async function listMyMistakes(
@@ -517,6 +556,48 @@ export async function setMyMistakeReason(
   const mapped = setMistakeReasonResponseSchema.safeParse({
     questionId: parsed.data.question_id,
     mistakeReason: parsed.data.mistake_reason,
+  });
+
+  return mapped.success
+    ? { ok: true, data: mapped.data }
+    : { ok: false, kind: 'unavailable' };
+}
+
+export async function startMistakeReviewAttempt(
+  env: SupabaseBindings,
+  accessToken: string,
+  questionIds: readonly string[],
+  idempotencyKey?: string,
+): Promise<RpcOutcome<StartMistakeReviewResponse>> {
+  const client = createUserClient(env, accessToken);
+  if (!client) return { ok: false, kind: 'unavailable' };
+
+  const startKey = idempotencyKey?.trim() || undefined;
+  const payloadHash = startKey
+    ? await computeReviewPayloadHash(questionIds)
+    : undefined;
+
+  const { data, error } = await client.rpc('start_mistake_review_attempt', {
+    p_question_ids: [...questionIds],
+    ...(startKey && payloadHash
+      ? { p_start_key: startKey, p_start_payload_hash: payloadHash }
+      : {}),
+  });
+
+  if (error) return mapRpcError(error);
+
+  const parsed = rpcStartMistakeReviewSchema.safeParse(data);
+  if (!parsed.success) return { ok: false, kind: 'unavailable' };
+
+  const mapped = startMistakeReviewResponseSchema.safeParse({
+    attemptId: parsed.data.attempt_id,
+    mode: parsed.data.mode,
+    status: parsed.data.status,
+    examVersionId: parsed.data.exam_version_id,
+    questionCount: parsed.data.question_count,
+    maxScore: parsed.data.max_score,
+    serverNow: parsed.data.server_now,
+    isReplay: parsed.data.is_replay,
   });
 
   return mapped.success
