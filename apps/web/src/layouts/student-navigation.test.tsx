@@ -112,9 +112,8 @@ describe('T015.2 student navigation layout', () => {
     },
   );
 
-  it('registers all nine unimplemented §18 items on coming-soon routes', () => {
+  it('registers all eight unimplemented §18 items on coming-soon routes', () => {
     expect(studentComingSoonItems.map((item) => item.label)).toEqual([
-      'Lộ trình của tôi',
       'Luyện tập tùy chỉnh',
       'Câu hỏi đã lưu',
       'Ghi chú',
