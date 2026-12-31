@@ -1343,6 +1343,49 @@ export type Database = {
           },
         ];
       };
+      mastery_snapshots: {
+        Row: {
+          distinct_questions_count: number;
+          mastery_score: number;
+          snapshot_date: string;
+          topic_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          distinct_questions_count: number;
+          mastery_score: number;
+          snapshot_date: string;
+          topic_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          distinct_questions_count?: number;
+          mastery_score?: number;
+          snapshot_date?: string;
+          topic_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'mastery_snapshots_topic_id_fkey';
+            columns: ['topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'mastery_snapshots_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['user_id'];
+          },
+        ];
+      };
       preview_examples: {
         Row: {
           id: number;
