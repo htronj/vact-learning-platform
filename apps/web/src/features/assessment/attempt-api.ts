@@ -1,9 +1,15 @@
 import { queryOptions } from '@tanstack/react-query';
 import {
+  attemptReviewResponseSchema,
+  listAttemptsResponseSchema,
   problemDetailsSchema,
   saveAttemptAnswersResponseSchema,
   studentAttemptPayloadSchema,
   submitAttemptResponseSchema,
+  type AttemptMode,
+  type AttemptReviewResponse,
+  type AttemptStatus,
+  type ListAttemptsResponse,
   type StudentAttemptPayload,
   type SubmitAttemptResponse,
 } from '@vact/contracts';
@@ -254,3 +260,181 @@ export async function submitStudentAttempt(
   const code = await readProblemCode(response);
   return { status: 'unavailable', code: code ?? undefined };
 }
+
+export interface AttemptHistoryFilter {
+  readonly limit?: number;
+  readonly offset?: number;
+  readonly status?: AttemptStatus;
+  readonly mode?: AttemptMode;
+}
+
+export const attemptHistoryQueryKey = (
+  userId: string | undefined,
+  filter: AttemptHistoryFilter,
+) =>
+  [
+    'attempt',
+    'history',
+    userId ?? 'anonymous',
+    filter.limit ?? 20,
+    filter.offset ?? 0,
+    filter.status ?? 'ALL',
+    filter.mode ?? 'ALL',
+  ] as const;
+
+/** Loads GET /api/v1/attempts for owner-scoped paginated attempt history. */
+export async function fetchAttemptHistory(
+  filter: AttemptHistoryFilter,
+  signal: AbortSignal,
+  getToken: () => Promise<string | undefined> = readAccessToken,
+): Promise<ListAttemptsResponse> {
+  const token = await getToken();
+  if (!token) throw new AttemptRequestError('unauthorized');
+
+  const params = new URLSearchParams();
+  params.set('limit', String(filter.limit ?? 20));
+  params.set('offset', String(filter.offset ?? 0));
+  if (filter.status) params.set('status', filter.status);
+  if (filter.mode) params.set('mode', filter.mode);
+
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1/attempts?${params.toString()}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+      signal,
+    });
+  } catch (error) {
+    if (signal.aborted) throw error;
+    throw new AttemptRequestError('unavailable');
+  }
+
+  if (response.status === 401) throw new AttemptRequestError('unauthorized');
+  if (response.status === 403) throw new AttemptRequestError('forbidden');
+  if (!response.ok) throw new AttemptRequestError('unavailable');
+
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch (error) {
+    if (signal.aborted) throw error;
+    throw new AttemptRequestError('unavailable');
+  }
+
+  const parsed = listAttemptsResponseSchema.safeParse(body);
+  if (!parsed.success) throw new AttemptRequestError('unavailable');
+  return parsed.data;
+}
+
+export const attemptHistoryQueryOptions = (
+  userId: string | undefined,
+  filter: AttemptHistoryFilter,
+  getToken?: () => Promise<string | undefined>,
+) =>
+  queryOptions({
+    queryKey: attemptHistoryQueryKey(userId, filter),
+    queryFn: ({ signal }) => fetchAttemptHistory(filter, signal, getToken),
+    retry: (count, error) =>
+      attemptFailureKind(error) === 'unavailable' && count < 1,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: false,
+    staleTime: 0,
+  });
+
+export type AttemptReviewFailure = AttemptFailure | 'not-finalized';
+
+export class AttemptReviewRequestError extends Error {
+  constructor(readonly kind: AttemptReviewFailure) {
+    super(`Attempt review request failed: ${kind}`);
+  }
+}
+
+export const attemptReviewFailureKind = (
+  error: unknown,
+): AttemptReviewFailure => {
+  if (error instanceof AttemptReviewRequestError) return error.kind;
+  if (error instanceof AttemptRequestError) return error.kind;
+  return 'unavailable';
+};
+
+export const attemptReviewQueryKey = (attemptId: string, userId?: string) =>
+  [
+    'attempt',
+    'review',
+    userId ?? 'anonymous',
+    attemptId.toLowerCase(),
+  ] as const;
+
+/** Loads GET /api/v1/attempts/{attemptId}/review gated by release policy. */
+export async function fetchAttemptReview(
+  attemptId: string,
+  signal: AbortSignal,
+  getToken: () => Promise<string | undefined> = readAccessToken,
+): Promise<AttemptReviewResponse> {
+  const token = await getToken();
+  if (!token) throw new AttemptReviewRequestError('unauthorized');
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `/api/v1/attempts/${encodeURIComponent(attemptId)}/review`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+        signal,
+      },
+    );
+  } catch (error) {
+    if (signal.aborted) throw error;
+    throw new AttemptReviewRequestError('unavailable');
+  }
+
+  if (response.status === 400 || response.status === 404) {
+    throw new AttemptReviewRequestError('not-found');
+  }
+  if (response.status === 401) {
+    throw new AttemptReviewRequestError('unauthorized');
+  }
+  if (response.status === 403) {
+    throw new AttemptReviewRequestError('forbidden');
+  }
+  if (response.status === 409) {
+    const code = await readProblemCode(response);
+    if (code === 'ATTEMPT_NOT_FINALIZED') {
+      throw new AttemptReviewRequestError('not-finalized');
+    }
+    throw new AttemptReviewRequestError('unavailable');
+  }
+  if (!response.ok) {
+    throw new AttemptReviewRequestError('unavailable');
+  }
+
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch (error) {
+    if (signal.aborted) throw error;
+    throw new AttemptReviewRequestError('unavailable');
+  }
+
+  const parsed = attemptReviewResponseSchema.safeParse(body);
+  if (!parsed.success) {
+    throw new AttemptReviewRequestError('unavailable');
+  }
+  return parsed.data;
+}
+
+export const attemptReviewQueryOptions = (
+  attemptId: string,
+  userId?: string,
+  getToken?: () => Promise<string | undefined>,
+) =>
+  queryOptions({
+    queryKey: attemptReviewQueryKey(attemptId, userId),
+    queryFn: ({ signal }) => fetchAttemptReview(attemptId, signal, getToken),
+    retry: (count, error) =>
+      attemptReviewFailureKind(error) === 'unavailable' && count < 1,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: false,
+    staleTime: 0,
+  });

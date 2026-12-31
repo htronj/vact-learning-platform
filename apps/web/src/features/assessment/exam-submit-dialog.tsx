@@ -279,7 +279,18 @@ export function ExamSubmittedSummary({
         )}
 
         <div className="row wrap">
-          <Link className="button primary" to="/exam">
+          {submissionResult && (
+            <Link
+              className="button primary"
+              to={`/exam/${submissionResult.attemptId}/review`}
+            >
+              Xem lại bài
+            </Link>
+          )}
+          <Link
+            className={submissionResult ? 'button' : 'button primary'}
+            to="/exam"
+          >
             Về sảnh luyện đề
           </Link>
           {attempt.isSample && onRestartSample && (
