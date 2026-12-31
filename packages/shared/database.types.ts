@@ -392,6 +392,7 @@ export type Database = {
         Args: { p_exam_id: string; p_version_id?: string };
         Returns: Json;
       };
+      get_my_mistake_detail: { Args: { p_question_id: string }; Returns: Json };
       get_my_study_plan: { Args: Record<PropertyKey, never>; Returns: Json };
       get_pending_resource_upload: {
         Args: { p_resource_id: string };
@@ -490,6 +491,18 @@ export type Database = {
           p_mode?: string;
           p_offset?: number;
           p_status?: string;
+        };
+        Returns: Json;
+      };
+      list_my_mistakes: {
+        Args: {
+          p_limit?: number;
+          p_min_wrong_count?: number;
+          p_offset?: number;
+          p_sort?: string;
+          p_status?: string;
+          p_subject_id?: string;
+          p_topic_id?: string;
         };
         Returns: Json;
       };
@@ -661,6 +674,10 @@ export type Database = {
           status: string;
           updated_at: string;
         }[];
+      };
+      set_my_mistake_reason: {
+        Args: { p_question_id: string; p_reason: string };
+        Returns: Json;
       };
       set_resource_bookmark: {
         Args: { p_resource_id: string; p_saved: boolean };
