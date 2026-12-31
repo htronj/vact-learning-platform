@@ -12,6 +12,7 @@ import { LessonEditorPage } from '../features/content/lesson-editor-page';
 import { LessonListPage } from '../features/content/lesson-list-page';
 import { LessonPage } from '../features/content/lesson-page';
 import { RoadmapPage } from '../features/recommendation/roadmap-page';
+import { MistakesPage } from '../features/revision/mistakes-page';
 import { QuestionBankPage } from '../features/question-bank/question-bank-page';
 import { HomePage } from '../features/workspace/home-page';
 import type { AccountIdentity } from '../features/auth/use-account-identity';
@@ -44,10 +45,6 @@ const demoPages =
         })),
         ExamHub: lazy(async () => ({
           default: (await import('../features/workspace/exam-page')).ExamHub,
-        })),
-        Mistakes: lazy(async () => ({
-          default: (await import('../features/workspace/mistakes-page'))
-            .MistakesPage,
         })),
         Teacher: lazy(async () => ({
           default: (await import('../features/workspace/teacher-page'))
@@ -245,18 +242,7 @@ export function AppRoutes({
             path="library"
             element={<LibraryPage demo={Boolean(demo)} />}
           />
-          <Route
-            path="mistakes"
-            element={
-              demo ? (
-                <demo.Mistakes />
-              ) : (
-                <EmptyPage title="Sổ tay lỗi sai">
-                  Chưa có dữ liệu ôn tập.
-                </EmptyPage>
-              )
-            }
-          />
+          <Route path="mistakes" element={<MistakesPage />} />
           <Route path="roadmap" element={<RoadmapPage />} />
           {studentComingSoonItems.map((item) => (
             <Route
