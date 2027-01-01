@@ -10,6 +10,9 @@ export {
   setMistakeReasonBodySchema,
   setMistakeReasonResponseSchema,
   similarQuestionSchema,
+  startMistakeReviewBodySchema,
+  startMistakeReviewHeadersSchema,
+  startMistakeReviewResponseSchema,
   type ListMistakesQuery,
   type ListMistakesResponse,
   type MistakeDetailResponse,
@@ -20,6 +23,8 @@ export {
   type SetMistakeReasonBody,
   type SetMistakeReasonResponse,
   type SimilarQuestion,
+  type StartMistakeReviewBody,
+  type StartMistakeReviewResponse,
 } from './schemas/mistakes';
 export {
   generateStudyPlanBodySchema,

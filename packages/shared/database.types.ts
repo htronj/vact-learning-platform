@@ -711,6 +711,14 @@ export type Database = {
           status: string;
         }[];
       };
+      start_mistake_review_attempt: {
+        Args: {
+          p_question_ids: string[];
+          p_start_key?: string;
+          p_start_payload_hash?: string;
+        };
+        Returns: Json;
+      };
       start_resource_upload: {
         Args: {
           p_description: string;

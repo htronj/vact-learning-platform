@@ -579,5 +579,176 @@ describe('mistakes routes end-to-end with real JWKS middleware (T053.1, T053.4)'
     expect(doc.paths['/api/v1/mistakes']).toBeDefined();
     expect(doc.paths['/api/v1/mistakes/{questionId}']).toBeDefined();
     expect(doc.paths['/api/v1/mistakes/{questionId}/reason']).toBeDefined();
+    expect(doc.paths['/api/v1/mistakes/review-attempts']).toBeDefined();
+  });
+
+  it('creates and replays MISTAKE_REVIEW attempts via POST /api/v1/mistakes/review-attempts (T054.1)', async () => {
+    const attemptId = '00000000-0000-4000-8000-000000541901';
+    let capturedBody = '';
+    let replay = false;
+    mockRpcs(true, {
+      start_mistake_review_attempt: (bodyText) => {
+        capturedBody = bodyText;
+        const parsed = JSON.parse(bodyText) as { p_question_ids: string[] };
+        if (parsed.p_question_ids.includes(q5)) {
+          return Response.json(
+            { code: 'P0002', message: 'mistake not found' },
+            { status: 404 },
+          );
+        }
+        return Response.json({
+          attempt_id: attemptId,
+          mode: 'MISTAKE_REVIEW',
+          status: 'IN_PROGRESS',
+          exam_version_id: null,
+          question_count: 2,
+          max_score: 2,
+          server_now: nowIso,
+          is_replay: replay,
+        });
+      },
+    });
+    const token = await signToken();
+    const headers = {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      'Idempotency-Key': 'mr-key-1',
+    };
+
+    expect(
+      (
+        await app.request(
+          '/api/v1/mistakes/review-attempts',
+          {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ questionIds: [] }),
+          },
+          env(),
+        )
+      ).status,
+    ).toBe(400);
+
+    const r404 = await app.request(
+      '/api/v1/mistakes/review-attempts',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ questionIds: [q5] }),
+      },
+      env(),
+    );
+    expect(r404.status).toBe(404);
+    expect(r404.headers.get('Cache-Control')).toBe('no-store');
+
+    const r201 = await app.request(
+      '/api/v1/mistakes/review-attempts',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ questionIds: [q1, q2] }),
+      },
+      env(),
+    );
+    expect(r201.status).toBe(201);
+    expect(r201.headers.get('Cache-Control')).toBe('no-store');
+    expect(await r201.json()).toEqual({
+      attemptId,
+      mode: 'MISTAKE_REVIEW',
+      status: 'IN_PROGRESS',
+      examVersionId: null,
+      questionCount: 2,
+      maxScore: 2,
+      serverNow: nowIso,
+      isReplay: false,
+    });
+    const payloadSent = JSON.parse(capturedBody) as {
+      p_question_ids: string[];
+      p_start_key: string;
+      p_start_payload_hash: string;
+    };
+    expect(payloadSent.p_question_ids).toEqual([q1, q2]);
+    expect(payloadSent.p_start_key).toBe('mr-key-1');
+    expect(payloadSent.p_start_payload_hash).toMatch(/^[0-9a-f]{64}$/);
+
+    replay = true;
+    const r200 = await app.request(
+      '/api/v1/mistakes/review-attempts',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ questionIds: [q1, q2] }),
+      },
+      env(),
+    );
+    expect(r200.status).toBe(200);
+
+    mockRpcs(true, {
+      start_mistake_review_attempt: () =>
+        Response.json(
+          { code: '23505', message: 'idempotency key conflict' },
+          { status: 409 },
+        ),
+    });
+    const r409 = await app.request(
+      '/api/v1/mistakes/review-attempts',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ questionIds: [q1] }),
+      },
+      env(),
+    );
+    expect(r409.status).toBe(409);
+
+    // Dedup + uppercase normalization produce the exact same payload hash.
+    const hashes: string[] = [];
+    mockRpcs(true, {
+      start_mistake_review_attempt: (bodyText) => {
+        const parsed = JSON.parse(bodyText) as {
+          p_start_payload_hash: string;
+        };
+        hashes.push(parsed.p_start_payload_hash);
+        return Response.json({
+          attempt_id: attemptId,
+          mode: 'MISTAKE_REVIEW',
+          status: 'IN_PROGRESS',
+          exam_version_id: null,
+          question_count: 2,
+          max_score: 2,
+          server_now: nowIso,
+          is_replay: true,
+        });
+      },
+    });
+    expect(
+      (
+        await app.request(
+          '/api/v1/mistakes/review-attempts',
+          {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ questionIds: [q1.toUpperCase(), q2, q1] }),
+          },
+          env(),
+        )
+      ).status,
+    ).toBe(200);
+    expect(hashes[0]).toBe(payloadSent.p_start_payload_hash);
+
+    // > 50 items rejected with 400.
+    expect(
+      (
+        await app.request(
+          '/api/v1/mistakes/review-attempts',
+          {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ questionIds: Array(51).fill(q1) }),
+          },
+          env(),
+        )
+      ).status,
+    ).toBe(400);
   });
 });
